@@ -198,6 +198,13 @@ If you are server admin, please log in first.</value></data>
   <data name="BanUntil" xml:space="preserve">
     <value>Ban until:</value>
   </data>
+  <data name="BanSetByDuration" xml:space="preserve"><value>Set by duration</value></data>
+  <data name="BanDurationAmount" xml:space="preserve"><value>Ban duration</value></data>
+  <data name="BanDurationUnit" xml:space="preserve"><value>Duration unit</value></data>
+  <data name="BanDurationMinutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="BanDurationHours" xml:space="preserve"><value>Hours</value></data>
+  <data name="BanDurationDays" xml:space="preserve"><value>Days</value></data>
+  <data name="InvalidBanDuration" xml:space="preserve"><value>Enter a shorter ban duration.</value></data>
   <data name="PermanentBan" xml:space="preserve">
     <value>Permanent ban</value>
   </data>

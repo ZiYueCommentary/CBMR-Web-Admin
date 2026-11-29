@@ -20,7 +20,6 @@
                 <span class="text-muted">@Player.SteamId</span>
             </div>
         }
-        <div class="mb-2">@Localizer["BanUntil"]</div>
         <div class="form-check mb-3">
             <label class="form-check-label">
                 <input class="form-check-input" type="checkbox" @bind="_permanent" disabled="@_sending" />
@@ -29,17 +28,39 @@
         </div>
         @if (!_permanent)
         {
-            <div class="d-flex gap-2 align-items-center mb-3">
-                <DateInput TValue="DateOnly?" @bind-Value="_banDate" Disabled="_sending"/>
-                <TimeInput TValue="TimeOnly?" @bind-Value="_banTime" Disabled="_sending"/>
+            <div class="form-check mb-3">
+                <label class="form-check-label">
+                    <input class="form-check-input" type="checkbox" @bind="_useDuration" disabled="@_sending" />
+                    @Localizer["BanSetByDuration"]
+                </label>
             </div>
+            @if (_useDuration)
+            {
+                <div class="input-group mb-3">
+                    <input class="form-control" type="number" min="1" step="1" @bind="_durationAmount" @bind:event="oninput" disabled="@_sending"
+                           placeholder="@Localizer["BanDurationAmount"]" aria-label="@Localizer["BanDurationAmount"]" />
+                    <select class="form-select" @bind="_durationUnit" disabled="@_sending" aria-label="@Localizer["BanDurationUnit"]">
+                        <option value="@DurationUnit.Minutes">@Localizer["BanDurationMinutes"]</option>
+                        <option value="@DurationUnit.Hours">@Localizer["BanDurationHours"]</option>
+                        <option value="@DurationUnit.Days">@Localizer["BanDurationDays"]</option>
+                    </select>
+                </div>
+            }
+            else
+            {
+                <div class="mb-2">@Localizer["BanUntil"]</div>
+                <div class="d-flex gap-2 align-items-center mb-3">
+                    <DateInput TValue="DateOnly?" @bind-Value="_banDate" Disabled="_sending"/>
+                    <TimeInput TValue="TimeOnly?" @bind-Value="_banTime" Disabled="_sending"/>
+                </div>
+            }
         }
         <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending"
                        Placeholder="@Localizer["BanReason"]"/>
     </BodyTemplate>
     <FooterTemplate>
         <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
-        <Button Color="ButtonColor.Primary" Disabled="@(_sending || InvalidSteamId || (!_permanent && (_banDate is null || _banTime is null)) || string.IsNullOrWhiteSpace(_reason))"
+        <Button Color="ButtonColor.Primary" Disabled="@(!CanSubmit)"
                 @onclick="SendBanRequest">@Localizer["Ban"]</Button>
     </FooterTemplate>
 </Modal>
@@ -53,26 +74,49 @@
     private Modal _modal = null!;
     private DateOnly? _banDate;
     private TimeOnly? _banTime;
+    private bool _useDuration;
+    private int? _durationAmount;
+    private DurationUnit _durationUnit = DurationUnit.Hours;
     private bool _permanent;
     private string? _reason;
     private bool _sending;
     private string? _steamId;
 
     private bool InvalidSteamId => Player is null && (string.IsNullOrWhiteSpace(_steamId) || _steamId.Trim().Length > 64);
+    private bool CanSubmit =>
+        !_sending && !InvalidSteamId && !string.IsNullOrWhiteSpace(_reason) &&
+        (_permanent || (_useDuration ? _durationAmount is > 0 : _banDate is not null && _banTime is not null));
+
+    private enum DurationUnit
+    {
+        Minutes = 1,
+        Hours = 60,
+        Days = 1440
+    }
+
+    private DateTime? GetDurationExpiryUtc()
+    {
+        DateTime now = DateTime.UtcNow;
+        long minutes = (long)_durationAmount!.Value * (int)_durationUnit;
+        if (minutes > (DateTime.MaxValue - now).Ticks / TimeSpan.TicksPerMinute) return null;
+        return now.AddTicks(minutes * TimeSpan.TicksPerMinute);
+    }
 
     private async Task SendBanRequest()
     {
-        if (_sending || InvalidSteamId) return;
-        if ((!_permanent && (_banDate is null || _banTime is null)) || string.IsNullOrWhiteSpace(_reason)) return;
+        if (!CanSubmit) return;
 
         string steamId = Player?.SteamId ?? _steamId!.Trim();
+        string reason = _reason!.Trim();
         DateTime? expiresAtUtc = null;
         if (!_permanent)
         {
-            expiresAtUtc = TimeZone?.ToFutureUtc(_banDate!.Value, _banTime!.Value);
+            expiresAtUtc = _useDuration
+                ? GetDurationExpiryUtc()
+                : TimeZone?.ToFutureUtc(_banDate!.Value, _banTime!.Value);
             if (expiresAtUtc is null)
             {
-                ToastService.Notify(new(ToastType.Warning, Localizer["InvalidBanExpiration"]));
+                ToastService.Notify(new(ToastType.Warning, Localizer[_useDuration ? "InvalidBanDuration" : "InvalidBanExpiration"]));
                 return;
             }
         }
@@ -85,14 +129,17 @@
                 SteamId = steamId,
                 PlayerName = Player?.Name,
                 ExpiresAtUtc = expiresAtUtc,
-                Reason = _reason.Trim()
+                Reason = reason
             });
             await AuditLogger.WriteAsync(AuditActions.BanPlayer,
                 Player is null ? steamId : $"{Player.Name} ({steamId})",
-                $"{(expiresAtUtc is null ? "permanent" : $"until {expiresAtUtc:u}")}: {_reason.Trim()}");
+                $"{(expiresAtUtc is null ? "permanent" : $"until {expiresAtUtc:u}")}: {reason}");
             await _modal.HideAsync();
             _banDate = null;
             _banTime = null;
+            _useDuration = false;
+            _durationAmount = null;
+            _durationUnit = DurationUnit.Hours;
             _permanent = false;
             _reason = null;
             _steamId = null;
