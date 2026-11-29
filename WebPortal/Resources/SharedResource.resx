@@ -196,9 +196,9 @@ If you are server admin, please log in first.</value></data>
     <value>Enter SteamID</value>
   </data>
   <data name="BanUntil" xml:space="preserve">
-    <value>Ban until:</value>
+    <value>End time</value>
   </data>
-  <data name="BanSetByDuration" xml:space="preserve"><value>Set by duration</value></data>
+  <data name="BanDuration" xml:space="preserve"><value>Duration</value></data>
   <data name="BanDurationAmount" xml:space="preserve"><value>Ban duration</value></data>
   <data name="BanDurationUnit" xml:space="preserve"><value>Duration unit</value></data>
   <data name="BanDurationMinutes" xml:space="preserve"><value>Minutes</value></data>

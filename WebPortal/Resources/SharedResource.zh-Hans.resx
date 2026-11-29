@@ -251,9 +251,9 @@
     <value>请输入 SteamID</value>
   </data>
   <data name="BanUntil" xml:space="preserve">
-    <value>封禁到：</value>
+    <value>结束时间</value>
   </data>
-  <data name="BanSetByDuration" xml:space="preserve"><value>按时长设置</value></data>
+  <data name="BanDuration" xml:space="preserve"><value>持续时长</value></data>
   <data name="BanDurationAmount" xml:space="preserve"><value>封禁时长</value></data>
   <data name="BanDurationUnit" xml:space="preserve"><value>时长单位</value></data>
   <data name="BanDurationMinutes" xml:space="preserve"><value>分钟</value></data>
