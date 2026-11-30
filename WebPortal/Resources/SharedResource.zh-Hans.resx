@@ -586,8 +586,8 @@
   <data name="AnnouncementContent" xml:space="preserve"><value>内容</value>
   </data>
   <data name="AnnouncementExpiry" xml:space="preserve"><value>截止时间</value>
-  <data name="AnnouncementNeverExpires" xml:space="preserve"><value>永不过期</value></data>
   </data>
+  <data name="AnnouncementNeverExpires" xml:space="preserve"><value>永不过期</value></data>
   <data name="AnnouncementCreated" xml:space="preserve"><value>创建时间</value>
   </data>
   <data name="AnnouncementCreator" xml:space="preserve"><value>创建者</value>
