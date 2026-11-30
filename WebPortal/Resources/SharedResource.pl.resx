@@ -295,4 +295,439 @@
   <data name="RequestProcessingError" xml:space="preserve">
     <value>Wystąpił błąd podczas przetwarzania żądania.</value>
   </data>
+  <data name="EditAccount" xml:space="preserve">
+    <value>Edytuj konto</value>
+  </data>
+  <data name="PlayerCommunication" xml:space="preserve">
+    <value>Komunikacja graczy</value>
+  </data>
+  <data name="MapMaintenance" xml:space="preserve">
+    <value>Zarządzanie mapą</value>
+  </data>
+  <data name="PlayerModeration" xml:space="preserve">
+    <value>Moderacja graczy</value>
+  </data>
+  <data name="DoYouWantProceed" xml:space="preserve">
+    <value>Czy chcesz przejść dalej?</value>
+  </data>
+  <data name="SteamIdPlaceholder" xml:space="preserve">
+    <value>Podaj SteamID</value>
+  </data>
+  <data name="ExpiryDuration" xml:space="preserve">
+    <value>Czas trwania</value>
+  </data>
+  <data name="BanDurationAmount" xml:space="preserve">
+    <value>Czas trwania bana</value>
+  </data>
+  <data name="ExpiryDurationUnit" xml:space="preserve">
+    <value>Jednostka czasu</value>
+  </data>
+  <data name="ExpiryDurationMinutes" xml:space="preserve">
+    <value>Minuty</value>
+  </data>
+  <data name="ExpiryDurationHours" xml:space="preserve">
+    <value>Godziny</value>
+  </data>
+  <data name="ExpiryDurationDays" xml:space="preserve">
+    <value>Dni</value>
+  </data>
+  <data name="AccountRole" xml:space="preserve">
+    <value>Rola</value>
+  </data>
+  <data name="MainAdmin" xml:space="preserve">
+    <value>Główny admin</value>
+  </data>
+  <data name="RegularAdmin" xml:space="preserve">
+    <value>Zwykły admin</value>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Wycisz</value>
+  </data>
+  <data name="MutePlayer" xml:space="preserve">
+    <value>Wycisz gracza</value>
+  </data>
+  <data name="MuteVoice" xml:space="preserve">
+    <value>Wycisz głos</value>
+  </data>
+  <data name="MuteChat" xml:space="preserve">
+    <value>Wycisz czat</value>
+  </data>
+  <data name="PermanentMute" xml:space="preserve">
+    <value>Trwałe wyciszenie</value>
+  </data>
+  <data name="MuteReason" xml:space="preserve">
+    <value>Powód wyciszenia</value>
+  </data>
+  <data name="AuditAction" xml:space="preserve">
+    <value>Akcja</value>
+  </data>
+  <data name="AuditTarget" xml:space="preserve">
+    <value>Cel</value>
+  </data>
+  <data name="AuditDetails" xml:space="preserve">
+    <value>Szczegóły</value>
+  </data>
+  <data name="AuditIpAddress" xml:space="preserve">
+    <value>Adres IP</value>
+  </data>
+  <data name="AuditActionLogin" xml:space="preserve">
+    <value>Zalogowany</value>
+  </data>
+  <data name="AuditActionLockedOut" xml:space="preserve">
+    <value>Zablokowany</value>
+  </data>
+  <data name="AuditActionLogout" xml:space="preserve">
+    <value>Wylogowany</value>
+  </data>
+  <data name="AuditActionFixElevator" xml:space="preserve">
+    <value>Naprawiono windę</value>
+  </data>
+  <data name="AuditActionClearItems" xml:space="preserve">
+    <value>Wyczyszczono przedmioty</value>
+  </data>
+  <data name="AuditActionBroadcast" xml:space="preserve">
+    <value>Wysłano ogłoszenie</value>
+  </data>
+  <data name="AuditActionKickPlayer" xml:space="preserve">
+    <value>Wyrzucono gracza</value>
+  </data>
+  <data name="AuditActionBanPlayer" xml:space="preserve">
+    <value>Zbanowano gracza</value>
+  </data>
+  <data name="AuditActionCreateAccount" xml:space="preserve">
+    <value>Stworzono konto</value>
+  </data>
+  <data name="ModerationRefresh" xml:space="preserve">
+    <value>Odśwież</value>
+  </data>
+  <data name="PlayerSessionLogNext" xml:space="preserve">
+    <value>Następny</value>
+  </data>
+  <data name="PlayerSessionLogPrevious" xml:space="preserve">
+    <value>Poprzedni</value>
+  </data>
+  <data name="PlayerSessionLogJoin" xml:space="preserve">
+    <value>Dołącz</value>
+  </data>
+  <data name="PlayerSessionLogLeave" xml:space="preserve">
+    <value>Wyjdź</value>
+  </data>
+  <data name="AnnouncementCreated" xml:space="preserve">
+    <value>Stworzono</value>
+  </data>
+  <data name="AnnouncementCreator" xml:space="preserve">
+    <value>Twórca</value>
+  </data>
+  <data name="AnnouncementTitle" xml:space="preserve">
+    <value>Tytuł</value>
+  </data>
+  <data name="AnnouncementContent" xml:space="preserve">
+    <value>Treść</value>
+  </data>
+  <data name="ShowPassword" xml:space="preserve">
+    <value>Pokaż hasło</value>
+  </data>
+  <data name="HidePassword" xml:space="preserve">
+    <value>Ukryj hasło</value>
+  </data>
+  <data name="AnnouncementActive" xml:space="preserve">
+    <value>Aktywny</value>
+  </data>
+  <data name="NoAnnouncements" xml:space="preserve">
+    <value>Brak ogłoszeń.</value>
+  </data>
+  <data name="NewAnnouncement" xml:space="preserve">
+    <value>Stwórz</value>
+  </data>
+  <data name="EditAnnouncement" xml:space="preserve">
+    <value>Edytuj</value>
+  </data>
+  <data name="ReportReply" xml:space="preserve">
+    <value>Odpisz</value>
+  </data>
+  <data name="Unmute" xml:space="preserve">
+    <value>Odcisz</value>
+  </data>
+  <data name="ModifyModeration" xml:space="preserve">
+    <value>Modyfikuj</value>
+  </data>
+  <data name="ModifyBan" xml:space="preserve">
+    <value>Modyfikuj bana</value>
+  </data>
+  <data name="ModifyMute" xml:space="preserve">
+    <value>Modyfikuj wyciszenie</value>
+  </data>
+  <data name="SaveModeration" xml:space="preserve">
+    <value>Zapisz</value>
+  </data>
+  <data name="AuditActionUnbanPlayer" xml:space="preserve">
+    <value>Odbanuj gracza</value>
+  </data>
+  <data name="AuditActionUnmutePlayer" xml:space="preserve">
+    <value>Odcisz gracza</value>
+  </data>
+  <data name="AuditActionModifyBan" xml:space="preserve">
+    <value>Modyfikuj bana</value>
+  </data>
+  <data name="AuditActionModifyMute" xml:space="preserve">
+    <value>Modyfikuj wyciszenie</value>
+  </data>
+  <data name="PlayerSessionLog" xml:space="preserve">
+    <value>Dziennik Wejść i Wyjść</value>
+  </data>
+  <data name="PlayerSessionLogIpAddress" xml:space="preserve">
+    <value>Adres IP</value>
+  </data>
+  <data name="PlayerSessionLogEvent" xml:space="preserve">
+    <value>Wydarzenie</value>
+  </data>
+  <data name="PlayerSessionLogSearch" xml:space="preserve">
+    <value>Szukaj</value>
+  </data>
+  <data name="PlayerSessionLogFromDate" xml:space="preserve">
+    <value>Od daty</value>
+  </data>
+  <data name="Reports" xml:space="preserve">
+    <value>Zgłoszenia</value>
+  </data>
+  <data name="ReportsHelpTitle" xml:space="preserve">
+    <value>Jak działają zgłoszenia graczy</value>
+  </data>
+  <data name="ReportAccepted" xml:space="preserve">
+    <value>Zaakceptowane</value>
+  </data>
+  <data name="ReportRejected" xml:space="preserve">
+    <value>Odrzucone</value>
+  </data>
+  <data name="SaveAnnouncement" xml:space="preserve">
+    <value>Zapisz</value>
+  </data>
+  <data name="TimeZoneNotice" xml:space="preserve">
+    <value>Czasy pokazaną są w: {0} {1} ({2})</value>
+  </data>
+  <data name="TimeZoneStandardName.Asia/Shanghai" xml:space="preserve">
+    <value>Chiński Czas Standardowy</value>
+  </data>
+  <data name="PlayersOnline" xml:space="preserve">
+    <value>Ta strona pokazuje wszystkich graczy grającyh na serwerze.</value>
+  </data>
+  <data name="BanOfflinePlayer" xml:space="preserve">
+    <value>Zbanuj gracza offfline</value>
+  </data>
+  <data name="MuteOfflinePlayer" xml:space="preserve">
+    <value>Wycisz gracza offline</value>
+  </data>
+  <data name="InvalidExpiryDuration" xml:space="preserve">
+    <value>Podaj krótszy czas trwania.</value>
+  </data>
+  <data name="ServerProcessLabel" xml:space="preserve">
+    <value>Proces serwera:</value>
+  </data>
+  <data name="ServerProcessRunning" xml:space="preserve">
+    <value>Działanie</value>
+  </data>
+  <data name="ServerProcessStopped" xml:space="preserve">
+    <value>Zatrzymano</value>
+  </data>
+  <data name="ServerProcessNotResponding" xml:space="preserve">
+    <value>Bez odpowiedzi</value>
+  </data>
+  <data name="ServerNotResponding" xml:space="preserve">
+    <value>Serwer nie odpowiada i mógł być zatrzymany.</value>
+  </data>
+  <data name="PortalVersion" xml:space="preserve">
+    <value>Wersja portalu: {0}</value>
+  </data>
+  <data name="BindingVersion" xml:space="preserve">
+    <value>Wiążaca wersja: {0}</value>
+  </data>
+  <data name="VersionMismatch" xml:space="preserve">
+    <value>Wersje wiążące i portalu się nie zgadzają. Proszę zaktualizować je do tej samej wersji.</value>
+  </data>
+  <data name="ApplicationName" xml:space="preserve">
+    <value>Sieciowy Admin CBMR</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>Pomyślnie!</value>
+  </data>
+  <data name="UsernameRequired" xml:space="preserve">
+    <value>Nazwa jest wymagana.</value>
+  </data>
+  <data name="LoginPasswordRequired" xml:space="preserve">
+    <value>Hasło jest wymagane.</value>
+  </data>
+  <data name="UsernameLength" xml:space="preserve">
+    <value>Nazwa musi być między {0} a {1} znaków.</value>
+  </data>
+  <data name="PasswordLength" xml:space="preserve">
+    <value>Hasło musi być między {0} a {1} znaków.</value>
+  </data>
+  <data name="PasswordMinimumLength" xml:space="preserve">
+    <value>Hasło musi mieć conajmniej {0} znaków.</value>
+  </data>
+  <data name="DefaultError" xml:space="preserve">
+    <value>Wystąpił nieznany błąd.</value>
+  </data>
+  <data name="SelectPlayerLanguage" xml:space="preserve">
+    <value>Wybierz język</value>
+  </data>
+  <data name="PlayerLanguageSaved" xml:space="preserve">
+    <value>Język gracza został zapisany.</value>
+  </data>
+  <data name="PlayerLanguage" xml:space="preserve">
+    <value>Język wysłany do graczy</value>
+  </data>
+  <data name="AuditActionUpdateAccount" xml:space="preserve">
+    <value>Zaktualizowano konto</value>
+  </data>
+  <data name="AuditActionDeleteAccount" xml:space="preserve">
+    <value>Usunięto konto</value>
+  </data>
+  <data name="AuditActionMuteVoice" xml:space="preserve">
+    <value>Wyciszono głos</value>
+  </data>
+  <data name="AuditActionMuteChat" xml:space="preserve">
+    <value>Wyciszono czat</value>
+  </data>
+  <data name="BannedPlayers" xml:space="preserve">
+    <value>Zbanowani gracze</value>
+  </data>
+  <data name="MutedPlayers" xml:space="preserve">
+    <value>Wyciszeni gracze</value>
+  </data>
+  <data name="ModerationActiveOnly" xml:space="preserve">
+    <value>Tylko aktywne rejestry są pokazywane.</value>
+  </data>
+  <data name="NoActiveModeration" xml:space="preserve">
+    <value>Brak aktywnych rejestrów.</value>
+  </data>
+  <data name="NoExpiredModeration" xml:space="preserve">
+    <value>Brak wygasłych rejestrów.</value>
+  </data>
+  <data name="NoRevokedModeration" xml:space="preserve">
+    <value>Brak anulowanych rejestrów.</value>
+  </data>
+  <data name="ModerationId" xml:space="preserve">
+    <value>ID rejestru</value>
+  </data>
+  <data name="MuteKind" xml:space="preserve">
+    <value>Typ wyciszenia</value>
+  </data>
+  <data name="MuteKindVoice" xml:space="preserve">
+    <value>Głos</value>
+  </data>
+  <data name="MuteKindChat" xml:space="preserve">
+    <value>Czat</value>
+  </data>
+  <data name="ModerationReason" xml:space="preserve">
+    <value>Powód</value>
+  </data>
+  <data name="ModerationStartedAt" xml:space="preserve">
+    <value>Rozpoczął się</value>
+  </data>
+  <data name="ModerationExpiresAt" xml:space="preserve">
+    <value>Wygasa</value>
+  </data>
+  <data name="ModerationRevokedAt" xml:space="preserve">
+    <value>Anulowany</value>
+  </data>
+  <data name="ModerationPermanent" xml:space="preserve">
+    <value>Stały</value>
+  </data>
+  <data name="Unban" xml:space="preserve">
+    <value>Odbanuj</value>
+  </data>
+  <data name="UnbanConfirmation" xml:space="preserve">
+    <value>Czy na pewno chcesz odbanować gracza z Steam ID {0}?</value>
+  </data>
+  <data name="PlayerSessionLogPagination" xml:space="preserve">
+    <value>Strony dziennika wejść i wyjść</value>
+  </data>
+  <data name="PlayerSessionLogPage" xml:space="preserve">
+    <value>Strona {0} z {1}</value>
+  </data>
+  <data name="AuditActionReplyReport" xml:space="preserve">
+    <value>Odpowiedz na zgłoszenie</value>
+  </data>
+  <data name="Reporter" xml:space="preserve">
+    <value>Zgłaszający</value>
+  </data>
+  <data name="ReportedPlayer" xml:space="preserve">
+    <value>Zgłoszony gracz</value>
+  </data>
+  <data name="ReportContent" xml:space="preserve">
+    <value>Treść</value>
+  </data>
+  <data name="ReportStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ReportActions" xml:space="preserve">
+    <value>Akcje</value>
+  </data>
+  <data name="ReportHandled" xml:space="preserve">
+    <value>Obsłużony</value>
+  </data>
+  <data name="ReportOutcomeRequired" xml:space="preserve">
+    <value>Wynik (wymagane)</value>
+  </data>
+  <data name="ReportPending" xml:space="preserve">
+    <value>Oczekujące</value>
+  </data>
+  <data name="NoReports" xml:space="preserve">
+    <value>Brak zgłoszeń.</value>
+  </data>
+  <data name="ReportsLoadFailed" xml:space="preserve">
+    <value>Nie udało się załadować zgłoszeń. Spróbuj ponownie później.</value>
+  </data>
+  <data name="PlayerSessionLogSearchLabel" xml:space="preserve">
+    <value>Nazwa gracza, SteamID lub adres IP</value>
+  </data>
+  <data name="Announcements" xml:space="preserve">
+    <value>Ogłoszenia</value>
+  </data>
+  <data name="AnnouncementsHelpTitle" xml:space="preserve">
+    <value>Jak działają ogłoszenia</value>
+  </data>
+  <data name="AuditFrom" xml:space="preserve">
+    <value>Od</value>
+  </data>
+  <data name="AuditTo" xml:space="preserve">
+    <value>Do</value>
+  </data>
+  <data name="AuditAllActions" xml:space="preserve">
+    <value>Wszystkie akcje</value>
+  </data>
+  <data name="BanListStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="AuditPrevious" xml:space="preserve">
+    <value>Poprzednia</value>
+  </data>
+  <data name="AuditNext" xml:space="preserve">
+    <value>Następna</value>
+  </data>
+  <data name="BanListStatusAll" xml:space="preserve">
+    <value>Wszystkie bany</value>
+  </data>
+  <data name="BanListStatusActive" xml:space="preserve">
+    <value>Aktywne</value>
+  </data>
+  <data name="BanListStatusExpired" xml:space="preserve">
+    <value>Wygasłe</value>
+  </data>
+  <data name="BanListStatusRevoked" xml:space="preserve">
+    <value>Anulowane</value>
+  </data>
+  <data name="BanListNoResults" xml:space="preserve">
+    <value>Brak pasujących banów.</value>
+  </data>
+  <data name="BanListPages" xml:space="preserve">
+    <value>Strony zbanowanych graczy</value>
+  </data>
+  <data name="ReportListPages" xml:space="preserve">
+    <value>Strony zgłoszeń graczy</value>
+  </data>
+  <data name="AnnouncementExpiry" xml:space="preserve">
+    <value>Wygaśnięcie</value>
+  </data>
 </root>
