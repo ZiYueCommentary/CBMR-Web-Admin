@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+  <xsd:schema xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
     <xsd:element name="root" msdata:IsDataSet="true">
       <xsd:complexType>
@@ -58,4 +58,89 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Permanent" xml:space="preserve">
+    <value>Stały</value>
+  </data>
+  <data name="BanDuration" xml:space="preserve">
+    <value>{0}d {1}g {2}m {3}s</value>
+  </data>
+  <data name="RemainingDuration" xml:space="preserve">
+    <value>{0}d {1}g {2}m</value>
+  </data>
+  <data name="ChatMuteRemainingDuration" xml:space="preserve">
+    <value>{0}d {1}g {2}m {3}s</value>
+  </data>
+  <data name="PlayerBanned" xml:space="preserve">
+    <value>Gracz {0} został zbanowany</value>
+  </data>
+  <data name="SteamId" xml:space="preserve">
+    <value>SteamID: {0}</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Powód: {0}</value>
+  </data>
+  <data name="ReportNext" xml:space="preserve">
+    <value>Następny</value>
+  </data>
+  <data name="ReportCancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="ReportSubmit" xml:space="preserve">
+    <value>Złóż</value>
+  </data>
+  <data name="ReportContentTitle" xml:space="preserve">
+    <value>Zgłoszenie {0}</value>
+  </data>
+  <data name="ReportSelectPlayer" xml:space="preserve">
+    <value>Zgłoszenie: wybierz gracza</value>
+  </data>
+  <data name="AnnouncementOK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ReportSubmitted" xml:space="preserve">
+    <value>Twoje zgłoszenie zostało przesłane do administratorów.</value>
+  </data>
+  <data name="ReportCooldown" xml:space="preserve">
+    <value>Proszę poczekać 30 sekund między zgłoszeniami.</value>
+  </data>
+  <data name="ReportFailed" xml:space="preserve">
+    <value>Twoje zgłoszenie nie mogło być zapisane. Proszę spróbować później.</value>
+  </data>
+  <data name="ReportReply" xml:space="preserve">
+    <value>Odpowiedź na zgłoszenie od {0}: {1}</value>
+  </data>
+  <data name="ReportAcceptedReply" xml:space="preserve">
+    <value>Twoje zgłoszenie na {0} zostało zaakceptowane. Odpowiedź od {1}: {2}</value>
+  </data>
+  <data name="ReportRejectedReply" xml:space="preserve">
+    <value>Twoje zgłoszenie na {0} zostało odrzucone. Odpowiedź od {1}: {2}</value>
+  </data>
+  <data name="ChatMuteNotice" xml:space="preserve">
+    <value>Jesteś wyciszony w czacie. Powód: {0} | Pozostały czas: {1}</value>
+  </data>
+  <data name="BanKick" xml:space="preserve">
+    <value>Zostałeś zbanowany na tym serwerze.
+Powód: {0}
+Czas trwania bana: {1}</value>
+  </data>
+  <data name="BanRejected" xml:space="preserve">
+    <value>Zostałeś zbanowany na tym serwerze!
+Powód: {0}
+Pozostały czas: {1}</value>
+  </data>
+  <data name="Duration" xml:space="preserve">
+    <value>Czas trwania bana: {0}</value>
+  </data>
+  <data name="ReportUsage" xml:space="preserve">
+    <value>Użyj /report aby wybrać gracza i podać zgłoszenie.</value>
+  </data>
+  <data name="ReportPlayerNotFound" xml:space="preserve">
+    <value>Żaden inny gracz nie jest dostępny albo wybrany gracz wyszedł.</value>
+  </data>
+  <data name="ReportContentHint" xml:space="preserve">
+    <value>Opisz problem (1-2000 znaków).</value>
+  </data>
+  <data name="ReportInvalidContent" xml:space="preserve">
+    <value>Proszę podać zgłoszenie o długości 1-2000 znaków.</value>
+  </data>
 </root>
