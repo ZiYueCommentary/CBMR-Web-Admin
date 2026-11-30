@@ -1,0 +1,51 @@
+<div class="mb-3">
+    <InputRadioGroup TValue="ExpirySelection.Timing" Name="@_groupName" @bind-Value:get="Value.Mode" @bind-Value:set="SetMode">
+        <label class="form-check form-check-inline">
+            <InputRadio class="form-check-input" Value="ExpirySelection.Timing.Duration" disabled="@Disabled" />
+            @Localizer["ExpiryDuration"]
+        </label>
+        <label class="form-check form-check-inline">
+            <InputRadio class="form-check-input" Value="ExpirySelection.Timing.EndTime" disabled="@Disabled" />
+            @Localizer["ExpiryEndTime"]
+        </label>
+        <label class="form-check form-check-inline">
+            <InputRadio class="form-check-input" Value="ExpirySelection.Timing.Permanent" disabled="@Disabled" />
+            @PermanentLabel
+        </label>
+    </InputRadioGroup>
+</div>
+@if (Value.Mode == ExpirySelection.Timing.Duration)
+{
+    <div class="input-group mb-3">
+        <input class="form-control" type="number" min="1" step="1" @bind:get="Value.Amount" @bind:set="SetAmount" @bind:event="oninput"
+               disabled="@Disabled" placeholder="@Localizer[DurationAmountKey]" aria-label="@Localizer[DurationAmountKey]" />
+        <select class="form-select" @bind:get="Value.Unit" @bind:set="SetUnit" disabled="@Disabled" aria-label="@Localizer["ExpiryDurationUnit"]">
+            <option value="@ExpirySelection.DurationUnit.Minutes">@Localizer["ExpiryDurationMinutes"]</option>
+            <option value="@ExpirySelection.DurationUnit.Hours">@Localizer["ExpiryDurationHours"]</option>
+            <option value="@ExpirySelection.DurationUnit.Days">@Localizer["ExpiryDurationDays"]</option>
+        </select>
+    </div>
+}
+else if (Value.Mode == ExpirySelection.Timing.EndTime)
+{
+    <div class="d-flex gap-2 align-items-center mb-3">
+        <DateInput TValue="DateOnly?" @bind-Value:get="Value.Date" @bind-Value:set="SetDate" Disabled="Disabled" />
+        <TimeInput TValue="TimeOnly?" @bind-Value:get="Value.Time" @bind-Value:set="SetTime" Disabled="Disabled" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ExpirySelection Value { get; set; } = new();
+    [Parameter] public EventCallback<ExpirySelection> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public string PermanentLabel { get; set; } = "";
+    [Parameter] public string DurationAmountKey { get; set; } = "ExpiryDuration";
+    [Parameter] public bool Disabled { get; set; }
+
+    private readonly string _groupName = $"expiry-{Guid.NewGuid():N}";
+
+    private Task SetMode(ExpirySelection.Timing mode) => ValueChanged.InvokeAsync(Value with { Mode = mode });
+    private Task SetAmount(int? amount) => ValueChanged.InvokeAsync(Value with { Amount = amount });
+    private Task SetUnit(ExpirySelection.DurationUnit unit) => ValueChanged.InvokeAsync(Value with { Unit = unit });
+    private Task SetDate(DateOnly? date) => ValueChanged.InvokeAsync(Value with { Date = date });
+    private Task SetTime(TimeOnly? time) => ValueChanged.InvokeAsync(Value with { Time = time });
+}

@@ -195,16 +195,16 @@ If you are server admin, please log in first.</value></data>
   <data name="SteamIdPlaceholder" xml:space="preserve">
     <value>Enter SteamID</value>
   </data>
-  <data name="BanUntil" xml:space="preserve">
+  <data name="ExpiryEndTime" xml:space="preserve">
     <value>End time</value>
   </data>
-  <data name="BanDuration" xml:space="preserve"><value>Duration</value></data>
+  <data name="ExpiryDuration" xml:space="preserve"><value>Duration</value></data>
   <data name="BanDurationAmount" xml:space="preserve"><value>Ban duration</value></data>
-  <data name="BanDurationUnit" xml:space="preserve"><value>Duration unit</value></data>
-  <data name="BanDurationMinutes" xml:space="preserve"><value>Minutes</value></data>
-  <data name="BanDurationHours" xml:space="preserve"><value>Hours</value></data>
-  <data name="BanDurationDays" xml:space="preserve"><value>Days</value></data>
-  <data name="InvalidBanDuration" xml:space="preserve"><value>Enter a shorter ban duration.</value></data>
+  <data name="ExpiryDurationUnit" xml:space="preserve"><value>Duration unit</value></data>
+  <data name="ExpiryDurationMinutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="ExpiryDurationHours" xml:space="preserve"><value>Hours</value></data>
+  <data name="ExpiryDurationDays" xml:space="preserve"><value>Days</value></data>
+  <data name="InvalidExpiryDuration" xml:space="preserve"><value>Enter a shorter duration.</value></data>
   <data name="PermanentBan" xml:space="preserve">
     <value>Permanent ban</value>
   </data>
@@ -262,7 +262,6 @@ If you are server admin, please log in first.</value></data>
   <data name="MutePlayer" xml:space="preserve"><value>Mute player</value></data>
   <data name="MuteVoice" xml:space="preserve"><value>Mute voice</value></data>
   <data name="MuteChat" xml:space="preserve"><value>Mute chat</value></data>
-  <data name="MuteUntil" xml:space="preserve"><value>Mute until:</value></data>
   <data name="PermanentMute" xml:space="preserve"><value>Permanent mute</value></data>
   <data name="MuteReason" xml:space="preserve"><value>Mute reason</value></data>
   <data name="InvalidMuteExpiration" xml:space="preserve"><value>Select a valid, unambiguous future date and time.</value></data>
@@ -377,6 +376,7 @@ If you are server admin, please log in first.</value></data>
   <data name="AnnouncementTitle" xml:space="preserve"><value>Title</value></data>
   <data name="AnnouncementContent" xml:space="preserve"><value>Content</value></data>
   <data name="AnnouncementExpiry" xml:space="preserve"><value>Expiry</value></data>
+  <data name="AnnouncementNeverExpires" xml:space="preserve"><value>Never expires</value></data>
   <data name="AnnouncementCreated" xml:space="preserve"><value>Created</value></data>
   <data name="AnnouncementCreator" xml:space="preserve"><value>Creator</value></data>
   <data name="AnnouncementViewReaders" xml:space="preserve"><value>View readers</value></data>

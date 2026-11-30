@@ -250,16 +250,16 @@
   <data name="SteamIdPlaceholder" xml:space="preserve">
     <value>请输入 SteamID</value>
   </data>
-  <data name="BanUntil" xml:space="preserve">
+  <data name="ExpiryEndTime" xml:space="preserve">
     <value>结束时间</value>
   </data>
-  <data name="BanDuration" xml:space="preserve"><value>持续时长</value></data>
+  <data name="ExpiryDuration" xml:space="preserve"><value>持续时长</value></data>
   <data name="BanDurationAmount" xml:space="preserve"><value>封禁时长</value></data>
-  <data name="BanDurationUnit" xml:space="preserve"><value>时长单位</value></data>
-  <data name="BanDurationMinutes" xml:space="preserve"><value>分钟</value></data>
-  <data name="BanDurationHours" xml:space="preserve"><value>小时</value></data>
-  <data name="BanDurationDays" xml:space="preserve"><value>天</value></data>
-  <data name="InvalidBanDuration" xml:space="preserve"><value>请输入较短的封禁时长。</value></data>
+  <data name="ExpiryDurationUnit" xml:space="preserve"><value>时长单位</value></data>
+  <data name="ExpiryDurationMinutes" xml:space="preserve"><value>分钟</value></data>
+  <data name="ExpiryDurationHours" xml:space="preserve"><value>小时</value></data>
+  <data name="ExpiryDurationDays" xml:space="preserve"><value>天</value></data>
+  <data name="InvalidExpiryDuration" xml:space="preserve"><value>请输入较短的持续时长。</value></data>
   <data name="PermanentBan" xml:space="preserve">
     <value>永久封禁</value>
   </data>
@@ -358,8 +358,6 @@
   <data name="MuteVoice" xml:space="preserve"><value>语音禁言</value>
   </data>
   <data name="MuteChat" xml:space="preserve"><value>聊天禁言</value>
-  </data>
-  <data name="MuteUntil" xml:space="preserve"><value>禁言至：</value>
   </data>
   <data name="PermanentMute" xml:space="preserve"><value>永久禁言</value>
   </data>
@@ -588,6 +586,7 @@
   <data name="AnnouncementContent" xml:space="preserve"><value>内容</value>
   </data>
   <data name="AnnouncementExpiry" xml:space="preserve"><value>截止时间</value>
+  <data name="AnnouncementNeverExpires" xml:space="preserve"><value>永不过期</value></data>
   </data>
   <data name="AnnouncementCreated" xml:space="preserve"><value>创建时间</value>
   </data>

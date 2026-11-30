@@ -16,6 +16,7 @@ limitations under the License. *@
 @attribute [Authorize]
 @implements IDisposable
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
+@using CbmrWebAdmin.WebPortal.Data
 
 <PageTitle>@Localizer["Announcements"]</PageTitle>
 <div class="d-flex align-items-center gap-2 mb-2">
@@ -71,7 +72,16 @@ else
                 <tr @key="announcement.Id">
                     <td>@announcement.Title</td>
                     <td style="white-space: pre-wrap">@announcement.Content</td>
-                    <td><BrowserTimestamp Utc="announcement.ExpiresAtUtc" Format="g" /></td>
+                    <td>
+                        @if (announcement.ExpiresAtUtc == AnnouncementExpiry.NeverUtc)
+                        {
+                            @Localizer["AnnouncementNeverExpires"]
+                        }
+                        else
+                        {
+                            <BrowserTimestamp Utc="announcement.ExpiresAtUtc" Format="g" />
+                        }
+                    </td>
                     <td><BrowserTimestamp Utc="announcement.UpdatedAtUtc" Format="g" /></td>
                     <td>@(string.IsNullOrWhiteSpace(announcement.CreatedBy) ? "—" : announcement.CreatedBy)</td>
                     <td>

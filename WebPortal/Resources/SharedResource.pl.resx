@@ -214,8 +214,8 @@
   <data name="ShowAdminName" xml:space="preserve">
     <value>Pokaż nazwę admina</value>
   </data>
-  <data name="BanUntil" xml:space="preserve">
-    <value>Ban do:</value>
+  <data name="ExpiryEndTime" xml:space="preserve">
+    <value>Czas zakończenia</value>
   </data>
   <data name="FixElevator" xml:space="preserve">
     <value>Napraw Windę</value>

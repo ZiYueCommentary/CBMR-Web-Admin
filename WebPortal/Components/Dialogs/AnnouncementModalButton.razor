@@ -23,11 +23,7 @@ limitations under the License. *@
         <input id="@(_inputId + "-title")" class="form-control mb-3" maxlength="200" @bind="_title" disabled="@_busy" />
         <label class="form-label" for="@(_inputId + "-content")">@Localizer["AnnouncementContent"]</label>
         <textarea id="@(_inputId + "-content")" class="form-control mb-3" rows="6" maxlength="10000" @bind="_content" disabled="@_busy"></textarea>
-        <div class="mb-2">@Localizer["AnnouncementExpiry"]</div>
-        <div class="d-flex gap-2 align-items-center mb-3">
-            <DateInput TValue="DateOnly?" @bind-Value="_date" Disabled="_busy" />
-            <TimeInput TValue="TimeOnly?" @bind-Value="_time" Disabled="_busy" />
-        </div>
+        <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["AnnouncementNeverExpires"]" Disabled="_busy" />
         @if (Announcement is not null)
         {
             <label class="form-check-label">
@@ -51,22 +47,32 @@ limitations under the License. *@
     private Modal _modal = null!;
     private string _title = "";
     private string _content = "";
-    private DateOnly? _date;
-    private TimeOnly? _time;
+    private ExpirySelection _expiry = new();
     private bool _resend;
     private bool _busy;
     private string? _error;
     private bool InvalidInput => string.IsNullOrWhiteSpace(_title) || _title.Length > 200 ||
-        string.IsNullOrWhiteSpace(_content) || _content.Length > 10000 || _date is null || _time is null;
+        string.IsNullOrWhiteSpace(_content) || _content.Length > 10000 || !_expiry.IsComplete;
 
     private async Task ShowAsync()
     {
         if (TimeZone is null || Announcement?.Expired == true) return;
         _title = Announcement?.Title ?? "";
         _content = Announcement?.Content ?? "";
-        DateTime? local = Announcement is null ? null : TimeZone.FromUtc(Announcement.ExpiresAtUtc);
-        _date = local is { } date ? DateOnly.FromDateTime(date) : null;
-        _time = local is { } time ? TimeOnly.FromDateTime(time) : null;
+        if (Announcement is null)
+            _expiry = new();
+        else if (Announcement.ExpiresAtUtc == AnnouncementExpiry.NeverUtc)
+            _expiry = new() { Mode = ExpirySelection.Timing.Permanent };
+        else
+        {
+            DateTime local = TimeZone.FromUtc(Announcement.ExpiresAtUtc);
+            _expiry = new()
+            {
+                Mode = ExpirySelection.Timing.EndTime,
+                Date = DateOnly.FromDateTime(local),
+                Time = TimeOnly.FromDateTime(local)
+            };
+        }
         _resend = false;
         _error = null;
         await _modal.ShowAsync();
@@ -77,12 +83,12 @@ limitations under the License. *@
     private async Task SaveAsync()
     {
         if (_busy || InvalidInput || Announcement?.Expired == true) return;
-        DateTime? expiry = TimeZone?.ToFutureUtc(_date!.Value, _time!.Value);
-        if (expiry is null)
+        if (!_expiry.TryGetExpiryUtc(TimeZone, out DateTime? selectedExpiry) || selectedExpiry == AnnouncementExpiry.NeverUtc)
         {
-            _error = Localizer["InvalidAnnouncementExpiry"];
+            _error = Localizer[_expiry.Mode == ExpirySelection.Timing.Duration ? "InvalidExpiryDuration" : "InvalidAnnouncementExpiry"];
             return;
         }
+        DateTime expiry = selectedExpiry ?? AnnouncementExpiry.NeverUtc;
         _busy = true;
         _error = null;
         try
@@ -95,7 +101,7 @@ limitations under the License. *@
                 saved = await ServerBinding.SendAsync<CreateAnnouncementRequest, AnnouncementRecord>(PipeMessageType.CreateAnnouncement,
                     new CreateAnnouncementRequest
                     {
-                        Title = _title.Trim(), Content = _content.Trim(), ExpiresAtUtc = expiry.Value,
+                        Title = _title.Trim(), Content = _content.Trim(), ExpiresAtUtc = expiry,
                         AdminName = state.User.Identity.Name ?? "?"
                     });
             }
@@ -105,11 +111,11 @@ limitations under the License. *@
                     new UpdateAnnouncementRequest
                     {
                         Id = Announcement.Id, Title = _title.Trim(), Content = _content.Trim(),
-                        ExpiresAtUtc = expiry.Value, ResendToReaders = _resend
+                        ExpiresAtUtc = expiry, ResendToReaders = _resend
                     });
             }
             await AuditLogger.WriteAsync(Announcement is null ? AuditActions.CreateAnnouncement : AuditActions.UpdateAnnouncement,
-                saved.Id.ToString(), $"{saved.Title}; until {saved.ExpiresAtUtc:u}; revision {saved.Revision}; resend: {_resend}");
+                saved.Id.ToString(), $"{saved.Title}; {(saved.ExpiresAtUtc == AnnouncementExpiry.NeverUtc ? "never expires" : $"until {saved.ExpiresAtUtc:u}")}; revision {saved.Revision}; resend: {_resend}");
             await _modal.HideAsync();
             ToastService.Notify(new(ToastType.Success, Localizer["AnnouncementSaved"]));
             await OnSaved.InvokeAsync();
