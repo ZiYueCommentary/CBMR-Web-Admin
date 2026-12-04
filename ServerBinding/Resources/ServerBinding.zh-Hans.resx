@@ -25,6 +25,8 @@
   <data name="ReportReply" xml:space="preserve"><value>管理员 {0} 回复了您的举报工单 #{2}：{1}</value></data>
   <data name="ReportAcceptedReply" xml:space="preserve"><value>您对 {0} 的举报工单 #{3} 已被接受。管理员 {1} 回复：{2}</value></data>
   <data name="ReportRejectedReply" xml:space="preserve"><value>您对 {0} 的举报工单 #{3} 已被驳回。管理员 {1} 回复：{2}</value></data>
+  <data name="ReportReviewAcceptedReply" xml:space="preserve"><value>您对 {0} 的举报工单 #{3} 已复审，结果：已接受。管理员 {1} 回复：{2}</value></data>
+  <data name="ReportReviewRejectedReply" xml:space="preserve"><value>您对 {0} 的举报工单 #{3} 已复审，结果：已驳回。管理员 {1} 回复：{2}</value></data>
   <data name="ReportSelectPlayer" xml:space="preserve"><value>举报：选择玩家</value></data>
   <data name="ReportNext" xml:space="preserve"><value>下一步</value></data>
   <data name="ReportCancel" xml:space="preserve"><value>取消</value></data>

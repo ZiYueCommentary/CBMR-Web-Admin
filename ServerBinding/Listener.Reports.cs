@@ -110,6 +110,7 @@ public static partial class Listener
         report.Reply = reply.Reply.Trim();
         report.RepliedBy = reply.AdminName.Trim();
         report.Accepted = reply.Accepted;
+        report.ReplyIsReview = reply.Review;
         report.ReplyDeliveredAtUtc = null;
         database.Entry(report).Property(report => report.ReplyDeliveredAtUtc).IsModified = true;
         await database.SaveChangesAsync(token);

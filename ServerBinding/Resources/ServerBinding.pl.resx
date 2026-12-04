@@ -115,6 +115,12 @@
   <data name="ReportRejectedReply" xml:space="preserve">
     <value>Twoje zgłoszenie #{3} na {0} zostało odrzucone. Odpowiedź od {1}: {2}</value>
   </data>
+  <data name="ReportReviewAcceptedReply" xml:space="preserve">
+    <value>Po ponownym rozpatrzeniu Twoje zgłoszenie #{3} na {0} zostało zaakceptowane. Odpowiedź od {1}: {2}</value>
+  </data>
+  <data name="ReportReviewRejectedReply" xml:space="preserve">
+    <value>Po ponownym rozpatrzeniu Twoje zgłoszenie #{3} na {0} zostało odrzucone. Odpowiedź od {1}: {2}</value>
+  </data>
   <data name="ChatMuteNotice" xml:space="preserve">
     <value>Jesteś wyciszony w czacie. Powód: {0} | Pozostały czas: {1}</value>
   </data>

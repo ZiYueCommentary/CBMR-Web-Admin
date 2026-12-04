@@ -51,8 +51,16 @@ internal static class ReportReplyDelivery
                     if (player.Opaque.Pointer == 0) return false;
                     string admin = (report.RepliedBy ?? "").ReplaceLineEndings(" ");
                     string reply = report.Reply!.ReplaceLineEndings(" ");
-                    string message = report.Accepted is { } accepted
-                        ? PlayerMessages.Get(language.Culture, accepted ? "ReportAcceptedReply" : "ReportRejectedReply",
+                    string? outcomeKey = (report.ReplyIsReview, report.Accepted) switch
+                    {
+                        (true, true) => "ReportReviewAcceptedReply",
+                        (true, false) => "ReportReviewRejectedReply",
+                        (false, true) => "ReportAcceptedReply",
+                        (false, false) => "ReportRejectedReply",
+                        _ => null
+                    };
+                    string message = outcomeKey is not null
+                        ? PlayerMessages.Get(language.Culture, outcomeKey,
                             report.ReportedName.ReplaceLineEndings(" "), admin, reply, report.Id)
                         : PlayerMessages.Get(language.Culture, "ReportReply", admin, reply, report.Id);
                     GlobalProperties.Chat.SendPlayer(player, message);

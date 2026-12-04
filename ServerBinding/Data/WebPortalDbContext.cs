@@ -54,7 +54,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                 "Content" TEXT NOT NULL, "CreatedAtUtc" TEXT NOT NULL,
                 "Handled" INTEGER NOT NULL, "HandledAtUtc" TEXT NULL,
                 "Reply" TEXT NULL, "RepliedBy" TEXT NULL, "ReplyDeliveredAtUtc" TEXT NULL,
-                "Accepted" INTEGER NULL
+                "Accepted" INTEGER NULL, "ReplyIsReview" INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS "mutes" (
                 "id" INTEGER NOT NULL CONSTRAINT "PK_mutes" PRIMARY KEY AUTOINCREMENT,
@@ -112,18 +112,22 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             command.CommandText = """PRAGMA table_info("Reports")""";
             bool hasDeliveryColumn = false;
             bool hasOutcomeColumn = false;
+            bool hasReplyIsReviewColumn = false;
             using (DbDataReader reader = command.ExecuteReader())
             {
                 while (reader.Read())
                 {
                     if (reader.GetString(1) == "ReplyDeliveredAtUtc") hasDeliveryColumn = true;
                     if (reader.GetString(1) == "Accepted") hasOutcomeColumn = true;
+                    if (reader.GetString(1) == "ReplyIsReview") hasReplyIsReviewColumn = true;
                 }
             }
             if (!hasDeliveryColumn)
                 Database.ExecuteSqlRaw("""ALTER TABLE "Reports" ADD COLUMN "ReplyDeliveredAtUtc" TEXT NULL""");
             if (!hasOutcomeColumn)
                 Database.ExecuteSqlRaw("""ALTER TABLE "Reports" ADD COLUMN "Accepted" INTEGER NULL""");
+            if (!hasReplyIsReviewColumn)
+                Database.ExecuteSqlRaw("""ALTER TABLE "Reports" ADD COLUMN "ReplyIsReview" INTEGER NOT NULL DEFAULT 0""");
         }
 
         using (DbCommand command = Database.GetDbConnection().CreateCommand())
@@ -165,6 +169,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Report>().Property(report => report.ReplyIsReview).HasDefaultValue(false);
         modelBuilder.Entity<Announcement>().ToTable("announcements");
         modelBuilder.Entity<AnnouncementRead>(entity =>
         {
