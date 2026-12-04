@@ -2,7 +2,6 @@
 <Modal @ref="_modal" Title="@Localizer["AnnouncementViewReaders"]" IsScrollable="true"
        BodyCssClass="d-flex flex-column overflow-hidden">
     <BodyTemplate>
-        <p class="fw-semibold text-truncate flex-shrink-0" title="@Announcement.Title">@Announcement.Title</p>
         @if (_loading)
         {
             <p>@Localizer["Loading"]</p>
