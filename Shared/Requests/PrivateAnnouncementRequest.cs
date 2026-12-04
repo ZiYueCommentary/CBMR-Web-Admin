@@ -23,5 +23,5 @@ public sealed class PrivateAnnouncementRequest
 
     [Key(1)] public string Title { get; set; } = string.Empty;
 
-    [Key(2)] public string[] SteamIds { get; set; } = [];
+    [Key(2)] public string SteamId { get; set; } = string.Empty;
 }
