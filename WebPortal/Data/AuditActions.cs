@@ -28,6 +28,7 @@ public static class AuditActions
     public const string FixElevator = "FixElevator";
     public const string ClearItems = "ClearItems";
     public const string Broadcast = "Broadcast";
+    public const string PrivateAnnouncement = "PrivateAnnouncement";
     public const string KickPlayer = "KickPlayer";
     public const string BanPlayer = "BanPlayer";
     public const string UnbanPlayer = "UnbanPlayer";

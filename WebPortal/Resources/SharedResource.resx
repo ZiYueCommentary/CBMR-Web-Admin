@@ -91,6 +91,13 @@ If you are server admin, please log in first.</value></data>
     <value>Central Console</value>
   </data>
   <data name="PlayerCommunication" xml:space="preserve"><value>Player communication</value></data>
+  <data name="PrivateAnnouncement" xml:space="preserve"><value>Private announcement</value></data>
+  <data name="SendPrivateAnnouncement" xml:space="preserve"><value>Send a private announcement</value></data>
+  <data name="PrivateAnnouncementRecipient" xml:space="preserve"><value>Recipient</value></data>
+  <data name="SelectPrivateAnnouncementRecipient" xml:space="preserve"><value>Select an online player</value></data>
+  <data name="NoPrivateAnnouncementRecipients" xml:space="preserve"><value>No players are online.</value></data>
+  <data name="PrivateAnnouncementRecipientOffline" xml:space="preserve"><value>The recipient is no longer online. Reopen this dialog to refresh the list.</value></data>
+  <data name="PrivateAnnouncementSendFailed" xml:space="preserve"><value>Could not send the private announcement.</value></data>
   <data name="MapMaintenance" xml:space="preserve"><value>Map maintenance</value></data>
   <data name="PlayerModeration" xml:space="preserve"><value>Player moderation</value></data>
   <data name="Close" xml:space="preserve">
@@ -282,6 +289,7 @@ If you are server admin, please log in first.</value></data>
   <data name="AuditActionFixElevator" xml:space="preserve"><value>Fixed elevator</value></data>
   <data name="AuditActionClearItems" xml:space="preserve"><value>Cleared items</value></data>
   <data name="AuditActionBroadcast" xml:space="preserve"><value>Sent broadcast</value></data>
+  <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>Sent private announcement</value></data>
   <data name="AuditActionKickPlayer" xml:space="preserve"><value>Kicked player</value></data>
   <data name="AuditActionBanPlayer" xml:space="preserve"><value>Banned player</value></data>
   <data name="AuditActionRestartServer" xml:space="preserve"><value>Restarted server</value></data>

@@ -67,6 +67,7 @@ public static partial class Listener
                     PipeMessageType.Players => HandlePlayers(request),
                     PipeMessageType.KickPlayer => HandleKickPlayer(request),
                     PipeMessageType.Broadcast => HandleBroadcast(request),
+                    PipeMessageType.PrivateAnnouncement => HandlePrivateAnnouncement(request),
                     PipeMessageType.Chats => HandleChats(request),
                     PipeMessageType.ClearItems => HandleClearItems(request),
                     PipeMessageType.RestartServer => HandleRestartServer(request),
@@ -274,6 +275,33 @@ public static partial class Listener
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
         });
         return PipeEnvelope.CreateResponse(request);
+    }
+
+    private static PipeEnvelope HandlePrivateAnnouncement(PipeEnvelope request)
+    {
+        PrivateAnnouncementRequest announcement = request.DeserializePayload<PrivateAnnouncementRequest>();
+        if (string.IsNullOrWhiteSpace(announcement.SteamId) || announcement.SteamId.Length > 64)
+            throw new InvalidDataException("A SteamID of at most 64 characters is required.");
+        if (string.IsNullOrWhiteSpace(announcement.Title) || string.IsNullOrWhiteSpace(announcement.Message))
+            throw new InvalidDataException("An announcement title and message are required.");
+
+        string[] lines = announcement.Message.ReplaceLineEndings("\n").Split('\n');
+        string title = announcement.Title.ReplaceLineEndings(" ");
+        bool delivered = MainThreadContext.RunOnMainThread(() =>
+        {
+            Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == announcement.SteamId);
+            if (player.Opaque.Pointer == 0) return false;
+
+            GlobalProperties.Chat.SendPlayer(player, "&colr[255 165 0]======================================================");
+            GlobalProperties.Chat.SendPlayer(player, $"&colr[255 165 0]{title}: {lines[0]}");
+            foreach (string line in lines.Skip(1))
+            {
+                GlobalProperties.Chat.SendPlayer(player, $"&colr[255 165 0]{line}");
+            }
+            GlobalProperties.Chat.SendPlayer(player, "&colr[255 165 0]======================================================");
+            return true;
+        });
+        return PipeEnvelope.CreateResponse(request, delivered);
     }
 
     private static PipeEnvelope HandleChats(PipeEnvelope request)

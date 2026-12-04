@@ -135,6 +135,13 @@
   </data>
   <data name="PlayerCommunication" xml:space="preserve"><value>玩家沟通</value>
   </data>
+  <data name="PrivateAnnouncement" xml:space="preserve"><value>私聊公告</value></data>
+  <data name="SendPrivateAnnouncement" xml:space="preserve"><value>发送私聊公告</value></data>
+  <data name="PrivateAnnouncementRecipient" xml:space="preserve"><value>接收玩家</value></data>
+  <data name="SelectPrivateAnnouncementRecipient" xml:space="preserve"><value>请选择在线玩家</value></data>
+  <data name="NoPrivateAnnouncementRecipients" xml:space="preserve"><value>当前没有在线玩家。</value></data>
+  <data name="PrivateAnnouncementRecipientOffline" xml:space="preserve"><value>接收玩家已离线。请重新打开此窗口以刷新列表。</value></data>
+  <data name="PrivateAnnouncementSendFailed" xml:space="preserve"><value>无法发送私聊公告。</value></data>
   <data name="MapMaintenance" xml:space="preserve"><value>地图维护</value>
   </data>
   <data name="PlayerModeration" xml:space="preserve"><value>玩家管理</value>
@@ -399,6 +406,7 @@
   </data>
   <data name="AuditActionBroadcast" xml:space="preserve"><value>发送广播</value>
   </data>
+  <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>发送私聊公告</value></data>
   <data name="AuditActionKickPlayer" xml:space="preserve"><value>踢出玩家</value>
   </data>
   <data name="AuditActionBanPlayer" xml:space="preserve"><value>封禁玩家</value>

@@ -61,7 +61,8 @@ public enum PipeMessageType : byte
     ListExpiredMutes,
     ListAnnouncementReaders,
     CountUnhandledReports,
-    ListRevokedMutes
+    ListRevokedMutes,
+    PrivateAnnouncement
 }
 
 [MessagePackObject]

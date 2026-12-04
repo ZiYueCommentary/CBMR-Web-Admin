@@ -1,0 +1,115 @@
+@using CbmrWebAdmin.Shared.Requests
+@using CbmrWebAdmin.WebPortal.Data
+@using Serilog
+
+<button class="btn btn-primary" @onclick="ShowModalAsync" disabled="@(_loading || _sending)">
+    @Localizer["PrivateAnnouncement"]
+</button>
+
+<Modal @ref="_modal" Title="@Localizer["SendPrivateAnnouncement"]">
+    <BodyTemplate>
+        <div class="mb-3">
+            <label class="form-label" for="private-announcement-player">@Localizer["PrivateAnnouncementRecipient"]</label>
+            <select id="private-announcement-player" class="form-select" @bind="_steamId"
+                    disabled="@(_loading || _sending || _players.Count == 0)">
+                <option value="">@Localizer[_loading ? "Loading" : "SelectPrivateAnnouncementRecipient"]</option>
+                @foreach (WebPlayer player in _players)
+                {
+                    <option value="@player.SteamId">@player.Name (@player.SteamId)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="private-announcement-content">@Localizer["AnnouncementContent"]</label>
+            <textarea id="private-announcement-content" class="form-control" rows="3"
+                      @bind="_message" @bind:event="oninput" disabled="@_sending"></textarea>
+        </div>
+        @if (_errorMessage is not null)
+        {
+            <div class="alert alert-warning mt-3 mb-0" role="alert">@_errorMessage</div>
+        }
+    </BodyTemplate>
+    <FooterTemplate>
+        <Button Color="ButtonColor.Secondary" @onclick="HideModalAsync" Disabled="@_sending">@Localizer["Close"]</Button>
+        <Button Color="ButtonColor.Primary" @onclick="SendAsync" Disabled="@(!CanSend)">@Localizer["Send"]</Button>
+    </FooterTemplate>
+</Modal>
+
+@code {
+    private Modal _modal = null!;
+    private List<WebPlayer> _players = [];
+    private string _steamId = string.Empty;
+    private string _message = string.Empty;
+    private string? _errorMessage;
+    private bool _loading;
+    private bool _sending;
+    private bool CanSend => !_loading && !_sending && !string.IsNullOrWhiteSpace(_steamId)
+                            && !string.IsNullOrWhiteSpace(_message);
+
+    private async Task ShowModalAsync()
+    {
+        _loading = true;
+        _players = [];
+        _steamId = string.Empty;
+        _errorMessage = null;
+        try
+        {
+            await _modal.ShowAsync();
+            _players = (await ServerBinding.SendAsync<List<WebPlayer>>(PipeMessageType.Players))
+                .Where(player => !string.IsNullOrWhiteSpace(player.SteamId))
+                .OrderBy(player => player.Name)
+                .ToList();
+            if (_players.Count == 0)
+                _errorMessage = Localizer["NoPrivateAnnouncementRecipients"];
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Error loading private announcement recipients");
+            _errorMessage = Localizer["PlayersLoadFailed"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task HideModalAsync() => _modal.HideAsync();
+
+    private async Task SendAsync()
+    {
+        if (!CanSend || _players.Find(player => player.SteamId == _steamId) is not { } recipient) return;
+
+        _sending = true;
+        _errorMessage = null;
+        try
+        {
+            PrivateAnnouncementRequest request = new()
+            {
+                SteamId = recipient.SteamId,
+                Title = Localizer["PrivateAnnouncement"],
+                Message = _message.Trim()
+            };
+            if (!await ServerBinding.SendAsync<PrivateAnnouncementRequest, bool>(PipeMessageType.PrivateAnnouncement, request))
+            {
+                _players.RemoveAll(player => player.SteamId == recipient.SteamId);
+                _steamId = string.Empty;
+                _errorMessage = Localizer["PrivateAnnouncementRecipientOffline"];
+                return;
+            }
+
+            _message = string.Empty;
+            await AuditLogger.WriteAsync(AuditActions.PrivateAnnouncement, $"{recipient.Name} ({recipient.SteamId})");
+            await HideModalAsync();
+            ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Error sending private announcement");
+            _errorMessage = Localizer["PrivateAnnouncementSendFailed"];
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+}
