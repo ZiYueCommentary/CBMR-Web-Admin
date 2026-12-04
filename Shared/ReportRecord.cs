@@ -41,6 +41,7 @@ public sealed class ReplyReportRequest
     [Key(1)] public string Reply { get; set; } = "";
     [Key(2)] public string AdminName { get; set; } = "";
     [Key(3)] public bool? Accepted { get; set; }
+    [Key(4)] public bool Review { get; set; }
 }
 
 [MessagePackObject]

@@ -98,7 +98,7 @@
     <value>OK</value>
   </data>
   <data name="ReportSubmitted" xml:space="preserve">
-    <value>Twoje zgłoszenie zostało przesłane do administratorów.</value>
+    <value>Twoje zgłoszenie #{0} zostało przesłane do administratorów.</value>
   </data>
   <data name="ReportCooldown" xml:space="preserve">
     <value>Proszę poczekać 30 sekund między zgłoszeniami.</value>
@@ -107,13 +107,13 @@
     <value>Twoje zgłoszenie nie mogło być zapisane. Proszę spróbować później.</value>
   </data>
   <data name="ReportReply" xml:space="preserve">
-    <value>Odpowiedź na zgłoszenie od {0}: {1}</value>
+    <value>Odpowiedź na zgłoszenie #{2} od {0}: {1}</value>
   </data>
   <data name="ReportAcceptedReply" xml:space="preserve">
-    <value>Twoje zgłoszenie na {0} zostało zaakceptowane. Odpowiedź od {1}: {2}</value>
+    <value>Twoje zgłoszenie #{3} na {0} zostało zaakceptowane. Odpowiedź od {1}: {2}</value>
   </data>
   <data name="ReportRejectedReply" xml:space="preserve">
-    <value>Twoje zgłoszenie na {0} zostało odrzucone. Odpowiedź od {1}: {2}</value>
+    <value>Twoje zgłoszenie #{3} na {0} zostało odrzucone. Odpowiedź od {1}: {2}</value>
   </data>
   <data name="ChatMuteNotice" xml:space="preserve">
     <value>Jesteś wyciszony w czacie. Powód: {0} | Pozostały czas: {1}</value>

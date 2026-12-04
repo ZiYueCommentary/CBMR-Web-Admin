@@ -77,7 +77,7 @@
             if (_disposed) return;
             await CheckPendingAsync();
             if (report is null) return;
-            await ShowAsync(Localizer["NewReport", report.ReporterName, report.ReportedName].Value, report.Content);
+            await ShowAsync(Localizer["NewReport", report.ReporterName, report.ReportedName, report.Id].Value, report.Content);
         });
     }
     private async Task CheckPendingAsync()

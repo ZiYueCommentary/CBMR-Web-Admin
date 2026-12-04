@@ -1,55 +1,83 @@
 @using CbmrWebAdmin.WebPortal.Data
 @inject AuthenticationStateProvider Authentication
 
-<button class="btn btn-primary" disabled="@(Report.Handled || _busy)" @onclick="ShowAsync">@Localizer["ReportReply"]</button>
-<Modal @ref="_modal" Title="@Localizer["ReportReply"]">
+<button type="button" class="btn @(ReadOnly ? "btn-outline-secondary" : "btn-primary") text-nowrap"
+        disabled="@_busy" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
+<Modal @ref="_modal" Title="@($"{Localizer[ActionLabel]} #{Report.Id}")">
     <BodyTemplate>
-        <p>@Report.ReporterName: @Report.Content</p>
-        <fieldset disabled="@_busy" class="mb-3">
-            <legend class="fs-6">@Localizer["ReportOutcomeRequired"]</legend>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-accept")" required
-                       checked="@(_accepted == true)" @onchange="() => _accepted = true" />
-                <label class="form-check-label" for="@(_outcomeGroup + "-accept")">@Localizer["ReportAccepted"]</label>
-            </div>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-reject")" required
-                       checked="@(_accepted == false)" @onchange="() => _accepted = false" />
-                <label class="form-check-label" for="@(_outcomeGroup + "-reject")">@Localizer["ReportRejected"]</label>
-            </div>
-        </fieldset>
-        <textarea class="form-control" rows="4" maxlength="2000" @bind="_reply" disabled="@_busy" aria-label="@Localizer["ReportReply"]"></textarea>
-        @if (_failed) { <p class="text-danger">@Localizer["ReportReplyFailed"]</p> }
+        <p class="text-break" style="white-space: pre-wrap">@Report.ReporterName: @Report.Content</p>
+        @if (ReadOnly)
+        {
+            <p class="text-break" style="white-space: pre-wrap">@Report.Reply</p>
+            <p class="text-break mb-0">
+                @Report.RepliedBy · <BrowserTimestamp Utc="Report.HandledAtUtc" Format="g" /><br />
+                @Localizer[Report.ReplyDeliveredAtUtc is null ? "ReportReplyPendingDelivery" : "ReportReplyDelivered"]
+                <BrowserTimestamp Utc="Report.ReplyDeliveredAtUtc" Format="g" />
+            </p>
+        }
+        else
+        {
+            <fieldset disabled="@_busy" class="mb-3">
+                <legend class="fs-6">@Localizer["ReportOutcomeRequired"]</legend>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-accept")" required
+                           checked="@(_accepted == true)" @onchange="() => _accepted = true" />
+                    <label class="form-check-label" for="@(_outcomeGroup + "-accept")">@Localizer["ReportAccepted"]</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-reject")" required
+                           checked="@(_accepted == false)" @onchange="() => _accepted = false" />
+                    <label class="form-check-label" for="@(_outcomeGroup + "-reject")">@Localizer["ReportRejected"]</label>
+                </div>
+            </fieldset>
+            <textarea class="form-control" rows="4" maxlength="2000" @bind="_reply" disabled="@_busy" aria-label="@Localizer["ReportReply"]"></textarea>
+            @if (_failed) { <p class="text-danger">@Localizer["ReportReplyFailed"]</p> }
+        }
     </BodyTemplate>
     <FooterTemplate>
         <button class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Close"]</button>
-        <button class="btn btn-primary" disabled="@(_busy || _accepted is null || string.IsNullOrWhiteSpace(_reply))" @onclick="ReplyAsync">@Localizer["Send"]</button>
+        @if (!ReadOnly)
+        {
+            <button class="btn btn-primary" disabled="@(_busy || _accepted is null || string.IsNullOrWhiteSpace(_reply))" @onclick="ReplyAsync">@Localizer["Send"]</button>
+        }
     </FooterTemplate>
 </Modal>
 
 @code {
     [Parameter, EditorRequired] public ReportRecord Report { get; set; } = null!;
+    [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public EventCallback OnReplied { get; set; }
+    private string ActionLabel => ReadOnly ? "ReportViewReply" : Report.Handled ? "ReportReview" : "ReportReply";
     private Modal _modal = null!;
     private string _reply = "";
     private bool _busy;
     private bool _failed;
     private bool? _accepted;
     private readonly string _outcomeGroup = "report-outcome-" + Guid.NewGuid().ToString("N");
-    private async Task ShowAsync() { _failed = false; _accepted = null; await _modal.ShowAsync(); }
+    private Task ShowAsync()
+    {
+        _failed = false;
+        _accepted = Report.Accepted;
+        _reply = Report.Reply ?? "";
+        return _modal.ShowAsync();
+    }
     private Task CloseAsync() => _modal.HideAsync();
     private async Task ReplyAsync()
     {
-        if (_busy || _accepted is null || string.IsNullOrWhiteSpace(_reply)) return;
+        if (ReadOnly || _busy || _accepted is null || string.IsNullOrWhiteSpace(_reply)) return;
         _busy = true;
         _failed = false;
         try
         {
             var state = await Authentication.GetAuthenticationStateAsync();
             if (state.User.Identity?.IsAuthenticated != true) throw new InvalidOperationException();
-            var request = new ReplyReportRequest { Id = Report.Id, Reply = _reply.Trim(), AdminName = state.User.Identity.Name ?? "?", Accepted = _accepted };
+            var request = new ReplyReportRequest
+            {
+                Id = Report.Id, Reply = _reply.Trim(), AdminName = state.User.Identity.Name ?? "?",
+                Accepted = _accepted, Review = Report.Handled
+            };
             var result = await ServerBinding.SendAsync<ReplyReportRequest, ReplyReportResponse>(PipeMessageType.ReplyReport, request);
-            await AuditLogger.WriteAsync(AuditActions.ReplyReport, Report.Id.ToString(),
+            await AuditLogger.WriteAsync(request.Review ? AuditActions.ReviewReport : AuditActions.ReplyReport, request.Id.ToString(),
                 $"{(request.Accepted == true ? "Accepted" : "Rejected")}: {request.Reply}");
             await _modal.HideAsync();
             ToastService.Notify(new(ToastType.Success, Localizer[result.PlayerOnline ? "ReportReplySent" : "ReportReplyOffline"]));

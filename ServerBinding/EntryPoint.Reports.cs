@@ -38,8 +38,8 @@ public partial class EntryPoint
         public ReportTarget? Selected { get; set; }
     }
 
-    private void ReportNotice(Player player, string key) =>
-        GlobalProperties.Chat.SendPlayer(player, PlayerMessages.Get(_playerLanguage.Culture, key));
+    private void ReportNotice(Player player, string key, params object[] arguments) =>
+        GlobalProperties.Chat.SendPlayer(player, PlayerMessages.Get(_playerLanguage.Culture, key, arguments));
 
     private bool TryHandleReport(EventRegistry.PlayerChatEventArg args)
     {
@@ -129,7 +129,7 @@ public partial class EntryPoint
                 MessageType = PipeMessageType.ReportCreated,
                 Payload = MessagePackSerializer.Serialize(Listener.ToRecord(report))
             });
-            ReportNotice(args.Player, "ReportSubmitted");
+            ReportNotice(args.Player, "ReportSubmitted", report.Id);
         }
         catch (Exception exception)
         {

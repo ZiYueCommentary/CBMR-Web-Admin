@@ -20,6 +20,7 @@ public static class AuditActions
     public const string CreateAnnouncement = "CreateAnnouncement";
     public const string UpdateAnnouncement = "UpdateAnnouncement";
     public const string ReplyReport = "ReplyReport";
+    public const string ReviewReport = "ReviewReport";
     public const string Login = "Login";
     public const string LoginFailed = "LoginFailed";
     public const string LockedOut = "LockedOut";

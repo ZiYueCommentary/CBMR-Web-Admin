@@ -355,6 +355,10 @@ If you are server admin, please log in first.</value></data>
   <data name="ReportStatus" xml:space="preserve"><value>Status</value></data>
   <data name="ReportActions" xml:space="preserve"><value>Actions</value></data>
   <data name="ReportReply" xml:space="preserve"><value>Reply</value></data>
+  <data name="ReportTicketId" xml:space="preserve"><value>Ticket ID</value></data>
+  <data name="ReportViewReply" xml:space="preserve"><value>View reply</value></data>
+  <data name="ReportReview" xml:space="preserve"><value>Re-review</value></data>
+  <data name="AuditActionReviewReport" xml:space="preserve"><value>Re-review report</value></data>
   <data name="ReportHandled" xml:space="preserve"><value>Handled</value></data>
   <data name="ReportOutcomeRequired" xml:space="preserve"><value>Outcome (required)</value></data>
   <data name="ReportAccepted" xml:space="preserve"><value>Accepted</value></data>
@@ -368,7 +372,7 @@ If you are server admin, please log in first.</value></data>
   <data name="ReportReplyPendingDelivery" xml:space="preserve"><value>Pending delivery</value></data>
   <data name="ReportReplyDelivered" xml:space="preserve"><value>Delivered</value></data>
   <data name="EnableReportNotifications" xml:space="preserve"><value>Enable report notifications</value></data>
-  <data name="NewReport" xml:space="preserve"><value>New report: {0} reported {1}</value></data>
+  <data name="NewReport" xml:space="preserve"><value>New report #{2}: {0} reported {1}</value></data>
   <data name="Announcements" xml:space="preserve"><value>Announcements</value></data>
   <data name="AnnouncementsHelpTitle" xml:space="preserve"><value>How announcements work</value></data>
   <data name="AnnouncementsHelpDescription" xml:space="preserve"><value>When players join the server, unexpired announcements they have not seen appear as in-game pop-ups, one at a time. The server marks each announcement as read when it is shown. To show an edited announcement again to players who have already seen it, select “Show again to players who have already read it” when saving. Expired announcements are no longer shown.</value></data>

@@ -545,6 +545,14 @@
   </data>
   <data name="ReportReply" xml:space="preserve"><value>回复</value>
   </data>
+  <data name="ReportTicketId" xml:space="preserve"><value>工单 ID</value>
+  </data>
+  <data name="ReportViewReply" xml:space="preserve"><value>查看回复</value>
+  </data>
+  <data name="ReportReview" xml:space="preserve"><value>复审</value>
+  </data>
+  <data name="AuditActionReviewReport" xml:space="preserve"><value>复审举报</value>
+  </data>
   <data name="ReportHandled" xml:space="preserve"><value>已处理</value>
   </data>
   <data name="ReportOutcomeRequired" xml:space="preserve"><value>处理结果（必选）</value>
@@ -571,7 +579,7 @@
   </data>
   <data name="EnableReportNotifications" xml:space="preserve"><value>启用举报通知</value>
   </data>
-  <data name="NewReport" xml:space="preserve"><value>新举报：{0} 举报了 {1}</value>
+  <data name="NewReport" xml:space="preserve"><value>新举报工单 #{2}：{0} 举报了 {1}</value>
   </data>
   <data name="Announcements" xml:space="preserve"><value>公告栏</value>
   </data>

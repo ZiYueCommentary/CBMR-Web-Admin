@@ -31,7 +31,8 @@ internal static class ReportReplyDelivery
         try
         {
             await using WebPortalDbContext database = WebPortalDbContext.Create(path);
-            var query = database.Reports.Where(report => report.ReporterSteamId == steamId && report.Handled && report.Reply != null);
+            var query = database.Reports.AsNoTracking()
+                .Where(report => report.ReporterSteamId == steamId && report.Handled && report.Reply != null);
             if (reportId is { } id) query = query.Where(report => report.Id == id);
             else query = query.Where(report => report.ReplyDeliveredAtUtc == null);
             var reports = await query.OrderBy(report => report.Id).ToListAsync(token);
@@ -52,15 +53,17 @@ internal static class ReportReplyDelivery
                     string reply = report.Reply!.ReplaceLineEndings(" ");
                     string message = report.Accepted is { } accepted
                         ? PlayerMessages.Get(language.Culture, accepted ? "ReportAcceptedReply" : "ReportRejectedReply",
-                            report.ReportedName.ReplaceLineEndings(" "), admin, reply)
-                        : PlayerMessages.Get(language.Culture, "ReportReply", admin, reply);
+                            report.ReportedName.ReplaceLineEndings(" "), admin, reply, report.Id)
+                        : PlayerMessages.Get(language.Culture, "ReportReply", admin, reply, report.Id);
                     GlobalProperties.Chat.SendPlayer(player, message);
                     return true;
                 });
                 if (!online) break;
-                report.ReplyDeliveredAtUtc = DateTime.UtcNow;
+                DateTime deliveredAt = DateTime.UtcNow;
                 // Persist after sending even if unload was requested in the meantime.
-                await database.SaveChangesAsync(CancellationToken.None);
+                await database.Reports.Where(current => current.Id == report.Id && current.HandledAtUtc == report.HandledAtUtc)
+                    .ExecuteUpdateAsync(update => update.SetProperty(current => current.ReplyDeliveredAtUtc, deliveredAt),
+                        CancellationToken.None);
                 delivered = true;
                 EntryPoint.ChatEvents.PublishEvent(PipeEnvelope.CreateEvent(PipeMessageType.ReportsUpdated));
             }

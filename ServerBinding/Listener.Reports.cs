@@ -103,12 +103,15 @@ public static partial class Listener
             return PipeEnvelope.CreateError(request, "Invalid report reply.");
         await using WebPortalDbContext database = WebPortalDbContext.Create(path);
         Report? report = await database.Reports.SingleOrDefaultAsync(report => report.Id == reply.Id, token);
-        if (report is null || report.Handled) return PipeEnvelope.CreateError(request, "Report not found or already handled.");
+        if (report is null || report.Handled != reply.Review)
+            return PipeEnvelope.CreateError(request, "Report not found or its status has changed.");
         report.Handled = true;
         report.HandledAtUtc = DateTime.UtcNow;
         report.Reply = reply.Reply.Trim();
         report.RepliedBy = reply.AdminName.Trim();
         report.Accepted = reply.Accepted;
+        report.ReplyDeliveredAtUtc = null;
+        database.Entry(report).Property(report => report.ReplyDeliveredAtUtc).IsModified = true;
         await database.SaveChangesAsync(token);
         EntryPoint.ChatEvents.PublishEvent(PipeEnvelope.CreateEvent(PipeMessageType.ReportsUpdated));
         bool online = await ReportReplyDelivery.DeliverAsync(path, report.ReporterSteamId, language, token, report.Id);
