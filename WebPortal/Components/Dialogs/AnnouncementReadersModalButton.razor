@@ -1,7 +1,8 @@
 <button type="button" class="btn btn-secondary" disabled="@_loading" @onclick="ShowAsync">@Localizer["AnnouncementViewReaders"]</button>
-<Modal @ref="_modal" Title="@Localizer["AnnouncementViewReaders"]">
+<Modal @ref="_modal" Title="@Localizer["AnnouncementViewReaders"]" IsScrollable="true"
+       BodyCssClass="d-flex flex-column overflow-hidden">
     <BodyTemplate>
-        <p class="fw-semibold">@Announcement.Title</p>
+        <p class="fw-semibold text-truncate flex-shrink-0" title="@Announcement.Title">@Announcement.Title</p>
         @if (_loading)
         {
             <p>@Localizer["Loading"]</p>
@@ -16,9 +17,9 @@
         }
         else
         {
-            <div class="table-responsive">
-                <table class="table table-striped" aria-label="@Localizer["AnnouncementViewReaders"]">
-                    <thead><tr>
+            <div class="table-responsive readers-table overflow-auto" tabindex="0" role="region" aria-label="@Localizer["AnnouncementViewReaders"]">
+                <table class="table table-striped mb-0" aria-label="@Localizer["AnnouncementViewReaders"]">
+                    <thead class="sticky-top"><tr>
                         <th scope="col">@Localizer["AnnouncementReadTime"]</th>
                         <th scope="col">@Localizer["AnnouncementReaderName"]</th>
                         <th scope="col">@Localizer["SteamID"]</th>

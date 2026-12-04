@@ -1,0 +1,3 @@
+.readers-table {
+    max-height: min(60dvh, 32rem);
+}
