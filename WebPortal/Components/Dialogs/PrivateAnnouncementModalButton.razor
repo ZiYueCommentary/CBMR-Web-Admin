@@ -8,17 +8,28 @@
 
 <Modal @ref="_modal" Title="@Localizer["SendPrivateAnnouncement"]">
     <BodyTemplate>
-        <div class="mb-3">
-            <label class="form-label" for="private-announcement-player">@Localizer["PrivateAnnouncementRecipient"]</label>
-            <select id="private-announcement-player" class="form-select" @bind="_steamId"
-                    disabled="@(_loading || _sending || _players.Count == 0)">
-                <option value="">@Localizer[_loading ? "Loading" : "SelectPrivateAnnouncementRecipient"]</option>
+        <fieldset class="mb-3" disabled="@(_loading || _sending || _players.Count == 0)">
+            <legend class="form-label fs-6">@Localizer["PrivateAnnouncementRecipients"]</legend>
+            <label class="form-check d-block">
+                <input type="checkbox" class="form-check-input"
+                       checked="@(_players.Count > 0 && _selectedSteamIds.Count == _players.Count)" @onchange="SelectAll"/>
+                <span class="form-check-label">@Localizer["SelectAllPrivateAnnouncementRecipients"]</span>
+            </label>
+            @if (_loading)
+            {
+                <p class="mb-0 text-body-secondary">@Localizer["Loading"]</p>
+            }
+            <div class="overflow-auto" style="max-height: 12rem">
                 @foreach (WebPlayer player in _players)
                 {
-                    <option value="@player.SteamId">@player.Name (@player.SteamId)</option>
+                    <label class="form-check d-block" @key="player.SteamId">
+                        <input type="checkbox" class="form-check-input" checked="@_selectedSteamIds.Contains(player.SteamId)"
+                               @onchange="args => SelectPlayer(player.SteamId, args)"/>
+                        <span class="form-check-label">@FormatRecipient(player)</span>
+                    </label>
                 }
-            </select>
-        </div>
+            </div>
+        </fieldset>
         <div>
             <label class="form-label" for="private-announcement-content">@Localizer["AnnouncementContent"]</label>
             <textarea id="private-announcement-content" class="form-control" rows="3"
@@ -27,6 +38,18 @@
         @if (_errorMessage is not null)
         {
             <div class="alert alert-warning mt-3 mb-0" role="alert">@_errorMessage</div>
+        }
+        @if (_offlineRecipients.Count > 0)
+        {
+            <div class="alert alert-warning mt-3 mb-0" role="alert">
+                @Localizer["PrivateAnnouncementRecipientsOffline"]
+                <ul class="mb-0">
+                    @foreach (WebPlayer recipient in _offlineRecipients)
+                    {
+                        <li>@FormatRecipient(recipient)</li>
+                    }
+                </ul>
+            </div>
         }
     </BodyTemplate>
     <FooterTemplate>
@@ -38,25 +61,27 @@
 @code {
     private Modal _modal = null!;
     private List<WebPlayer> _players = [];
-    private string _steamId = string.Empty;
+    private readonly HashSet<string> _selectedSteamIds = [];
+    private List<WebPlayer> _offlineRecipients = [];
     private string _message = string.Empty;
     private string? _errorMessage;
     private bool _loading;
     private bool _sending;
-    private bool CanSend => !_loading && !_sending && !string.IsNullOrWhiteSpace(_steamId)
-                            && !string.IsNullOrWhiteSpace(_message);
+    private bool CanSend => !_loading && !_sending && _selectedSteamIds.Count > 0 && !string.IsNullOrWhiteSpace(_message);
 
     private async Task ShowModalAsync()
     {
         _loading = true;
         _players = [];
-        _steamId = string.Empty;
+        _selectedSteamIds.Clear();
+        _offlineRecipients = [];
         _errorMessage = null;
         try
         {
             await _modal.ShowAsync();
             _players = (await ServerBinding.SendAsync<List<WebPlayer>>(PipeMessageType.Players))
                 .Where(player => !string.IsNullOrWhiteSpace(player.SteamId))
+                .DistinctBy(player => player.SteamId)
                 .OrderBy(player => player.Name)
                 .ToList();
             if (_players.Count == 0)
@@ -75,30 +100,53 @@
 
     private Task HideModalAsync() => _modal.HideAsync();
 
+    private static string FormatRecipient(WebPlayer player) => $"{player.Name} ({player.SteamId})";
+
+    private void SelectAll(ChangeEventArgs args)
+    {
+        if (args.Value is true)
+            _selectedSteamIds.UnionWith(_players.Select(player => player.SteamId));
+        else
+            _selectedSteamIds.Clear();
+    }
+
+    private void SelectPlayer(string steamId, ChangeEventArgs args)
+    {
+        if (args.Value is true)
+            _selectedSteamIds.Add(steamId);
+        else
+            _selectedSteamIds.Remove(steamId);
+    }
+
     private async Task SendAsync()
     {
-        if (!CanSend || _players.Find(player => player.SteamId == _steamId) is not { } recipient) return;
+        if (!CanSend) return;
 
+        List<WebPlayer> recipients = _players.Where(player => _selectedSteamIds.Contains(player.SteamId)).ToList();
         _sending = true;
         _errorMessage = null;
+        _offlineRecipients = [];
         try
         {
             PrivateAnnouncementRequest request = new()
             {
-                SteamId = recipient.SteamId,
+                SteamIds = recipients.Select(player => player.SteamId).ToArray(),
                 Title = Localizer["PrivateAnnouncement"],
                 Message = _message.Trim()
             };
-            if (!await ServerBinding.SendAsync<PrivateAnnouncementRequest, bool>(PipeMessageType.PrivateAnnouncement, request))
-            {
-                _players.RemoveAll(player => player.SteamId == recipient.SteamId);
-                _steamId = string.Empty;
-                _errorMessage = Localizer["PrivateAnnouncementRecipientOffline"];
-                return;
-            }
+            HashSet<string> offlineSteamIds =
+                (await ServerBinding.SendAsync<PrivateAnnouncementRequest, List<string>>(PipeMessageType.PrivateAnnouncement, request)).ToHashSet();
+            _offlineRecipients = recipients.Where(player => offlineSteamIds.Contains(player.SteamId)).ToList();
+            _players.RemoveAll(player => offlineSteamIds.Contains(player.SteamId));
+            _selectedSteamIds.Clear();
+
+            List<WebPlayer> delivered = recipients.Where(player => !offlineSteamIds.Contains(player.SteamId)).ToList();
+            if (delivered.Count > 0)
+                await AuditLogger.WriteAsync(AuditActions.PrivateAnnouncement, string.Join(", ", delivered.Select(FormatRecipient)));
+
+            if (_offlineRecipients.Count > 0) return;
 
             _message = string.Empty;
-            await AuditLogger.WriteAsync(AuditActions.PrivateAnnouncement, $"{recipient.Name} ({recipient.SteamId})");
             await HideModalAsync();
             ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
         }
