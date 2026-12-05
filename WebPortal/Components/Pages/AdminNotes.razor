@@ -1,0 +1,15 @@
+@page "/admin-notes"
+@attribute [Authorize]
+
+<PageTitle>@Localizer["AdminNotes"]</PageTitle>
+<h1>@Localizer["AdminNotes"]</h1>
+
+<Tabs>
+    <Tab Title="@Localizer["AdminNotesSteamAccounts"]" Active="true">
+        <Content>
+            <section class="pt-3" aria-label="@Localizer["AdminNotesSteamAccounts"]">
+                <PlayerSteamNotes />
+            </section>
+        </Content>
+    </Tab>
+</Tabs>

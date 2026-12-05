@@ -24,6 +24,7 @@ public static class DatabaseInitializer
         ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         await dbContext.Database.EnsureCreatedAsync();
+        await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreatePlayerSteamNotesSql);
         await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreateAuditLogsSql);
         if (await dbContext.Database.SqlQueryRaw<int>(ApplicationDbContext.HasAuditLogsIpAddressSql).SingleAsync() == 0)
             await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.AddAuditLogsIpAddressSql);

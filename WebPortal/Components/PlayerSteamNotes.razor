@@ -1,0 +1,340 @@
+@using CbmrWebAdmin.WebPortal.Data
+@inject IServiceScopeFactory ScopeFactory
+@inject AuthenticationStateProvider Authentication
+@inject ILogger<PlayerSteamNotes> Logger
+
+<p>@Localizer["PlayerSteamNotesDescription"]</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="() => OpenEditorAsync(null)">
+        @Localizer["PlayerSteamNotesAdd"]
+    </button>
+    <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="RefreshAsync">@Localizer["Reload"]</button>
+</div>
+
+<TableFilterForm OnSubmit="ApplyFilter" SubmitText="@Localizer["PlayerSessionLogSearch"]">
+    <Fields>
+        <div class="col">
+            <label for="steam-notes-search" class="form-label">@Localizer["PlayerSteamNotesSearch"]</label>
+            <input id="steam-notes-search" class="form-control" type="search" @bind="_searchInput" @bind:event="oninput" />
+        </div>
+    </Fields>
+</TableFilterForm>
+
+@if (_loadFailed)
+{
+    <div class="alert alert-danger" role="alert">@Localizer["PlayerSteamNotesLoadFailed"]</div>
+}
+else if (_notes is null)
+{
+    <p>@Localizer["Loading"]</p>
+}
+else
+{
+    var matching = _notes.Where(MatchesSearch).ToList();
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle" aria-label="@Localizer["AdminNotesSteamAccounts"]">
+            <thead>
+                <tr>
+                    <th>@Localizer["PlayerSteamNotesName"]</th>
+                    <th>@Localizer["AdminNotesSteamAccounts"]</th>
+                    <th>@Localizer["PlayerSteamNotesNote"]</th>
+                    <th>@Localizer["PlayerSteamNotesCreated"]</th>
+                    <th>@Localizer["PlayerSteamNotesUpdated"]</th>
+                    <th>@Localizer["Operations"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var note in matching)
+                {
+                    <tr @key="note.Id">
+                        <td class="text-break">@note.PlayerName</td>
+                        <td>
+                            <ul class="list-unstyled mb-0">
+                                @foreach (var account in note.Accounts.OrderBy(account => account.SteamId, StringComparer.OrdinalIgnoreCase))
+                                {
+                                    <li class="text-break">
+                                        <span class="font-monospace">@account.SteamId</span>
+                                        @if (account.Remark.Length > 0)
+                                        {
+                                            <span class="text-body-secondary"> — @account.Remark</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </td>
+                        <td class="text-break" style="white-space: pre-wrap">@(note.Note.Length == 0 ? "—" : note.Note)</td>
+                        <td>
+                            <div class="text-break">@note.CreatedBy</div>
+                            <BrowserTimestamp Utc="note.CreatedAtUtc" Format="g" />
+                        </td>
+                        <td>
+                            <div class="text-break">@note.UpdatedBy</div>
+                            <BrowserTimestamp Utc="note.UpdatedAtUtc" Format="g" />
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary" disabled="@_busy"
+                                        @onclick="() => OpenEditorAsync(note)">@Localizer["Edit"]</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_busy"
+                                        @onclick="() => ConfirmDeleteAsync(note)">@Localizer["Delete"]</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (matching.Count == 0)
+        {
+            <p>@Localizer[_search.Length == 0 ? "PlayerSteamNotesEmpty" : "PlayerSteamNotesNoMatches"]</p>
+        }
+    </div>
+}
+
+<Modal @ref="_editor" Title="@Localizer[_selected is null ? "PlayerSteamNotesAdd" : "PlayerSteamNotesEdit"]">
+    <BodyTemplate>
+        <form id="steam-note-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <div class="mb-3">
+                <label for="steam-note-player" class="form-label">@Localizer["PlayerSteamNotesName"]</label>
+                <input id="steam-note-player" class="form-control" required maxlength="200"
+                       @bind="_playerName" @bind:event="oninput" disabled="@_busy" />
+            </div>
+            <div class="mb-3">
+                <label for="steam-note-text" class="form-label">@Localizer["PlayerSteamNotesNote"]</label>
+                <textarea id="steam-note-text" class="form-control" rows="3" maxlength="10000"
+                          @bind="_noteText" @bind:event="oninput" disabled="@_busy"></textarea>
+            </div>
+            <fieldset disabled="@_busy">
+                <legend class="fs-6">@Localizer["AdminNotesSteamAccounts"]</legend>
+                @foreach (var row in _accountInputs)
+                {
+                    <div class="row gx-2 align-items-end mb-2" @key="row">
+                        <div class="col">
+                            <label for="@("steam-id-" + row.InputId)" class="form-label">@Localizer["SteamID"]</label>
+                            <input id="@("steam-id-" + row.InputId)" class="form-control" required maxlength="64"
+                                   @bind="row.SteamId" @bind:event="oninput" />
+                        </div>
+                        <div class="col">
+                            <label for="@("steam-remark-" + row.InputId)" class="form-label">@Localizer["PlayerSteamNotesRemark"]</label>
+                            <input id="@("steam-remark-" + row.InputId)" class="form-control" maxlength="200"
+                                   @bind="row.Remark" @bind:event="oninput" />
+                        </div>
+                        @if (_accountInputs.Count > 1)
+                        {
+                            <div class="col-auto">
+                                <button type="button" class="btn btn-outline-danger"
+                                        @onclick="() => _accountInputs.Remove(row)">@Localizer["PlayerSteamNotesRemoveSteam"]</button>
+                            </div>
+                        }
+                    </div>
+                }
+                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => _accountInputs.Add(new())">
+                    @Localizer["PlayerSteamNotesAddSteam"]
+                </button>
+            </fieldset>
+        </form>
+        @if (_modalError is not null)
+        {
+            <p class="text-danger mt-3 mb-0" role="alert">@Localizer[_modalError]</p>
+        }
+    </BodyTemplate>
+    <FooterTemplate>
+        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _editor.HideAsync()">@Localizer["Cancel"]</button>
+        <button type="submit" class="btn btn-primary" form="steam-note-form" disabled="@_busy">@Localizer["Save"]</button>
+    </FooterTemplate>
+</Modal>
+
+<Modal @ref="_deleteModal" Title="@Localizer["PlayerSteamNotesDelete"]">
+    <BodyTemplate>
+        <p>@Localizer["PlayerSteamNotesConfirmDelete", _selected?.PlayerName ?? ""]</p>
+        @if (_modalError is not null)
+        {
+            <p class="text-danger mb-0" role="alert">@Localizer[_modalError]</p>
+        }
+    </BodyTemplate>
+    <FooterTemplate>
+        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _deleteModal.HideAsync()">@Localizer["Cancel"]</button>
+        <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="DeleteAsync">@Localizer["Delete"]</button>
+    </FooterTemplate>
+</Modal>
+
+@code {
+    private sealed class AccountInput
+    {
+        public string InputId { get; } = Guid.NewGuid().ToString("N");
+        public string SteamId { get; set; } = "";
+        public string Remark { get; set; } = "";
+    }
+
+    private Modal _editor = null!;
+    private Modal _deleteModal = null!;
+    private List<PlayerSteamNote>? _notes;
+    private List<AccountInput> _accountInputs = [];
+    private PlayerSteamNote? _selected;
+    private string _playerName = "", _noteText = "", _searchInput = "", _search = "";
+    private string? _modalError;
+    private bool _busy, _loadFailed;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private void ApplyFilter() => _search = _searchInput.Trim();
+
+    private bool MatchesSearch(PlayerSteamNote note) =>
+        _search.Length == 0 ||
+        note.PlayerName.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        note.Accounts.Any(account => account.SteamId.Contains(_search, StringComparison.OrdinalIgnoreCase));
+
+    private async Task RefreshAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        try { await LoadAsync(); }
+        finally { _busy = false; }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            _notes = await db.PlayerSteamNotes.AsNoTracking().Include(note => note.Accounts)
+                .OrderByDescending(note => note.UpdatedAtUtc).ThenByDescending(note => note.Id).ToListAsync();
+            _loadFailed = false;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load player Steam notes");
+            _loadFailed = true;
+        }
+    }
+
+    private async Task OpenEditorAsync(PlayerSteamNote? note)
+    {
+        if (_busy) return;
+        _selected = note;
+        _modalError = null;
+        _playerName = note?.PlayerName ?? "";
+        _noteText = note?.Note ?? "";
+        _accountInputs = note is null
+            ? [new()]
+            : note.Accounts.OrderBy(account => account.SteamId, StringComparer.OrdinalIgnoreCase)
+                .Select(account => new AccountInput { SteamId = account.SteamId, Remark = account.Remark }).ToList();
+        await _editor.ShowAsync();
+    }
+
+    private async Task ConfirmDeleteAsync(PlayerSteamNote note)
+    {
+        if (_busy) return;
+        _selected = note;
+        _modalError = null;
+        await _deleteModal.ShowAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy) return;
+        string playerName = _playerName.Trim();
+        string noteText = _noteText.Trim();
+        var accounts = _accountInputs.Select(row => new KnownSteamAccount
+        {
+            SteamId = row.SteamId.Trim(), Remark = row.Remark.Trim()
+        }).ToList();
+
+        if (playerName.Length is 0 or > 200 || noteText.Length > 10000 || accounts.Count == 0 ||
+            accounts.Any(account => account.SteamId.Length is 0 or > 64 || account.Remark.Length > 200))
+        {
+            _modalError = "PlayerSteamNotesRequired";
+            return;
+        }
+
+        var desired = new Dictionary<string, KnownSteamAccount>(StringComparer.OrdinalIgnoreCase);
+        foreach (var account in accounts)
+        {
+            if (desired.TryAdd(account.SteamId, account)) continue;
+            _modalError = "PlayerSteamNotesDuplicate";
+            return;
+        }
+
+        _busy = true;
+        _modalError = null;
+        try
+        {
+            var state = await Authentication.GetAuthenticationStateAsync();
+            if (state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var selected = _selected;
+            var now = DateTime.UtcNow;
+            PlayerSteamNote note;
+            if (selected is null)
+            {
+                note = new PlayerSteamNote { CreatedBy = admin, CreatedAtUtc = now, Accounts = accounts };
+                db.PlayerSteamNotes.Add(note);
+            }
+            else
+            {
+                note = await LoadForChangeAsync(db, selected);
+                foreach (var account in note.Accounts.ToList())
+                {
+                    if (desired.Remove(account.SteamId, out var replacement))
+                        account.Remark = replacement.Remark;
+                    else
+                        note.Accounts.Remove(account);
+                }
+                note.Accounts.AddRange(desired.Values);
+            }
+
+            note.PlayerName = playerName;
+            note.Note = noteText;
+            note.UpdatedBy = admin;
+            note.UpdatedAtUtc = now;
+            await db.SaveChangesAsync();
+            await AuditLogger.WriteAsync(selected is null ? AuditActions.CreatePlayerSteamNote : AuditActions.UpdatePlayerSteamNote,
+                playerName, $"#{note.Id}", admin);
+            await _editor.HideAsync();
+            await LoadAsync();
+        }
+        catch (DbUpdateConcurrencyException) { _modalError = "PlayerSteamNotesChanged"; }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not save player Steam note");
+            _modalError = "PlayerSteamNotesSaveFailed";
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_busy || _selected is not { } selected) return;
+        _busy = true;
+        _modalError = null;
+        try
+        {
+            var state = await Authentication.GetAuthenticationStateAsync();
+            if (state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var note = await LoadForChangeAsync(db, selected);
+            db.PlayerSteamNotes.Remove(note);
+            await db.SaveChangesAsync();
+            await AuditLogger.WriteAsync(AuditActions.DeletePlayerSteamNote, note.PlayerName, $"#{note.Id}", admin);
+            await _deleteModal.HideAsync();
+            await LoadAsync();
+        }
+        catch (DbUpdateConcurrencyException) { _modalError = "PlayerSteamNotesChanged"; }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not delete player Steam note");
+            _modalError = "PlayerSteamNotesDeleteFailed";
+        }
+        finally { _busy = false; }
+    }
+
+    private static async Task<PlayerSteamNote> LoadForChangeAsync(ApplicationDbContext db, PlayerSteamNote selected)
+    {
+        var note = await db.PlayerSteamNotes.Include(note => note.Accounts).SingleOrDefaultAsync(note => note.Id == selected.Id);
+        if (note is null || note.UpdatedAtUtc != selected.UpdatedAtUtc)
+            throw new DbUpdateConcurrencyException();
+        return note;
+    }
+}

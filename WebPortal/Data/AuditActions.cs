@@ -44,4 +44,7 @@ public static class AuditActions
     public const string CreateAccount = "CreateAccount";
     public const string UpdateAccount = "UpdateAccount";
     public const string DeleteAccount = "DeleteAccount";
+    public const string CreatePlayerSteamNote = "CreatePlayerSteamNote";
+    public const string UpdatePlayerSteamNote = "UpdatePlayerSteamNote";
+    public const string DeletePlayerSteamNote = "DeletePlayerSteamNote";
 }

@@ -38,7 +38,26 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public const string AddAuditLogsIpAddressSql = """ALTER TABLE "audit_logs" ADD COLUMN "ip_address" TEXT NULL""";
 
+    public const string CreatePlayerSteamNotesSql = """
+        CREATE TABLE IF NOT EXISTS "player_steam_notes" (
+            "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            "player_name" TEXT NOT NULL,
+            "note" TEXT NOT NULL,
+            "created_by" TEXT NOT NULL,
+            "created_at_utc" TEXT NOT NULL,
+            "updated_by" TEXT NOT NULL,
+            "updated_at_utc" TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS "known_steam_accounts" (
+            "note_id" INTEGER NOT NULL REFERENCES "player_steam_notes" ("id") ON DELETE CASCADE,
+            "steam_id" TEXT NOT NULL COLLATE NOCASE,
+            "remark" TEXT NOT NULL,
+            PRIMARY KEY ("note_id", "steam_id")
+        );
+        """;
+
     public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
+    public DbSet<PlayerSteamNote> PlayerSteamNotes => Set<PlayerSteamNote>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -56,6 +75,28 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(entry => entry.Details).HasColumnName("details");
             entity.Property(entry => entry.IpAddress).HasColumnName("ip_address");
             entity.HasIndex(entry => entry.TimestampUtc);
+        });
+
+        builder.Entity<PlayerSteamNote>(entity =>
+        {
+            entity.ToTable("player_steam_notes");
+            entity.Property(note => note.Id).HasColumnName("id");
+            entity.Property(note => note.PlayerName).HasColumnName("player_name");
+            entity.Property(note => note.Note).HasColumnName("note");
+            entity.Property(note => note.CreatedBy).HasColumnName("created_by");
+            entity.Property(note => note.CreatedAtUtc).HasColumnName("created_at_utc");
+            entity.Property(note => note.UpdatedBy).HasColumnName("updated_by");
+            entity.Property(note => note.UpdatedAtUtc).HasColumnName("updated_at_utc").IsConcurrencyToken();
+            entity.HasMany(note => note.Accounts).WithOne().HasForeignKey(account => account.NoteId);
+        });
+
+        builder.Entity<KnownSteamAccount>(entity =>
+        {
+            entity.ToTable("known_steam_accounts");
+            entity.HasKey(account => new { account.NoteId, account.SteamId });
+            entity.Property(account => account.NoteId).HasColumnName("note_id");
+            entity.Property(account => account.SteamId).HasColumnName("steam_id").UseCollation("NOCASE");
+            entity.Property(account => account.Remark).HasColumnName("remark");
         });
     }
 }

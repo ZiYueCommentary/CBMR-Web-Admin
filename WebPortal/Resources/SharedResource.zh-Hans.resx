@@ -713,4 +713,30 @@
   <data name="WarningQueued" xml:space="preserve"><value>警告已排队，将在该玩家下次加入时发送。</value></data>
   <data name="WarningFailed" xml:space="preserve"><value>无法发送玩家警告。</value></data>
   <data name="AuditActionWarnPlayer" xml:space="preserve"><value>警告玩家</value></data>
+  <data name="AdminNotes" xml:space="preserve"><value>管理笔记</value></data>
+  <data name="AdminNotesSteamAccounts" xml:space="preserve"><value>Steam 账号</value></data>
+  <data name="PlayerSteamNotesDescription" xml:space="preserve"><value>记录特定玩家的已知 Steam 账号。</value></data>
+  <data name="PlayerSteamNotesAdd" xml:space="preserve"><value>添加玩家记录</value></data>
+  <data name="PlayerSteamNotesEdit" xml:space="preserve"><value>编辑玩家记录</value></data>
+  <data name="PlayerSteamNotesDelete" xml:space="preserve"><value>删除玩家记录</value></data>
+  <data name="PlayerSteamNotesName" xml:space="preserve"><value>玩家名称</value></data>
+  <data name="PlayerSteamNotesNote" xml:space="preserve"><value>笔记</value></data>
+  <data name="PlayerSteamNotesRemark" xml:space="preserve"><value>账号备注</value></data>
+  <data name="PlayerSteamNotesAddSteam" xml:space="preserve"><value>添加 Steam 账号</value></data>
+  <data name="PlayerSteamNotesRemoveSteam" xml:space="preserve"><value>移除</value></data>
+  <data name="PlayerSteamNotesSearch" xml:space="preserve"><value>按玩家名称或 Steam ID 搜索</value></data>
+  <data name="PlayerSteamNotesCreated" xml:space="preserve"><value>创建信息</value></data>
+  <data name="PlayerSteamNotesUpdated" xml:space="preserve"><value>最后更新</value></data>
+  <data name="PlayerSteamNotesEmpty" xml:space="preserve"><value>暂无玩家记录。</value></data>
+  <data name="PlayerSteamNotesNoMatches" xml:space="preserve"><value>没有符合搜索条件的玩家记录。</value></data>
+  <data name="PlayerSteamNotesConfirmDelete" xml:space="preserve"><value>确定删除 {0} 的记录及其中的所有 Steam 账号吗？</value></data>
+  <data name="PlayerSteamNotesRequired" xml:space="preserve"><value>请输入玩家名称和至少一个 Steam ID，并遵守字段长度限制。</value></data>
+  <data name="PlayerSteamNotesDuplicate" xml:space="preserve"><value>同一条玩家记录中不能重复填写 Steam ID。</value></data>
+  <data name="PlayerSteamNotesChanged" xml:space="preserve"><value>此记录已发生变更。请关闭对话框并重新加载后再试。</value></data>
+  <data name="PlayerSteamNotesLoadFailed" xml:space="preserve"><value>无法加载玩家记录。</value></data>
+  <data name="PlayerSteamNotesSaveFailed" xml:space="preserve"><value>无法保存玩家记录。</value></data>
+  <data name="PlayerSteamNotesDeleteFailed" xml:space="preserve"><value>无法删除玩家记录。</value></data>
+  <data name="AuditActionCreatePlayerSteamNote" xml:space="preserve"><value>创建 Steam 账号记录</value></data>
+  <data name="AuditActionUpdatePlayerSteamNote" xml:space="preserve"><value>更新 Steam 账号记录</value></data>
+  <data name="AuditActionDeletePlayerSteamNote" xml:space="preserve"><value>删除 Steam 账号记录</value></data>
 </root>
