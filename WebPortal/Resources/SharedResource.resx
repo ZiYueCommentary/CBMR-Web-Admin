@@ -101,6 +101,9 @@ If you are server admin, please log in first.</value></data>
   <data name="MapMaintenance" xml:space="preserve"><value>Map maintenance</value></data>
   <data name="PlayerModeration" xml:space="preserve"><value>Player moderation</value></data>
   <data name="WarnPlayer" xml:space="preserve"><value>Warn player</value></data>
+  <data name="Warn" xml:space="preserve"><value>Warn</value></data>
+  <data name="WarnOfflinePlayer" xml:space="preserve"><value>Warn offline player</value></data>
+  <data name="WarnOnlinePlayer" xml:space="preserve"><value>Warn online player</value></data>
   <data name="WarningReason" xml:space="preserve"><value>Warning reason</value></data>
   <data name="WarningSent" xml:space="preserve"><value>Warning sent to the player in game.</value></data>
   <data name="WarningQueued" xml:space="preserve"><value>Warning queued for the player's next join.</value></data>

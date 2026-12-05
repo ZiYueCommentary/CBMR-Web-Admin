@@ -3,11 +3,25 @@
 @using Serilog
 @inject AuthenticationStateProvider Authentication
 
-<button type="button" class="btn btn-outline-warning" disabled="@_sending" @onclick="ShowAsync">@Localizer["WarnPlayer"]</button>
+<button type="button" class="btn btn-outline-warning" disabled="@(_loading || _sending)" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
 
-<Modal @ref="_modal" Title="@Localizer["WarnPlayer"]">
+<Modal @ref="_modal" Title="@Localizer[Player is not null && !SelectOnlinePlayer ? "WarnPlayer" : ActionLabel]">
     <BodyTemplate>
-        @if (Player is null)
+        @if (SelectOnlinePlayer)
+        {
+            <div class="mb-3">
+                <label for="@_steamIdInput" class="form-label">@Localizer["PrivateAnnouncementRecipient"]</label>
+                <select id="@_steamIdInput" class="form-select" @bind="_steamId"
+                        disabled="@(_loading || _sending || _players.Count == 0)">
+                    <option value="">@Localizer[_loading ? "Loading" : "SelectPrivateAnnouncementRecipient"]</option>
+                    @foreach (WebPlayer player in _players)
+                    {
+                        <option value="@player.SteamId">@player.Name (@player.SteamId)</option>
+                    }
+                </select>
+            </div>
+        }
+        else if (Player is null)
         {
             <div class="mb-3">
                 <label for="@_steamIdInput" class="form-label">@Localizer["SteamID"]</label>
@@ -25,6 +39,10 @@
         <label for="@_reasonInput" class="form-label">@Localizer["WarningReason"]</label>
         <textarea id="@_reasonInput" class="form-control" rows="3" required maxlength="2000"
                   @bind="_reason" @bind:event="oninput" disabled="@_sending"></textarea>
+        @if (_playersError is not null)
+        {
+            <div class="alert alert-warning mt-3 mb-0" role="alert">@_playersError</div>
+        }
     </BodyTemplate>
     <FooterTemplate>
         <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="HideAsync">@Localizer["Close"]</Button>
@@ -34,19 +52,57 @@
 
 @code {
     [Parameter] public WebPlayer? Player { get; set; }
+    [Parameter] public bool SelectOnlinePlayer { get; set; }
 
     private readonly string _steamIdInput = $"warning-steam-id-{Guid.NewGuid():N}";
     private readonly string _reasonInput = $"warning-reason-{Guid.NewGuid():N}";
     private Modal _modal = null!;
+    private List<WebPlayer> _players = [];
     private string _steamId = "";
     private string _reason = "";
+    private string? _playersError;
+    private bool _loading;
     private bool _sending;
 
-    private string TargetSteamId => (Player?.SteamId ?? _steamId).Trim();
-    private bool CanSubmit => !_sending && TargetSteamId.Length is > 0 and <= 64 &&
+    private string ActionLabel => SelectOnlinePlayer ? "WarnOnlinePlayer" : Player is null ? "WarnOfflinePlayer" : "Warn";
+    private WebPlayer? Recipient => SelectOnlinePlayer ? _players.Find(player => player.SteamId == _steamId) : Player;
+    private string TargetSteamId => (Recipient?.SteamId ?? (SelectOnlinePlayer ? "" : _steamId)).Trim();
+    private bool CanSubmit => !_loading && !_sending && TargetSteamId.Length is > 0 and <= 64 &&
         !string.IsNullOrWhiteSpace(_reason);
 
-    private Task ShowAsync() => _modal.ShowAsync();
+    private async Task ShowAsync()
+    {
+        if (!SelectOnlinePlayer)
+        {
+            await _modal.ShowAsync();
+            return;
+        }
+
+        _loading = true;
+        _players = [];
+        _steamId = "";
+        _playersError = null;
+        try
+        {
+            await _modal.ShowAsync();
+            _players = (await ServerBinding.SendAsync<List<WebPlayer>>(PipeMessageType.Players))
+                .Where(player => !string.IsNullOrWhiteSpace(player.SteamId))
+                .OrderBy(player => player.Name)
+                .ToList();
+            if (_players.Count == 0)
+                _playersError = Localizer["NoPrivateAnnouncementRecipients"];
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Error loading warning recipients");
+            _playersError = Localizer["PlayersLoadFailed"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
     private Task HideAsync() => _modal.HideAsync();
 
     private async Task SendAsync()
@@ -55,7 +111,7 @@
 
         string steamId = TargetSteamId;
         string reason = _reason.Trim();
-        string target = Player is null ? steamId : $"{Player.Name} ({steamId})";
+        string target = Recipient is { } player ? $"{player.Name} ({steamId})" : steamId;
         _sending = true;
         try
         {
