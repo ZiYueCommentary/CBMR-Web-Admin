@@ -5,7 +5,7 @@
 
 <button type="button" class="btn btn-warning" disabled="@(_loading || _sending)" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
 
-<Modal @ref="_modal" Title="@Localizer[Player is not null && !SelectOnlinePlayer ? "WarnPlayer" : ActionLabel]">
+<Modal @ref="_modal" Title="@Localizer[ActionLabel]">
     <BodyTemplate>
         @if (SelectOnlinePlayer)
         {
@@ -21,19 +21,12 @@
                 </select>
             </div>
         }
-        else if (Player is null)
+        else
         {
             <div class="mb-3">
                 <label for="@_steamIdInput" class="form-label">@Localizer["SteamID"]</label>
                 <input id="@_steamIdInput" class="form-control" type="text" @bind="_steamId" @bind:event="oninput" required maxlength="64"
                        disabled="@_sending" placeholder="@Localizer["SteamIdPlaceholder"]" />
-            </div>
-        }
-        else
-        {
-            <div class="d-flex gap-2 align-items-center mb-3">
-                <span>@Player.Name</span>
-                <span class="text-muted">@Player.SteamId</span>
             </div>
         }
         <label for="@_reasonInput" class="form-label">@Localizer["WarningReason"]</label>
@@ -51,7 +44,6 @@
 </Modal>
 
 @code {
-    [Parameter] public WebPlayer? Player { get; set; }
     [Parameter] public bool SelectOnlinePlayer { get; set; }
 
     private readonly string _steamIdInput = $"warning-steam-id-{Guid.NewGuid():N}";
@@ -64,8 +56,8 @@
     private bool _loading;
     private bool _sending;
 
-    private string ActionLabel => SelectOnlinePlayer ? "WarnOnlinePlayer" : Player is null ? "WarnOfflinePlayer" : "Warn";
-    private WebPlayer? Recipient => SelectOnlinePlayer ? _players.Find(player => player.SteamId == _steamId) : Player;
+    private string ActionLabel => SelectOnlinePlayer ? "WarnOnlinePlayer" : "WarnOfflinePlayer";
+    private WebPlayer? Recipient => SelectOnlinePlayer ? _players.Find(player => player.SteamId == _steamId) : null;
     private string TargetSteamId => (Recipient?.SteamId ?? (SelectOnlinePlayer ? "" : _steamId)).Trim();
     private bool CanSubmit => !_loading && !_sending && TargetSteamId.Length is > 0 and <= 64 &&
         !string.IsNullOrWhiteSpace(_reason);

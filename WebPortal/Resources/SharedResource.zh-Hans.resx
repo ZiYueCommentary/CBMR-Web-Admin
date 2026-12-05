@@ -704,8 +704,6 @@
   </data>
   <data name="TimeZoneStandardName.Asia/Shanghai" xml:space="preserve"><value>中国标准时间</value>
   </data>
-  <data name="WarnPlayer" xml:space="preserve"><value>警告玩家</value></data>
-  <data name="Warn" xml:space="preserve"><value>警告</value></data>
   <data name="WarnOfflinePlayer" xml:space="preserve"><value>警告离线玩家</value></data>
   <data name="WarnOnlinePlayer" xml:space="preserve"><value>警告在线玩家</value></data>
   <data name="WarningReason" xml:space="preserve"><value>警告原因</value></data>
