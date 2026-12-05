@@ -3,7 +3,7 @@
 @using Serilog
 @inject AuthenticationStateProvider Authentication
 
-<button type="button" class="btn btn-outline-warning" disabled="@(_loading || _sending)" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
+<button type="button" class="btn btn-warning" disabled="@(_loading || _sending)" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
 
 <Modal @ref="_modal" Title="@Localizer[Player is not null && !SelectOnlinePlayer ? "WarnPlayer" : ActionLabel]">
     <BodyTemplate>
