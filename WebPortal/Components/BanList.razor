@@ -2,6 +2,7 @@
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data
 @inject ILogger<BanList> Logger
+@inject AuthenticationStateProvider Authentication
 
 @if (Status == BanStatus.Active)
 {
@@ -88,7 +89,7 @@
                     <td><div class="d-flex gap-2">
                         <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="() => RemoveAsync(row)">@Localizer["Unban"]</button>
                         <ModifyModerationModalButton Id="row.Id" SteamId="@row.SteamId" Reason="@row.Reason"
-                            ExpiresAtUtc="row.ExpiresAtUtc" Disabled="_busy" OnSaved="ReloadAsync" />
+                            ExpiresAtUtc="row.ExpiresAtUtc" StartedAtUtc="row.StartedAtUtc" Disabled="_busy" OnSaved="ReloadAsync" />
                     </div></td>
                 }
             </tr>
@@ -161,13 +162,18 @@
         await LoadAsync(1);
     }
 
-    private Task<BanListResponse> QueryAsync(int page) => ServerBinding.SendAsync<BanListRequest, BanListResponse>(PipeMessageType.QueryBans,
-        new BanListRequest
-        {
-            Offset = (page - 1) * _appliedSize, PageSize = _appliedSize,
-            FromUtc = _fromUtc, ToUtc = _toUtc, SteamId = _appliedSteamId, Reason = _appliedReason,
-            Status = Status, SortColumn = _sort, SortAscending = _ascending
-        });
+    private async Task<BanListResponse> QueryAsync(int page)
+    {
+        string? issuerId = (await Authentication.GetAuthenticationStateAsync()).User.ModerationIssuerFilter();
+        return await ServerBinding.SendAsync<BanListRequest, BanListResponse>(
+            issuerId is null ? PipeMessageType.QueryBans : PipeMessageType.QueryOwnBans,
+            new BanListRequest
+            {
+                Offset = (page - 1) * _appliedSize, PageSize = _appliedSize,
+                FromUtc = _fromUtc, ToUtc = _toUtc, SteamId = _appliedSteamId, Reason = _appliedReason,
+                Status = Status, SortColumn = _sort, SortAscending = _ascending, IssuerId = issuerId
+            });
+    }
 
     private async Task LoadAsync(int page)
     {
@@ -202,7 +208,9 @@
         {
             if (!await _unbanDialog.ShowAsync(row.SteamId)) return;
             _error = null;
-            await ServerBinding.SendAsync(PipeMessageType.RemoveBan, new RemoveModerationRequest { Id = row.Id });
+            string? issuerId = (await Authentication.GetAuthenticationStateAsync()).User.ModerationIssuerFilter();
+            await ServerBinding.SendAsync(PipeMessageType.RemoveBan,
+                new RemoveModerationRequest { Id = row.Id, RequiredIssuerId = issuerId });
             await AuditLogger.WriteAsync(AuditActions.UnbanPlayer, row.SteamId, $"Record {row.Id}");
         }
         catch (InvalidOperationException exception) when (exception.Message is PipeEnvelope.BanExpiredError or PipeEnvelope.ModerationRevokedError)

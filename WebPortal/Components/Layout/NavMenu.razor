@@ -1,6 +1,7 @@
 ﻿@implements IDisposable
 
 @inject NavigationManager NavigationManager
+@using CbmrWebAdmin.WebPortal.Data
 
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
@@ -51,11 +52,14 @@
                         <UnhandledReportBadge />
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="announcements">
-                        <span class="nav-icon nav-icon-campaign" aria-hidden="true"></span> @Localizer["Announcements"]
-                    </NavLink>
-                </div>
+                @if (!context.User.IsPatroller())
+                {
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="announcements">
+                            <span class="nav-icon nav-icon-campaign" aria-hidden="true"></span> @Localizer["Announcements"]
+                        </NavLink>
+                    </div>
+                }
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="admin-notes">
                         <span class="nav-icon nav-icon-sticky-note" aria-hidden="true"></span> @Localizer["AdminNotes"]
@@ -69,11 +73,14 @@
                         </NavLink>
                     </div>
                 }
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="audit-log">
-                        <span class="nav-icon nav-icon-fact-check" aria-hidden="true"></span> @Localizer["AuditLog"]
-                    </NavLink>
-                </div>
+                @if (!context.User.IsPatroller())
+                {
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="audit-log">
+                            <span class="nav-icon nav-icon-fact-check" aria-hidden="true"></span> @Localizer["AuditLog"]
+                        </NavLink>
+                    </div>
+                }
                 <div class="nav-item px-3">
                     <span class="nav-link">
                         <span class="nav-icon nav-icon-person" aria-hidden="true"></span> @context.User.Identity?.Name

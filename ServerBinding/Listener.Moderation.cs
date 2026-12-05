@@ -43,12 +43,25 @@ public static partial class Listener
     {
         await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
         DateTime utcNow = DateTime.UtcNow;
-        IQueryable<Mute> query = request.MessageType switch
+        OwnMuteListRequest? own = request.MessageType == PipeMessageType.QueryOwnMutes
+            ? request.DeserializePayload<OwnMuteListRequest>()
+            : null;
+        if (own is not null && (string.IsNullOrWhiteSpace(own.IssuerId) || !Enum.IsDefined(own.Status)))
+            throw new InvalidDataException("Invalid request for own mutes.");
+        BanStatus status = own?.Status ?? (request.MessageType switch
         {
-            PipeMessageType.ListExpiredMutes => database.ExpiredMutes(utcNow),
-            PipeMessageType.ListRevokedMutes => database.RevokedMutes(),
+            PipeMessageType.ListExpiredMutes => BanStatus.Expired,
+            PipeMessageType.ListRevokedMutes => BanStatus.Revoked,
+            _ => BanStatus.Active
+        });
+        IQueryable<Mute> query = status switch
+        {
+            BanStatus.Expired => database.ExpiredMutes(utcNow),
+            BanStatus.Revoked => database.RevokedMutes(),
+            BanStatus.All => database.Mutes.AsNoTracking(),
             _ => database.ActiveMutes(utcNow)
         };
+        if (own is not null) query = query.Where(mute => mute.IssuerId == own.IssuerId);
         List<Mute> mutes = await query.OrderByDescending(mute => mute.Id).ToListAsync(cancellationToken);
         return PipeEnvelope.CreateResponse(request, mutes
             .Select(mute => new MuteRecord
@@ -75,7 +88,8 @@ public static partial class Listener
         await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
         if (isMute)
         {
-            Mute? mute = await database.Mutes.SingleOrDefaultAsync(mute => mute.Id == update.Id, cancellationToken);
+            Mute? mute = await database.Mutes.SingleOrDefaultAsync(mute => mute.Id == update.Id &&
+                (update.RequiredIssuerId == null || mute.IssuerId == update.RequiredIssuerId), cancellationToken);
             if (mute is null) return PipeEnvelope.CreateError(request, "Mute record not found.");
             if (mute.RevokedAt is not null) return PipeEnvelope.CreateError(request, PipeEnvelope.ModerationRevokedError);
             mute.Reason = update.Reason.Trim();
@@ -86,10 +100,14 @@ public static partial class Listener
         }
         else
         {
-            Ban? ban = await database.Bans.SingleOrDefaultAsync(ban => ban.Id == update.Id, cancellationToken);
+            Ban? ban = await database.Bans.SingleOrDefaultAsync(ban => ban.Id == update.Id &&
+                (update.RequiredIssuerId == null || ban.IssuerId == update.RequiredIssuerId), cancellationToken);
             if (ban is null) return PipeEnvelope.CreateError(request, "Ban record not found.");
             if (ban.RevokedAt is not null) return PipeEnvelope.CreateError(request, PipeEnvelope.ModerationRevokedError);
             if (ban.ExpiresAt <= DateTime.UtcNow) return PipeEnvelope.CreateError(request, PipeEnvelope.BanExpiredError);
+            if (update.RequiredIssuerId is not null &&
+                (update.ExpiresAtUtc is not { } end || end > ban.StartedAt.AddDays(BanPlayerRequest.PatrollerMaximumDays)))
+                throw new InvalidDataException("The ban exceeds the patroller limit.");
             ban.Reason = update.Reason.Trim();
             ban.Duration = update.ExpiresAtUtc - ban.StartedAt;
             ban.ExpiresAt = update.ExpiresAtUtc;
@@ -103,11 +121,12 @@ public static partial class Listener
     private static async Task<PipeEnvelope> HandleRemoveModerationAsync(
         PipeEnvelope request, string databasePath, ModerationCache moderationCache, bool isMute, CancellationToken cancellationToken)
     {
-        long id = request.DeserializePayload<RemoveModerationRequest>().Id;
+        RemoveModerationRequest removal = request.DeserializePayload<RemoveModerationRequest>();
         await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
         if (isMute)
         {
-            Mute? mute = await database.Mutes.SingleOrDefaultAsync(mute => mute.Id == id, cancellationToken);
+            Mute? mute = await database.Mutes.SingleOrDefaultAsync(mute => mute.Id == removal.Id &&
+                (removal.RequiredIssuerId == null || mute.IssuerId == removal.RequiredIssuerId), cancellationToken);
             if (mute is null) return PipeEnvelope.CreateError(request, "Moderation record not found.");
             if (mute.RevokedAt is not null) return PipeEnvelope.CreateError(request, PipeEnvelope.ModerationRevokedError);
             mute.RevokedAt = DateTime.UtcNow;
@@ -116,7 +135,8 @@ public static partial class Listener
         }
         else
         {
-            Ban? ban = await database.Bans.SingleOrDefaultAsync(ban => ban.Id == id, cancellationToken);
+            Ban? ban = await database.Bans.SingleOrDefaultAsync(ban => ban.Id == removal.Id &&
+                (removal.RequiredIssuerId == null || ban.IssuerId == removal.RequiredIssuerId), cancellationToken);
             if (ban is null) return PipeEnvelope.CreateError(request, "Moderation record not found.");
             if (ban.RevokedAt is not null) return PipeEnvelope.CreateError(request, PipeEnvelope.ModerationRevokedError);
             DateTime utcNow = DateTime.UtcNow;

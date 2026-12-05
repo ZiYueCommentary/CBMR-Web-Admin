@@ -33,6 +33,8 @@ public static partial class Listener
             throw new InvalidDataException("Invalid UTC date range.");
         if (!Enum.IsDefined(filter.Status))
             throw new InvalidDataException("Invalid ban status.");
+        if (request.MessageType == PipeMessageType.QueryOwnBans && string.IsNullOrWhiteSpace(filter.IssuerId))
+            throw new InvalidDataException("An issuer ID is required.");
 
         await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
         DateTime now = DateTime.UtcNow;
@@ -43,6 +45,7 @@ public static partial class Listener
             BanStatus.Revoked => database.RevokedBans(),
             _ => database.Bans.AsNoTracking()
         };
+        if (request.MessageType == PipeMessageType.QueryOwnBans) query = query.Where(ban => ban.IssuerId == filter.IssuerId);
         if (filter.FromUtc is { } from) query = query.Where(ban => ban.StartedAt >= from);
         if (filter.ToUtc is { } to) query = query.Where(ban => ban.StartedAt <= to);
         if (!string.IsNullOrWhiteSpace(filter.SteamId))

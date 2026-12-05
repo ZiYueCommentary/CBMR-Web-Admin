@@ -1,4 +1,5 @@
 @using CbmrWebAdmin.WebPortal.Data
+@inject AuthenticationStateProvider Authentication
 @using CbmrWebAdmin.Shared.Requests
 @using Serilog
 
@@ -106,12 +107,16 @@
     {
         try
         {
+            var user = (await Authentication.GetAuthenticationStateAsync()).User;
+            if (user.IsPatroller() && Player is null) return false;
+
             await ServerBinding.SendAsync(voice ? PipeMessageType.MuteVoice : PipeMessageType.MuteChat, new MutePlayerRequest
             {
                 SteamId = steamId,
                 PlayerName = Player?.Name,
                 ExpiresAtUtc = expiresAtUtc,
-                Reason = reason
+                Reason = reason,
+                IssuerId = user.UserId()
             });
             await AuditLogger.WriteAsync(voice ? AuditActions.MuteVoice : AuditActions.MuteChat,
                 Player is null ? steamId : $"{Player.Name} ({steamId})",

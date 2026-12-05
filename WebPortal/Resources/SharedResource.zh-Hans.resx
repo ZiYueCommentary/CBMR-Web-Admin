@@ -758,4 +758,7 @@
   <data name="AuditActionCreatePlayerBehaviorEntry" xml:space="preserve"><value>创建玩家行为记录</value></data>
   <data name="AuditActionUpdatePlayerBehaviorEntry" xml:space="preserve"><value>更新玩家行为记录</value></data>
   <data name="AuditActionDeletePlayerBehaviorEntry" xml:space="preserve"><value>删除玩家行为记录</value></data>
+  <data name="Patroller" xml:space="preserve"><value>巡查员</value></data>
+  <data name="PatrollerDescription" xml:space="preserve"><value>可巡查在线玩家、查看自己发出的封禁和禁言，并使用中控台的部分功能。</value></data>
+  <data name="PatrollerBanLimit" xml:space="preserve"><value>巡查员对在线玩家的封禁最长为七天。</value></data>
 </root>

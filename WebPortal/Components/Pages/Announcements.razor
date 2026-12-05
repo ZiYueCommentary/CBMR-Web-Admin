@@ -13,7 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License. *@
 
 @page "/announcements"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.FullModeration)]
 @implements IDisposable
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data

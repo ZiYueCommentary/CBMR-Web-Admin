@@ -1,5 +1,6 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Data
+@inject AuthenticationStateProvider Authentication
 
 <button class="btn btn-warning" @onclick="ShowModal">@Localizer["Restart"]</button>
 
@@ -30,6 +31,7 @@
 
     private async Task SendRestartRequest()
     {
+        if (!(await Authentication.GetAuthenticationStateAsync()).User.CanUseFullModeration()) return;
         await _modal.HideAsync();
         await ServerBinding.SendAsync(PipeMessageType.RestartServer,
             new RestartServerRequest

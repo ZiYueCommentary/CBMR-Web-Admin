@@ -8,16 +8,19 @@
             <InputRadio class="form-check-input" Value="ExpirySelection.Timing.EndTime" disabled="@Disabled" />
             @Localizer["ExpiryEndTime"]
         </label>
-        <label class="form-check form-check-inline">
-            <InputRadio class="form-check-input" Value="ExpirySelection.Timing.Permanent" disabled="@Disabled" />
-            @PermanentLabel
-        </label>
+        @if (MaximumDuration is null)
+        {
+            <label class="form-check form-check-inline">
+                <InputRadio class="form-check-input" Value="ExpirySelection.Timing.Permanent" disabled="@Disabled" />
+                @PermanentLabel
+            </label>
+        }
     </InputRadioGroup>
 </div>
 @if (Value.Mode == ExpirySelection.Timing.Duration)
 {
     <div class="input-group mb-3">
-        <input class="form-control" type="number" min="1" step="1" @bind:get="Value.Amount" @bind:set="SetAmount" @bind:event="oninput"
+        <input class="form-control" type="number" min="1" max="@MaximumAmount" step="1" @bind:get="Value.Amount" @bind:set="SetAmount" @bind:event="oninput"
                disabled="@Disabled" placeholder="@Localizer[DurationAmountKey]" aria-label="@Localizer[DurationAmountKey]" />
         <select class="form-select" @bind:get="Value.Unit" @bind:set="SetUnit" disabled="@Disabled" aria-label="@Localizer["ExpiryDurationUnit"]">
             <option value="@ExpirySelection.DurationUnit.Minutes">@Localizer["ExpiryDurationMinutes"]</option>
@@ -40,8 +43,10 @@ else if (Value.Mode == ExpirySelection.Timing.EndTime)
     [Parameter, EditorRequired] public string PermanentLabel { get; set; } = "";
     [Parameter] public string DurationAmountKey { get; set; } = "ExpiryDuration";
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public TimeSpan? MaximumDuration { get; set; }
 
     private readonly string _groupName = $"expiry-{Guid.NewGuid():N}";
+    private int? MaximumAmount => MaximumDuration is { } duration ? (int)(duration.TotalMinutes / (int)Value.Unit) : null;
 
     private Task SetMode(ExpirySelection.Timing mode) => ValueChanged.InvokeAsync(Value with { Mode = mode });
     private Task SetAmount(int? amount) => ValueChanged.InvokeAsync(Value with { Amount = amount });

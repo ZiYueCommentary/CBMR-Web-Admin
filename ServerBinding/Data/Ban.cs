@@ -29,4 +29,6 @@ public class Ban
     public DateTime? ExpiresAt { get; set; }
 
     public DateTime? RevokedAt { get; set; }
+
+    public string? IssuerId { get; set; }
 }

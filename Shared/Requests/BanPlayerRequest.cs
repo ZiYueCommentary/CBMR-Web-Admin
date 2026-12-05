@@ -19,6 +19,8 @@ namespace CbmrWebAdmin.Shared.Requests;
 [MessagePackObject]
 public sealed class BanPlayerRequest
 {
+    public const int PatrollerMaximumDays = 7;
+
     [Key(0)]
     public required string SteamId { get; init; }
 
@@ -30,4 +32,10 @@ public sealed class BanPlayerRequest
 
     [Key(3)]
     public string? PlayerName { get; init; }
+
+    [Key(4)]
+    public string? IssuerId { get; init; }
+
+    [Key(5)]
+    public bool IssuedByPatroller { get; init; }
 }

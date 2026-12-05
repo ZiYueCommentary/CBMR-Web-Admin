@@ -30,4 +30,7 @@ public sealed class MutePlayerRequest
 
     [Key(3)]
     public string? PlayerName { get; init; }
+
+    [Key(4)]
+    public string? IssuerId { get; init; }
 }

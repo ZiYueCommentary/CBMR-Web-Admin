@@ -4,6 +4,8 @@
 @using CbmrWebAdmin.Shared.Requests
 @using System.Globalization
 @using CbmrWebAdmin.WebPortal.Data
+@inject IAuthorizationService Authorization
+@inject AuthenticationStateProvider Authentication
 
 <PageTitle>@Localizer["CentralConsole"]</PageTitle>
 
@@ -14,19 +16,21 @@
 <div class="console-groups">
     <fieldset class="console-group">
         <legend>@Localizer["PlayerCommunication"]</legend>
-        <div class="console-language-setting d-flex align-items-center gap-2 mb-2">
-            <label for="player-language" class="mb-0">@Localizer["PlayerLanguage"]</label>
-            <select @key="_languageBusy" id="player-language" class="form-select" value="@_playerLanguage" @onchange="SetPlayerLanguage" disabled="@_languageBusy">
-                @if (_playerLanguage is null)
-                {
-                    <option value="">@(_languageBusy ? Localizer["Loading"] : Localizer["SelectPlayerLanguage"])</option>
-                }
-                @foreach (string culture in PlayerLanguages.Supported)
-                {
-                    <option value="@culture">@CultureInfo.GetCultureInfo(culture).NativeName</option>
-                }
-            </select>
-        </div>
+        <AuthorizeView Policy="@AdminPermissions.FullModeration">
+            <div class="console-language-setting d-flex align-items-center gap-2 mb-2">
+                <label for="player-language" class="mb-0">@Localizer["PlayerLanguage"]</label>
+                <select @key="_languageBusy" id="player-language" class="form-select" value="@_playerLanguage" @onchange="SetPlayerLanguage" disabled="@_languageBusy">
+                    @if (_playerLanguage is null)
+                    {
+                        <option value="">@(_languageBusy ? Localizer["Loading"] : Localizer["SelectPlayerLanguage"])</option>
+                    }
+                    @foreach (string culture in PlayerLanguages.Supported)
+                    {
+                        <option value="@culture">@CultureInfo.GetCultureInfo(culture).NativeName</option>
+                    }
+                </select>
+            </div>
+        </AuthorizeView>
         <div class="d-flex flex-wrap gap-2">
             <BroadcastModalButton/>
             <PrivateAnnouncementModalButton/>
@@ -48,22 +52,24 @@
         </div>
     </fieldset>
 
-    <fieldset class="console-group">
-        <legend>@Localizer["PlayerModeration"]</legend>
-        <div class="d-flex flex-wrap gap-2">
-            <BanPlayerModalButton/>
-            <MutePlayerModalButton/>
-            <WarnPlayerModalButton/>
-        </div>
-    </fieldset>
+    <AuthorizeView Policy="@AdminPermissions.FullModeration">
+        <fieldset class="console-group">
+            <legend>@Localizer["PlayerModeration"]</legend>
+            <div class="d-flex flex-wrap gap-2">
+                <BanPlayerModalButton/>
+                <MutePlayerModalButton/>
+                <WarnPlayerModalButton/>
+            </div>
+        </fieldset>
 
-    <fieldset class="console-group">
-        <legend>@Localizer["DangerZone"]</legend>
-        <div class="d-flex flex-wrap gap-2">
-            <RestartServerModalButton/>
-            <ForceRestartServerButton/>
-        </div>
-    </fieldset>
+        <fieldset class="console-group">
+            <legend>@Localizer["DangerZone"]</legend>
+            <div class="d-flex flex-wrap gap-2">
+                <RestartServerModalButton/>
+                <ForceRestartServerButton/>
+            </div>
+        </fieldset>
+    </AuthorizeView>
 </div>
 
 @code {
@@ -73,6 +79,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (!await CanUseRestrictedControlsAsync()) return;
         _languageBusy = true;
         try
         {
@@ -90,6 +97,7 @@
 
     private async Task SetPlayerLanguage(ChangeEventArgs args)
     {
+        if (!await CanUseRestrictedControlsAsync()) return;
         string? culture = args.Value?.ToString();
         if (culture is null || !PlayerLanguages.Supported.Contains(culture)) return;
         _languageBusy = true;
@@ -109,6 +117,10 @@
             _languageBusy = false;
         }
     }
+
+    private async Task<bool> CanUseRestrictedControlsAsync() =>
+        (await Authorization.AuthorizeAsync((await Authentication.GetAuthenticationStateAsync()).User,
+            AdminPermissions.FullModeration)).Succeeded;
 
     private async Task RunMaintenanceAsync(PipeMessageType messageType, string auditAction, string successKey, string errorKey)
     {

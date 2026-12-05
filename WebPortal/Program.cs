@@ -42,6 +42,9 @@ public class Program
             .AddInteractiveServerComponents();
 
         builder.Services.AddCascadingAuthenticationState();
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy(AdminPermissions.FullModeration, policy => policy.RequireAuthenticatedUser()
+                .RequireAssertion(context => context.User.CanUseFullModeration()));
         builder.Services.AddScoped<IdentityRedirectManager>();
         builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 

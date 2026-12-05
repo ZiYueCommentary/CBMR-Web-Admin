@@ -94,6 +94,15 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                 ON "player_session_log" ("occurred_at_utc" DESC, "id" DESC);
             """);
 
+        if (!HasColumn(transaction, "bans", "issuer_id"))
+            Database.ExecuteSqlRaw("""ALTER TABLE "bans" ADD COLUMN "issuer_id" TEXT NULL""");
+        if (!HasColumn(transaction, "mutes", "issuer_id"))
+            Database.ExecuteSqlRaw("""ALTER TABLE "mutes" ADD COLUMN "issuer_id" TEXT NULL""");
+        if (!HasColumn(transaction, "bans", "revoked_at"))
+            Database.ExecuteSqlRaw("""ALTER TABLE "bans" ADD COLUMN "revoked_at" INTEGER NULL""");
+        if (!HasColumn(transaction, "mutes", "revoked_at"))
+            Database.ExecuteSqlRaw("""ALTER TABLE "mutes" ADD COLUMN "revoked_at" INTEGER NULL""");
+
         if (!HasColumn(transaction, "bans", "expires_at"))
         {
             Database.ExecuteSqlRaw("""ALTER TABLE "bans" ADD COLUMN "expires_at" INTEGER NULL""");
@@ -107,11 +116,6 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             foreach (Mute mute in Mutes.Where(mute => mute.Duration != null).ToList())
                 mute.ExpiresAt = mute.StartedAt + mute.Duration;
         }
-
-        if (!HasColumn(transaction, "bans", "revoked_at"))
-            Database.ExecuteSqlRaw("""ALTER TABLE "bans" ADD COLUMN "revoked_at" INTEGER NULL""");
-        if (!HasColumn(transaction, "mutes", "revoked_at"))
-            Database.ExecuteSqlRaw("""ALTER TABLE "mutes" ADD COLUMN "revoked_at" INTEGER NULL""");
 
         using (DbCommand command = Database.GetDbConnection().CreateCommand())
         {
@@ -217,6 +221,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             entity.ToTable("mutes");
             entity.HasKey(mute => mute.Id);
             entity.Property(mute => mute.Id).HasColumnName("id");
+            entity.Property(mute => mute.IssuerId).HasColumnName("issuer_id");
             entity.Property(mute => mute.SteamId)
                 .HasColumnName("steamid")
                 .HasMaxLength(64)
@@ -252,6 +257,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
         {
             entity.ToTable("bans");
             entity.HasKey(ban => ban.Id);
+            entity.Property(ban => ban.IssuerId).HasColumnName("issuer_id");
 
             entity.Property(ban => ban.SteamId)
                 .HasColumnName("steamid")

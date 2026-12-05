@@ -1,4 +1,5 @@
 @using CbmrWebAdmin.WebPortal.Data
+@inject AuthenticationStateProvider Authentication
 @inject PipeConnectionState ConnectionState
 @inject ILogger<ForceRestartServerButton> Logger
 <ConfirmDialog @ref="dialog" />
@@ -28,7 +29,7 @@
                     YesButtonText = Localizer["Yes"]
                 });
 
-            if (!confirmation) return;
+            if (!confirmation || !(await Authentication.GetAuthenticationStateAsync()).User.CanUseFullModeration()) return;
 
             string executable;
             try

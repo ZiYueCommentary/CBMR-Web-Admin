@@ -20,4 +20,5 @@ namespace CbmrWebAdmin.WebPortal.Data;
 public class ApplicationUser : IdentityUser
 {
     public bool IsPrimaryAdmin { get; set; }
+    public bool IsPatroller { get; set; }
 }

@@ -1,6 +1,7 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Data
 @using Serilog
+@inject AuthenticationStateProvider Authentication
 
 <button type="button" class="btn btn-primary" disabled="@(Disabled || _sending || TimeZone is null)" @onclick="ShowModal">@Localizer["ModifyModeration"]</button>
 
@@ -12,12 +13,19 @@
             <div class="alert alert-danger" role="alert">@_errorMessage</div>
         }
         <div class="mb-2">@Localizer["ModerationExpiresAt"]</div>
-        <div class="form-check mb-3">
-            <label class="form-check-label">
-                <input class="form-check-input" type="checkbox" @bind="_permanent" disabled="@_sending" />
-                @Localizer["ModerationPermanent"]
-            </label>
-        </div>
+        @if (_limitedBan)
+        {
+            <p class="form-text">@Localizer["PatrollerBanLimit"]</p>
+        }
+        else
+        {
+            <div class="form-check mb-3">
+                <label class="form-check-label">
+                    <input class="form-check-input" type="checkbox" @bind="_permanent" disabled="@_sending" />
+                    @Localizer["ModerationPermanent"]
+                </label>
+            </div>
+        }
         @if (!_permanent)
         {
             <div class="d-flex gap-2 align-items-center mb-3">
@@ -41,6 +49,7 @@
     [Parameter, EditorRequired] public string SteamId { get; set; } = null!;
     [Parameter, EditorRequired] public string Reason { get; set; } = null!;
     [Parameter] public DateTime? ExpiresAtUtc { get; set; }
+    [Parameter] public DateTime StartedAtUtc { get; set; }
     [Parameter] public bool IsMute { get; set; }
     [Parameter] public MuteRecordKind? Kind { get; set; }
     [Parameter] public bool Disabled { get; set; }
@@ -53,13 +62,23 @@
     private string? _errorMessage;
     private bool _permanent;
     private bool _sending;
-    private bool InvalidInput => string.IsNullOrWhiteSpace(_reason) || (!_permanent && (_date is null || _time is null));
+    private bool _limitedBan;
+    private bool InvalidInput => string.IsNullOrWhiteSpace(_reason) || (!_permanent && (_date is null || _time is null)) ||
+        (_limitedBan && !IsAllowedPatrollerExpiry(SelectedExpiry()));
+
+    private DateTime? SelectedExpiry() => !_permanent && _date is { } date && _time is { } time
+        ? TimeZone?.ToFutureUtc(date, time)
+        : null;
+
+    private bool IsAllowedPatrollerExpiry(DateTime? expiry) =>
+        expiry is { } end && end <= StartedAtUtc.AddDays(BanPlayerRequest.PatrollerMaximumDays);
 
     private async Task ShowModal()
     {
         if (TimeZone is null) return;
         _reason = Reason;
-        _permanent = ExpiresAtUtc is null;
+        _limitedBan = !IsMute && (await Authentication.GetAuthenticationStateAsync()).User.IsPatroller();
+        _permanent = !_limitedBan && ExpiresAtUtc is null;
         DateTime? localExpiry = ExpiresAtUtc is { } expiry ? TimeZone.FromUtc(expiry) : null;
         _date = localExpiry is { } date ? DateOnly.FromDateTime(date) : null;
         _time = localExpiry is { } time ? TimeOnly.FromDateTime(time) : null;
@@ -75,7 +94,7 @@
         DateTime? expiresAtUtc = null;
         if (!_permanent)
         {
-            expiresAtUtc = TimeZone?.ToFutureUtc(_date!.Value, _time!.Value);
+            expiresAtUtc = SelectedExpiry();
             if (expiresAtUtc is null)
             {
                 _errorMessage = Localizer["InvalidModerationExpiration"];
@@ -87,8 +106,17 @@
         _errorMessage = null;
         try
         {
+            string? issuerId = (await Authentication.GetAuthenticationStateAsync()).User.ModerationIssuerFilter();
+            if (!IsMute && issuerId is not null && !IsAllowedPatrollerExpiry(expiresAtUtc))
+            {
+                _errorMessage = Localizer["PatrollerBanLimit"];
+                return;
+            }
             await ServerBinding.SendAsync(IsMute ? PipeMessageType.UpdateMute : PipeMessageType.UpdateBan,
-                new UpdateModerationRequest { Id = Id, Reason = _reason!.Trim(), ExpiresAtUtc = expiresAtUtc });
+                new UpdateModerationRequest
+                {
+                    Id = Id, Reason = _reason!.Trim(), ExpiresAtUtc = expiresAtUtc, RequiredIssuerId = issuerId
+                });
             await AuditLogger.WriteAsync(IsMute ? AuditActions.ModifyMute : AuditActions.ModifyBan,
                 SteamId, $"Record {Id}" + (IsMute ? $"; {Kind}" : "") +
                 $"; {(expiresAtUtc is null ? "permanent" : $"until {expiresAtUtc:u}")}: {_reason!.Trim()}");

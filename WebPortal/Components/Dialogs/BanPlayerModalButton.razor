@@ -1,6 +1,7 @@
 @using CbmrWebAdmin.Shared.Requests
 @using Serilog
 @using CbmrWebAdmin.WebPortal.Data
+@inject AuthenticationStateProvider Authentication
 
 <button type="button" class="btn btn-danger" disabled="@(_sending || TimeZone is null)" @onclick="ShowModal">@Localizer[Player is null ? "BanOfflinePlayer" : "Ban"]</button>
 
@@ -20,7 +21,12 @@
                 <span class="text-muted">@Player.SteamId</span>
             </div>
         }
-        <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["PermanentBan"]" DurationAmountKey="BanDurationAmount" Disabled="_sending" />
+        @if (_isPatroller)
+        {
+            <p class="form-text">@Localizer["PatrollerBanLimit"]</p>
+        }
+        <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["PermanentBan"]" DurationAmountKey="BanDurationAmount"
+                      MaximumDuration="@(_isPatroller ? TimeSpan.FromDays(BanPlayerRequest.PatrollerMaximumDays) : null)" Disabled="_sending" />
         <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending"
                        Placeholder="@Localizer["BanReason"]"/>
     </BodyTemplate>
@@ -41,11 +47,16 @@
     private ExpirySelection _expiry = new();
     private string? _reason;
     private bool _sending;
+    private bool _isPatroller;
     private string? _steamId;
 
     private bool InvalidSteamId => Player is null && (string.IsNullOrWhiteSpace(_steamId) || _steamId.Trim().Length > 64);
     private bool CanSubmit =>
-        !_sending && !InvalidSteamId && !string.IsNullOrWhiteSpace(_reason) && _expiry.IsComplete;
+        !_sending && !InvalidSteamId && !string.IsNullOrWhiteSpace(_reason) && _expiry.IsComplete &&
+        (!_isPatroller || (_expiry.TryGetExpiryUtc(TimeZone, out DateTime? end) && IsAllowedPatrollerExpiry(end)));
+
+    private static bool IsAllowedPatrollerExpiry(DateTime? end) =>
+        end is { } expiry && expiry <= DateTime.UtcNow.AddDays(BanPlayerRequest.PatrollerMaximumDays);
 
     private async Task SendBanRequest()
     {
@@ -62,12 +73,17 @@
         _sending = true;
         try
         {
+            var user = (await Authentication.GetAuthenticationStateAsync()).User;
+            if (user.IsPatroller() && (Player is null || !IsAllowedPatrollerExpiry(expiresAtUtc))) return;
+
             await ServerBinding.SendAsync(PipeMessageType.BanPlayer, new BanPlayerRequest
             {
                 SteamId = steamId,
                 PlayerName = Player?.Name,
                 ExpiresAtUtc = expiresAtUtc,
-                Reason = reason
+                Reason = reason,
+                IssuerId = user.UserId(),
+                IssuedByPatroller = user.IsPatroller()
             });
             await AuditLogger.WriteAsync(AuditActions.BanPlayer,
                 Player is null ? steamId : $"{Player.Name} ({steamId})",
@@ -91,6 +107,8 @@
 
     private async Task ShowModal()
     {
+        _isPatroller = (await Authentication.GetAuthenticationStateAsync()).User.IsPatroller();
+        if (_isPatroller && Player is null) return;
         await _modal.ShowAsync();
     }
 

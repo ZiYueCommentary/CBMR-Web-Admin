@@ -1,5 +1,5 @@
 @page "/audit-log"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.FullModeration)]
 @using System.Globalization
 @using System.Text.RegularExpressions
 @using CbmrWebAdmin.WebPortal.Data

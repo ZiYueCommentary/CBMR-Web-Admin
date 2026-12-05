@@ -20,4 +20,5 @@ namespace CbmrWebAdmin.Shared.Requests;
 public sealed class RemoveModerationRequest
 {
     [Key(0)] public long Id { get; init; }
+    [Key(1)] public string? RequiredIssuerId { get; init; }
 }

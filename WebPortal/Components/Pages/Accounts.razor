@@ -47,12 +47,14 @@
                 </div>
                 <div>
                     <label for="account-role" class="form-label">@Localizer["AccountRole"]</label>
-                    <InputSelect id="account-role" @bind-Value="_input.IsPrimaryAdmin" class="form-select"
+                    <InputSelect id="account-role" @bind-Value="_input.Role" class="form-select"
                                  disabled="@_saving">
-                        <option value="false">@Localizer["RegularAdmin"]</option>
-                        <option value="true">@Localizer["MainAdmin"]</option>
+                        @foreach (AccountRole role in Enum.GetValues<AccountRole>())
+                        {
+                            <option value="@role">@Localizer[role.ToString()]</option>
+                        }
                     </InputSelect>
-                    <div class="form-text">@Localizer[_input.IsPrimaryAdmin ? "MainAdminDescription" : "RegularAdminDescription"]</div>
+                    <div class="form-text">@Localizer[$"{_input.Role}Description"]</div>
                     @if (_editingUserId is not null)
                     {
                         <div class="form-text">@Localizer["AccountRoleSignInNotice"]</div>
@@ -82,7 +84,7 @@
             {
                 <tr>
                     <td>@user.UserName</td>
-                    <td>@Localizer[user.IsPrimaryAdmin ? "MainAdmin" : "RegularAdmin"]</td>
+                    <td>@Localizer[GetRole(user).ToString()]</td>
                     <td>
                         <button type="button" class="btn btn-sm btn-outline-primary"
                                 @onclick="() => BeginEdit(user)">@Localizer["Edit"]</button>
@@ -159,6 +161,8 @@ else
         }
 
         IdentityResult result;
+        bool isPrimaryAdmin = _input.Role == AccountRole.MainAdmin;
+        bool isPatroller = _input.Role == AccountRole.Patroller;
         if (_editingUserId is null)
         {
             if (string.IsNullOrWhiteSpace(_input.Password))
@@ -167,7 +171,10 @@ else
                 return;
             }
 
-            ApplicationUser user = new() { UserName = _input.UserName.Trim(), IsPrimaryAdmin = _input.IsPrimaryAdmin };
+            ApplicationUser user = new()
+            {
+                UserName = _input.UserName.Trim(), IsPrimaryAdmin = isPrimaryAdmin, IsPatroller = isPatroller
+            };
             result = await userManager.CreateAsync(user, _input.Password);
         }
         else
@@ -179,8 +186,8 @@ else
                 return;
             }
 
-            bool roleChanged = user.IsPrimaryAdmin != _input.IsPrimaryAdmin;
-            if (user.IsPrimaryAdmin && !_input.IsPrimaryAdmin)
+            bool roleChanged = GetRole(user) != _input.Role;
+            if (user.IsPrimaryAdmin && !isPrimaryAdmin)
             {
                 AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
                 if (user.Id == userManager.GetUserId(state.User))
@@ -197,7 +204,8 @@ else
             }
 
             user.UserName = _input.UserName.Trim();
-            user.IsPrimaryAdmin = _input.IsPrimaryAdmin;
+            user.IsPrimaryAdmin = isPrimaryAdmin;
+            user.IsPatroller = isPatroller;
             result = roleChanged
                 ? await userManager.UpdateSecurityStampAsync(user)
                 : await userManager.UpdateAsync(user);
@@ -215,7 +223,7 @@ else
         }
 
         await transaction.CommitAsync();
-        string auditDetails = (_input.IsPrimaryAdmin ? "MainAdmin" : "RegularAdmin") +
+        string auditDetails = _input.Role.ToString() +
                               (_editingUserId is not null && !string.IsNullOrEmpty(_input.Password) ? ", password changed" : "");
         await AuditLogger.WriteAsync(_editingUserId is null ? AuditActions.CreateAccount : AuditActions.UpdateAccount,
             _input.UserName.Trim(), auditDetails);
@@ -236,7 +244,7 @@ else
         ResetInput();
         _editingUserId = user.Id;
         _input.UserName = user.UserName ?? string.Empty;
-        _input.IsPrimaryAdmin = user.IsPrimaryAdmin;
+        _input.Role = GetRole(user);
         _message = null;
         await _modal.ShowAsync();
     }
@@ -308,9 +316,14 @@ else
         _hasError = isError;
     }
 
+    private static AccountRole GetRole(ApplicationUser user) =>
+        user.IsPrimaryAdmin ? AccountRole.MainAdmin : user.IsPatroller ? AccountRole.Patroller : AccountRole.RegularAdmin;
+
+    private enum AccountRole { RegularAdmin, MainAdmin, Patroller }
+
     private sealed class AccountInput
     {
-        public bool IsPrimaryAdmin { get; set; }
+        public AccountRole Role { get; set; }
 
         [LocalizedRequired("UsernameRequired")]
         [LocalizedStringLength(256, MinimumLength = 1, ResourceKey = "UsernameLength")]

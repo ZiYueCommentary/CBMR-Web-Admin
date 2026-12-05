@@ -78,8 +78,9 @@ public static partial class Listener
                     PipeMessageType.MuteVoice => await HandleMutePlayerAsync(request, databasePath, moderationCache, MuteKind.Voice, cancellationToken),
                     PipeMessageType.MuteChat => await HandleMutePlayerAsync(request, databasePath, moderationCache, MuteKind.Chat, cancellationToken),
                     PipeMessageType.ListBans => await HandleListBansAsync(request, databasePath, cancellationToken),
-                    PipeMessageType.QueryBans => await HandleQueryBansAsync(request, databasePath, cancellationToken),
-                    PipeMessageType.ListMutes or PipeMessageType.ListExpiredMutes or PipeMessageType.ListRevokedMutes =>
+                    PipeMessageType.QueryBans or PipeMessageType.QueryOwnBans =>
+                        await HandleQueryBansAsync(request, databasePath, cancellationToken),
+                    PipeMessageType.ListMutes or PipeMessageType.ListExpiredMutes or PipeMessageType.ListRevokedMutes or PipeMessageType.QueryOwnMutes =>
                         await HandleListMutesAsync(request, databasePath, cancellationToken),
                     PipeMessageType.PlayerSessionLog or PipeMessageType.QueryPlayerSessionLog =>
                         await HandlePlayerSessionLogAsync(request, databasePath, cancellationToken),
@@ -116,6 +117,7 @@ public static partial class Listener
         Mute mute = new Mute
         {
             SteamId = mutePlayerRequest.SteamId.Trim(),
+            IssuerId = mutePlayerRequest.IssuerId,
             Kind = kind,
             Reason = mutePlayerRequest.Reason.Trim(),
             StartedAt = startedAt,
@@ -213,11 +215,15 @@ public static partial class Listener
         if (banPlayerRequest.ExpiresAtUtc is not null &&
             (banPlayerRequest.ExpiresAtUtc.Value.Kind != DateTimeKind.Utc || banPlayerRequest.ExpiresAtUtc <= startedAt))
             throw new InvalidDataException("The ban expiration must be a future UTC date and time.");
+        if (banPlayerRequest.IssuedByPatroller &&
+            (banPlayerRequest.ExpiresAtUtc is not { } expiry || expiry > startedAt.AddDays(BanPlayerRequest.PatrollerMaximumDays)))
+            throw new InvalidDataException("The ban exceeds the patroller limit.");
 
         await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
         Ban ban = new Ban
         {
             SteamId = banPlayerRequest.SteamId.Trim(),
+            IssuerId = banPlayerRequest.IssuerId,
             Reason = banPlayerRequest.Reason.Trim(),
             StartedAt = startedAt,
             Duration = banPlayerRequest.ExpiresAtUtc - startedAt,

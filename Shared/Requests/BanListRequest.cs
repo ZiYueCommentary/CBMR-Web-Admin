@@ -31,4 +31,5 @@ public sealed class BanListRequest
     [Key(6)] public BanStatus Status { get; init; } = BanStatus.Active;
     [Key(7)] public BanSortColumn SortColumn { get; init; }
     [Key(8)] public bool SortAscending { get; init; }
+    [Key(9)] public string? IssuerId { get; init; }
 }

@@ -2,6 +2,7 @@
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data
 @using Serilog
+@inject AuthenticationStateProvider Authentication
 
 <button type="button" class="btn btn-secondary mb-3" disabled="@_busy" @onclick="LoadAsync">@Localizer["ModerationRefresh"]</button>
 
@@ -107,13 +108,17 @@ else if (_records is not null)
         _errorMessage = null;
         try
         {
-            _records = await ServerBinding.SendAsync<List<MuteRecord>>(
-                Status switch
-                {
-                    BanStatus.Expired => PipeMessageType.ListExpiredMutes,
-                    BanStatus.Revoked => PipeMessageType.ListRevokedMutes,
-                    _ => PipeMessageType.ListMutes
-                });
+            string? issuerId = (await Authentication.GetAuthenticationStateAsync()).User.ModerationIssuerFilter();
+            _records = issuerId is not null
+                ? await ServerBinding.SendAsync<OwnMuteListRequest, List<MuteRecord>>(PipeMessageType.QueryOwnMutes,
+                    new OwnMuteListRequest { IssuerId = issuerId, Status = Status })
+                : await ServerBinding.SendAsync<List<MuteRecord>>(
+                    Status switch
+                    {
+                        BanStatus.Expired => PipeMessageType.ListExpiredMutes,
+                        BanStatus.Revoked => PipeMessageType.ListRevokedMutes,
+                        _ => PipeMessageType.ListMutes
+                    });
         }
         catch (Exception exception)
         {
@@ -135,7 +140,9 @@ else if (_records is not null)
         try
         {
             _errorMessage = null;
-            await ServerBinding.SendAsync(PipeMessageType.RemoveMute, new RemoveModerationRequest { Id = row.Id });
+            string? issuerId = (await Authentication.GetAuthenticationStateAsync()).User.ModerationIssuerFilter();
+            await ServerBinding.SendAsync(PipeMessageType.RemoveMute,
+                new RemoveModerationRequest { Id = row.Id, RequiredIssuerId = issuerId });
             await AuditLogger.WriteAsync(AuditActions.UnmutePlayer, row.SteamId, $"Record {row.Id}; {row.Kind}");
             await LoadAsync();
         }

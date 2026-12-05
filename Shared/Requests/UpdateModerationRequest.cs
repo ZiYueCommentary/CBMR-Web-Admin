@@ -22,4 +22,5 @@ public sealed class UpdateModerationRequest
     [Key(0)] public long Id { get; init; }
     [Key(1)] public required string Reason { get; init; }
     [Key(2)] public DateTime? ExpiresAtUtc { get; init; }
+    [Key(3)] public string? RequiredIssuerId { get; init; }
 }

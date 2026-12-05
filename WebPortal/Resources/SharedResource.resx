@@ -493,4 +493,7 @@ If you are server admin, please log in first.</value></data>
   <data name="AuditActionCreatePlayerBehaviorEntry" xml:space="preserve"><value>Created player behavior record</value></data>
   <data name="AuditActionUpdatePlayerBehaviorEntry" xml:space="preserve"><value>Updated player behavior record</value></data>
   <data name="AuditActionDeletePlayerBehaviorEntry" xml:space="preserve"><value>Deleted player behavior record</value></data>
+  <data name="Patroller" xml:space="preserve"><value>Patroller</value></data>
+  <data name="PatrollerDescription" xml:space="preserve"><value>Can patrol online players and view their own bans and mutes, with limited console access.</value></data>
+  <data name="PatrollerBanLimit" xml:space="preserve"><value>Patrollers can ban online players for up to 7 days.</value></data>
 </root>
