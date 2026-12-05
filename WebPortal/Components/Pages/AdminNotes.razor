@@ -1,5 +1,6 @@
 @page "/admin-notes"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.Moderation)]
+@using CbmrWebAdmin.WebPortal.Data
 
 <PageTitle>@Localizer["AdminNotes"]</PageTitle>
 <h1>@Localizer["AdminNotes"]</h1>

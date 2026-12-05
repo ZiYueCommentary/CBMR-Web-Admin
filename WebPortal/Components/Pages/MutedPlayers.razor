@@ -1,5 +1,6 @@
 @page "/muted-players"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.Moderation)]
+@using CbmrWebAdmin.WebPortal.Data
 
 <PageTitle>@Localizer["MutedPlayers"]</PageTitle>
 <h1>@Localizer["MutedPlayers"]</h1>

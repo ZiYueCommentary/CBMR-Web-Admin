@@ -1,5 +1,6 @@
 ﻿@inherits LayoutComponentBase
 @inject PipeConnectionState ConnectionState
+@using CbmrWebAdmin.WebPortal.Data
 
 <Toasts class="p-3" AutoHide="true" Delay="4000" Placement="ToastsPlacement.TopRight" />
 
@@ -10,8 +11,10 @@
 
     <main>
         <div class="top-row px-4">
-            <AuthorizeView><Authorized><ReportNotifications /></Authorized></AuthorizeView>
-            <a href="https://github.com/ZiYueCommentary/CBMR-Web-Admin/" target="_blank">@Localizer["About"]</a>
+            <AuthorizeView Policy="@AdminPermissions.Moderation"><ReportNotifications /></AuthorizeView>
+            <AuthorizeView Policy="@AdminPermissions.NonOperator">
+                <a href="https://github.com/ZiYueCommentary/CBMR-Web-Admin/" target="_blank">@Localizer["About"]</a>
+            </AuthorizeView>
         </div>
 
         <article class="content px-4">

@@ -74,7 +74,7 @@
         try
         {
             var user = (await Authentication.GetAuthenticationStateAsync()).User;
-            if (user.IsPatroller() && (Player is null || !IsAllowedPatrollerExpiry(expiresAtUtc))) return;
+            if (!user.CanModerate() || (user.IsPatroller() && (Player is null || !IsAllowedPatrollerExpiry(expiresAtUtc)))) return;
 
             await ServerBinding.SendAsync(PipeMessageType.BanPlayer, new BanPlayerRequest
             {

@@ -21,4 +21,5 @@ public class ApplicationUser : IdentityUser
 {
     public bool IsPrimaryAdmin { get; set; }
     public bool IsPatroller { get; set; }
+    public bool IsOperator { get; set; }
 }

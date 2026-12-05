@@ -496,4 +496,6 @@ If you are server admin, please log in first.</value></data>
   <data name="Patroller" xml:space="preserve"><value>Patroller</value></data>
   <data name="PatrollerDescription" xml:space="preserve"><value>Can patrol online players and view their own bans and mutes, with limited console access.</value></data>
   <data name="PatrollerBanLimit" xml:space="preserve"><value>Patrollers can ban online players for up to 7 days.</value></data>
+  <data name="Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="OperatorDescription" xml:space="preserve"><value>Can broadcast to players and use Map Maintenance and the Danger Zone in the Central Console.</value></data>
 </root>

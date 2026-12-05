@@ -33,8 +33,10 @@
         </AuthorizeView>
         <div class="d-flex flex-wrap gap-2">
             <BroadcastModalButton/>
-            <PrivateAnnouncementModalButton/>
-            <WarnPlayerModalButton SelectOnlinePlayer="true"/>
+            <AuthorizeView Policy="@AdminPermissions.Moderation">
+                <PrivateAnnouncementModalButton/>
+                <WarnPlayerModalButton SelectOnlinePlayer="true"/>
+            </AuthorizeView>
         </div>
     </fieldset>
 
@@ -61,7 +63,8 @@
                 <WarnPlayerModalButton/>
             </div>
         </fieldset>
-
+    </AuthorizeView>
+    <AuthorizeView Policy="@AdminPermissions.DangerZone">
         <fieldset class="console-group">
             <legend>@Localizer["DangerZone"]</legend>
             <div class="d-flex flex-wrap gap-2">

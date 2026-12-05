@@ -64,6 +64,7 @@
 
     private async Task ShowAsync()
     {
+        if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate()) return;
         if (!SelectOnlinePlayer)
         {
             await _modal.ShowAsync();
@@ -108,7 +109,7 @@
         try
         {
             var state = await Authentication.GetAuthenticationStateAsync();
-            if (!SelectOnlinePlayer && state.User.IsPatroller()) return;
+            if (!state.User.CanModerate() || (!SelectOnlinePlayer && state.User.IsPatroller())) return;
             if (state.User.Identity is not { IsAuthenticated: true, Name: { } adminName } || string.IsNullOrWhiteSpace(adminName))
                 throw new InvalidOperationException("An administrator name is required.");
 

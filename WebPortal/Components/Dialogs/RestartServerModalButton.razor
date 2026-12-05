@@ -31,7 +31,7 @@
 
     private async Task SendRestartRequest()
     {
-        if (!(await Authentication.GetAuthenticationStateAsync()).User.CanUseFullModeration()) return;
+        if (!(await Authentication.GetAuthenticationStateAsync()).User.CanUseDangerZone()) return;
         await _modal.HideAsync();
         await ServerBinding.SendAsync(PipeMessageType.RestartServer,
             new RestartServerRequest

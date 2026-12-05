@@ -2,7 +2,8 @@
 @using CbmrWebAdmin.Shared.Requests
 @inject ServerEvents ServerEvents
 @inject ILogger<Chat> Logger
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.Moderation)]
+@using CbmrWebAdmin.WebPortal.Data
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["ChatBox"]</PageTitle>

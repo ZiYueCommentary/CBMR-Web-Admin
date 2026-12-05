@@ -1,6 +1,7 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Data
 @using Serilog
+@inject AuthenticationStateProvider Authentication
 
 <button class="btn btn-primary" @onclick="ShowModalAsync" disabled="@(_loading || _sending)">
     @Localizer["PrivateAnnouncement"]
@@ -48,6 +49,7 @@
 
     private async Task ShowModalAsync()
     {
+        if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate()) return;
         _loading = true;
         _players = [];
         _steamId = string.Empty;
@@ -77,6 +79,7 @@
 
     private async Task SendAsync()
     {
+        if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate()) return;
         if (!CanSend || _players.Find(player => player.SteamId == _steamId) is not { } recipient) return;
 
         _sending = true;

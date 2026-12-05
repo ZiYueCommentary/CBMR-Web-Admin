@@ -30,10 +30,13 @@ public sealed class PrimaryAdminClaimsPrincipalFactory(
         {
             identity.AddClaim(new Claim("primary-admin", "true"));
         }
-
         else if (user.IsPatroller)
         {
             identity.AddClaim(new Claim(AdminPermissions.PatrollerClaim, "true"));
+        }
+        else if (user.IsOperator)
+        {
+            identity.AddClaim(new Claim(AdminPermissions.OperatorClaim, "true"));
         }
 
         return identity;

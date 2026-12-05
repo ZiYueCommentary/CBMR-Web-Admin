@@ -1,5 +1,6 @@
 @page "/banned-players"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.Moderation)]
+@using CbmrWebAdmin.WebPortal.Data
 
 <PageTitle>@Localizer["BannedPlayers"]</PageTitle>
 <h1>@Localizer["BannedPlayers"]</h1>

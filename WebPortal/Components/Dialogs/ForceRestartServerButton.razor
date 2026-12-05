@@ -29,7 +29,7 @@
                     YesButtonText = Localizer["Yes"]
                 });
 
-            if (!confirmation || !(await Authentication.GetAuthenticationStateAsync()).User.CanUseFullModeration()) return;
+            if (!confirmation || !(await Authentication.GetAuthenticationStateAsync()).User.CanUseDangerZone()) return;
 
             string executable;
             try

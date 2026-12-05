@@ -1,5 +1,5 @@
 @page "/accounts"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.Moderation)]
 @using CbmrWebAdmin.WebPortal.Components.Account.Shared
 @using CbmrWebAdmin.WebPortal.Data
 @using Microsoft.AspNetCore.Identity
@@ -163,6 +163,7 @@ else
         IdentityResult result;
         bool isPrimaryAdmin = _input.Role == AccountRole.MainAdmin;
         bool isPatroller = _input.Role == AccountRole.Patroller;
+        bool isOperator = _input.Role == AccountRole.Operator;
         if (_editingUserId is null)
         {
             if (string.IsNullOrWhiteSpace(_input.Password))
@@ -173,7 +174,8 @@ else
 
             ApplicationUser user = new()
             {
-                UserName = _input.UserName.Trim(), IsPrimaryAdmin = isPrimaryAdmin, IsPatroller = isPatroller
+                UserName = _input.UserName.Trim(), IsPrimaryAdmin = isPrimaryAdmin, IsPatroller = isPatroller,
+                IsOperator = isOperator
             };
             result = await userManager.CreateAsync(user, _input.Password);
         }
@@ -206,6 +208,7 @@ else
             user.UserName = _input.UserName.Trim();
             user.IsPrimaryAdmin = isPrimaryAdmin;
             user.IsPatroller = isPatroller;
+            user.IsOperator = isOperator;
             result = roleChanged
                 ? await userManager.UpdateSecurityStampAsync(user)
                 : await userManager.UpdateAsync(user);
@@ -316,10 +319,15 @@ else
         _hasError = isError;
     }
 
-    private static AccountRole GetRole(ApplicationUser user) =>
-        user.IsPrimaryAdmin ? AccountRole.MainAdmin : user.IsPatroller ? AccountRole.Patroller : AccountRole.RegularAdmin;
+    private static AccountRole GetRole(ApplicationUser user) => user switch
+    {
+        { IsPrimaryAdmin: true } => AccountRole.MainAdmin,
+        { IsPatroller: true } => AccountRole.Patroller,
+        { IsOperator: true } => AccountRole.Operator,
+        _ => AccountRole.RegularAdmin
+    };
 
-    private enum AccountRole { RegularAdmin, MainAdmin, Patroller }
+    private enum AccountRole { RegularAdmin, MainAdmin, Patroller, Operator }
 
     private sealed class AccountInput
     {

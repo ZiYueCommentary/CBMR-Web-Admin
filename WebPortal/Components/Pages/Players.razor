@@ -1,5 +1,5 @@
 ﻿@page "/players"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.Moderation)]
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using Serilog

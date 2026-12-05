@@ -26,6 +26,8 @@ public static class DatabaseInitializer
         await dbContext.Database.EnsureCreatedAsync();
         if (await dbContext.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('AspNetUsers') WHERE name = 'IsPatroller'").SingleAsync() == 0)
             await dbContext.Database.ExecuteSqlRawAsync("ALTER TABLE AspNetUsers ADD COLUMN IsPatroller INTEGER NOT NULL DEFAULT 0");
+        if (await dbContext.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('AspNetUsers') WHERE name = 'IsOperator'").SingleAsync() == 0)
+            await dbContext.Database.ExecuteSqlRawAsync("ALTER TABLE AspNetUsers ADD COLUMN IsOperator INTEGER NOT NULL DEFAULT 0");
         await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreatePlayerSteamNotesSql);
         await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreatePlayerBehaviorEntriesSql);
         await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreateAuditLogsSql);

@@ -1,9 +1,15 @@
 ﻿@page "/"
 
 @inject ServerLocation Location
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider Authentication
+@using CbmrWebAdmin.WebPortal.Data
 @implements IAsyncDisposable
 
-@* @attribute [Authorize] *@
+@if (!_showHome)
+{
+    return;
+}
 
 <PageTitle>@Localizer["Home"]</PageTitle>
 
@@ -57,15 +63,23 @@
     private string? _processPath;
     private bool _isRunning;
     private string? _bindingVersion;
+    private bool _showHome;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        if ((await Authentication.GetAuthenticationStateAsync()).User.IsOperator())
+        {
+            Navigation.NavigateTo("central-console", replace: true);
+            return;
+        }
+
+        _showHome = true;
         RefreshStatus();
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender)
+        if (_showHome && _refreshTask is null)
         {
             _refreshTask = RefreshStatusAsync();
         }

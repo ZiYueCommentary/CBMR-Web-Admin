@@ -1,5 +1,6 @@
 @page "/reports"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminPermissions.Moderation)]
+@using CbmrWebAdmin.WebPortal.Data
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 
 <PageTitle>@Localizer["Reports"]</PageTitle>
