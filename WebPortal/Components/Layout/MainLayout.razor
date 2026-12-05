@@ -12,9 +12,7 @@
     <main>
         <div class="top-row px-4">
             <AuthorizeView Policy="@AdminPermissions.Moderation"><ReportNotifications /></AuthorizeView>
-            <AuthorizeView Policy="@AdminPermissions.NonOperator">
-                <a href="https://github.com/ZiYueCommentary/CBMR-Web-Admin/" target="_blank">@Localizer["About"]</a>
-            </AuthorizeView>
+            <a href="https://github.com/ZiYueCommentary/CBMR-Web-Admin/" target="_blank">@Localizer["About"]</a>
         </div>
 
         <article class="content px-4">

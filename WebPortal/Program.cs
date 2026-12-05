@@ -43,7 +43,6 @@ public class Program
 
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddAuthorizationBuilder()
-            .AddPolicy(AdminPermissions.NonOperator, policy => policy.RequireAssertion(context => !context.User.IsOperator()))
             .AddPolicy(AdminPermissions.Moderation, policy => policy.RequireAssertion(context => context.User.CanModerate()))
             .AddPolicy(AdminPermissions.DangerZone, policy => policy.RequireAssertion(context => context.User.CanUseDangerZone()))
             .AddPolicy(AdminPermissions.FullModeration, policy => policy.RequireAuthenticatedUser()
