@@ -7,6 +7,11 @@
 
 <PageTitle>@Localizer["Home"]</PageTitle>
 
+@if (!string.IsNullOrEmpty(_bindingVersion) && !string.Equals(_bindingVersion, PortalVersion, StringComparison.Ordinal))
+{
+    <Alert Color="AlertColor.Warning"><Icon Name="IconName.ExclamationTriangleFill" class="me-2"></Icon>@Localizer["VersionMismatch"]</Alert>
+}
+
 <h1>@Localizer["HelloWorld"]</h1>
 
 <p>@Localizer["Welcome"]</p>
@@ -23,10 +28,6 @@
 @if (!string.IsNullOrEmpty(_bindingVersion))
 {
     <p>@Localizer["BindingVersion", _bindingVersion]</p>
-    @if (!string.Equals(_bindingVersion, PortalVersion, StringComparison.Ordinal))
-    {
-        <Alert Color="AlertColor.Warning"><Icon Name="IconName.ExclamationTriangleFill" class="me-2"></Icon>@Localizer["VersionMismatch"]</Alert>
-    }
 }
 
 @if (!string.IsNullOrWhiteSpace(_processPath))
