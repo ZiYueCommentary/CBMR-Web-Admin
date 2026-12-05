@@ -367,9 +367,6 @@
   <data name="AuditDetails" xml:space="preserve">
     <value>Szczegóły</value>
   </data>
-  <data name="AuditIpAddress" xml:space="preserve">
-    <value>Adres IP</value>
-  </data>
   <data name="AuditActionLogin" xml:space="preserve">
     <value>Zalogowany</value>
   </data>

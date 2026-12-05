@@ -77,7 +77,20 @@
                 <td><BrowserTimestamp Utc="entry.TimestampUtc" /></td>
                 <td>@entry.UserName</td>
                 <td>@Localizer["AuditAction" + entry.Action]</td>
-                <td>@entry.Target</td>
+                <td>
+                    @if (string.IsNullOrEmpty(entry.Target))
+                    {
+                        @entry.IpAddress
+                    }
+                    else
+                    {
+                        @entry.Target
+                        @if (!string.IsNullOrEmpty(entry.IpAddress))
+                        {
+                            <div class="small text-muted">@entry.IpAddress</div>
+                        }
+                    }
+                </td>
                 <td>
             @if (entry.Details is { } details && GetExpiryField(entry) is { } field &&
                  DateTime.TryParseExact(field.Value, "u", CultureInfo.InvariantCulture,
@@ -91,12 +104,11 @@
             }
 
                 </td>
-                <td>@entry.IpAddress</td>
             </tr>
         }
         @if (_entries.Count == 0)
         {
-            <tr><td colspan="6">@Localizer["AuditNoResults"]</td></tr>
+            <tr><td colspan="@Columns.Length">@Localizer["AuditNoResults"]</td></tr>
         }
     </tbody>
 </table>
@@ -121,7 +133,7 @@
     private static readonly (string Key, string Label)[] Columns =
     [
         ("TimestampUtc", "Time"), ("UserName", "Username"), ("Action", "AuditAction"),
-        ("Target", "AuditTarget"), ("Details", "AuditDetails"), ("IpAddress", "AuditIpAddress")
+        ("Target", "AuditTarget"), ("Details", "AuditDetails")
     ];
     private static readonly string[] Actions = typeof(AuditActions).GetFields()
         .Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!).Order().ToArray();
@@ -192,12 +204,10 @@
                 ("UserName", true) => query.OrderByDescending(entry => entry.UserName),
                 ("Action", false) => query.OrderBy(entry => entry.Action),
                 ("Action", true) => query.OrderByDescending(entry => entry.Action),
-                ("Target", false) => query.OrderBy(entry => entry.Target),
-                ("Target", true) => query.OrderByDescending(entry => entry.Target),
+                ("Target", false) => query.OrderBy(entry => string.IsNullOrEmpty(entry.Target) ? entry.IpAddress : entry.Target),
+                ("Target", true) => query.OrderByDescending(entry => string.IsNullOrEmpty(entry.Target) ? entry.IpAddress : entry.Target),
                 ("Details", false) => query.OrderBy(entry => entry.Details),
                 ("Details", true) => query.OrderByDescending(entry => entry.Details),
-                ("IpAddress", false) => query.OrderBy(entry => entry.IpAddress),
-                ("IpAddress", true) => query.OrderByDescending(entry => entry.IpAddress),
                 (_, false) => query.OrderBy(entry => entry.TimestampUtc),
                 _ => query.OrderByDescending(entry => entry.TimestampUtc)
             };
