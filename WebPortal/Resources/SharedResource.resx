@@ -163,10 +163,10 @@ If you are server admin, please log in first.</value></data>
     <value>Force restart server?</value>
   </data>
   <data name="ForceRestartDescription" xml:space="preserve">
-    <value>This will stop the running server process and launch it again. Players will not be notified.</value>
+    <value>This will start the server, stopping it first if it is running. Players will not be notified.</value>
   </data>
   <data name="ForceRestartFailed" xml:space="preserve">
-    <value>Could not complete the force restart. Check that the server is running and review the portal logs.</value>
+    <value>Could not complete the force restart. The portal must first connect to the running server. Review the portal logs for details.</value>
   </data>
   <data name="ForceRestartProcessStarted" xml:space="preserve">
     <value>The server process started. Check the server status to see when it is ready.</value>

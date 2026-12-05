@@ -56,6 +56,15 @@ internal static class ServerProcess
         }
     }
 
+    public static ServerRestartTarget? GetRestartTarget(Process process, string path, string? workingDirectory,
+        string[]? arguments)
+    {
+        if (!Path.IsPathFullyQualified(path) || !MatchesPath(process, path)) return null;
+
+        return new ServerRestartTarget(process.Id, process.StartTime, Path.GetFullPath(path),
+            workingDirectory, arguments);
+    }
+
     public static async Task<string> ForceRestartAsync(ServerRestartTarget? target)
     {
         if (!RestartLock.Wait(0))
@@ -64,18 +73,12 @@ internal static class ServerProcess
         try
         {
             if (target is null)
-                throw new InvalidOperationException("The running server process could not be verified.");
+                throw new InvalidOperationException("The portal has not verified a server process to restart.");
 
-            using Process previous = Process.GetProcessById(target.ProcessId);
-            _ = previous.SafeHandle;
-            if (previous.HasExited || previous.StartTime != target.StartedAt)
-                throw new InvalidOperationException("The verified server process is no longer running.");
-
-            string executable = previous.MainModule?.FileName
-                                ?? throw new InvalidOperationException("The server executable could not be determined.");
-            if (!Path.IsPathFullyQualified(target.Path) ||
-                !PathComparer.Equals(Path.GetFullPath(executable), Path.GetFullPath(target.Path)))
-                throw new InvalidOperationException("The server process does not match the reported executable.");
+            using Process? previous = OpenRunningProcess(target);
+            string executable = target.Path;
+            if (previous is null && IsRunning(executable))
+                throw new InvalidOperationException("The executable is already running in an unverified server process.");
 
             using FileStream executableFile = File.Open(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
             string workingDirectory = target.WorkingDirectory ?? Path.GetDirectoryName(executable)!;
@@ -91,9 +94,19 @@ internal static class ServerProcess
             foreach (string argument in target.Arguments ?? [])
                 startInfo.ArgumentList.Add(argument);
 
-            previous.Kill(entireProcessTree: true);
-            using (CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15)))
+            if (previous is not null)
+            {
+                try
+                {
+                    previous.Kill(entireProcessTree: true);
+                }
+                catch (Exception exception) when ((exception is InvalidOperationException or Win32Exception) &&
+                                                  previous.HasExited)
+                {
+                }
+                using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
                 await previous.WaitForExitAsync(timeout.Token);
+            }
 
             using Process started = Process.Start(startInfo)
                                     ?? throw new InvalidOperationException("No server process was started.");
@@ -105,6 +118,41 @@ internal static class ServerProcess
         finally
         {
             RestartLock.Release();
+        }
+    }
+
+    private static Process? OpenRunningProcess(ServerRestartTarget target)
+    {
+        Process process;
+        try
+        {
+            process = Process.GetProcessById(target.ProcessId);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
+        bool verified = false;
+        try
+        {
+            if (process.HasExited) return null;
+            _ = process.SafeHandle;
+            if (process.HasExited || process.StartTime != target.StartedAt) return null;
+            if (!MatchesPath(process, target.Path))
+                throw new InvalidOperationException("The server process does not match the reported executable.");
+
+            verified = true;
+            return process;
+        }
+        catch (Exception exception) when ((exception is InvalidOperationException or Win32Exception) &&
+                                          process.HasExited)
+        {
+            return null;
+        }
+        finally
+        {
+            if (!verified) process.Dispose();
         }
     }
 

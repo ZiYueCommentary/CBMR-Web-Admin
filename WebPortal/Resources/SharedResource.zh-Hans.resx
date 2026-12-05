@@ -210,10 +210,10 @@
     <value>强制重启服务器？</value>
   </data>
   <data name="ForceRestartDescription" xml:space="preserve">
-    <value>此操作会终止正在运行的服务器进程，然后重新启动它。此操作不会通知玩家。</value>
+    <value>此操作会启动服务器；如果服务器正在运行，会先终止其进程。此操作不会通知玩家。</value>
   </data>
   <data name="ForceRestartFailed" xml:space="preserve">
-    <value>未能完成强制重启。请确认服务器正在运行，并查看管理面板日志。</value>
+    <value>未能完成强制重启。管理面板必须先连接到正在运行的服务器。详情请查看管理面板日志。</value>
   </data>
   <data name="ForceRestartProcessStarted" xml:space="preserve">
     <value>服务器进程已启动。请查看服务器状态，确认何时可以连接。</value>

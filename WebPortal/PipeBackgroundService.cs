@@ -62,7 +62,6 @@ public class PipeBackgroundService(
             finally
             {
                 connectionState.IsConnected = false;
-                connectionState.RestartTarget = null;
                 queue.MarkDisconnected();
                 pipe.Dispose();
             }
@@ -139,12 +138,13 @@ public class PipeBackgroundService(
         ServerLocation location = response.DeserializePayload<ServerLocation>();
         serverLocation.Path = location.Path;
         serverLocation.Version = location.Version;
+        ServerRestartTarget? restartTarget = null;
         using Process? server = OperatingSystem.IsWindows() ? WindowsPipePeer.TryOpenTrustedProcess(pipe) : null;
         if (server is not null)
         {
             try
             {
-                connectionState.RestartTarget = new(server.Id, server.StartTime, location.Path,
+                restartTarget = ServerProcess.GetRestartTarget(server, location.Path,
                     location.WorkingDirectory, location.Arguments);
             }
             catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
@@ -152,6 +152,7 @@ public class PipeBackgroundService(
                 logger.LogDebug(exception, "Could not determine the server process for force restart.");
             }
         }
+        connectionState.RestartTarget = restartTarget;
         logger.LogInformation("Connected to server at {ServerPath}.", serverLocation.Path);
     }
 

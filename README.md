@@ -126,7 +126,7 @@ All settings in the portal's `Https` section of `appsettings.json` are optional;
 
 ### Force Restart
 
-Force Restart finds the running Windows game server through its command pipe; no launch configuration is needed. Run the portal and server under the same Windows account and with the same elevation. If the portal cannot verify the running process, it will not launch anything. If the server has already stopped, start it as you normally would.
+Force Restart verifies the Windows game server through its command pipe; no launch configuration is needed. Run the portal and server under the same Windows account and with the same elevation. Once verified, the portal can start the server again even if it has stopped and the pipe is disconnected. If the portal itself restarts, start the game server normally so the portal can verify it again.
 
 For a server managed by a service manager or watchdog, restart through that manager instead. A successful Force Restart means the new process started, not that the game server is ready to accept connections.
 
