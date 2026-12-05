@@ -122,10 +122,7 @@
     <value>向服务器发送广播</value>
   </data>
   <data name="ShowAdminName" xml:space="preserve">
-    <value>显示管理员名称</value>
-  </data>
-  <data name="AdminName" xml:space="preserve">
-    <value>名称</value>
+    <value>显示管理员名称（{0}）</value>
   </data>
   <data name="BroadcastContent" xml:space="preserve">
     <value>广播内容</value>

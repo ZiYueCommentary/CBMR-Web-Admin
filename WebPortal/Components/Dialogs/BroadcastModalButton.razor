@@ -1,14 +1,13 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Data
+@inject AuthenticationStateProvider Authentication
 
 <button class="btn btn-primary" @onclick="ShowModal">@Localizer["Broadcast"]</button>
 
 <Modal @ref="_modal" Title="@Localizer["SendBroadcast"]">
     <BodyTemplate>
         <div class="d-flex p-2 align-items-center">
-            <CheckboxInput Label="@Localizer["ShowAdminName"]" @bind-Value="_showAdminName"/>
-            <TextInput Style="margin-left: 0.25rem" Disabled="@(!_showAdminName)" @bind-Value="@_adminName"
-                       Placeholder="@Localizer["AdminName"]"/>
+            <CheckboxInput Label="@Localizer["ShowAdminName", _accountName]" @bind-Value="_showAdminName"/>
         </div>
         <TextAreaInput @bind-Value="@_message" Rows="3" Disabled="false"
                        Placeholder="@Localizer["BroadcastContent"]"/>
@@ -22,11 +21,13 @@
 @code {
     private Modal _modal = null!;
     private bool _showAdminName;
-    private string? _adminName;
+    private string _accountName = string.Empty;
     private string? _message;
 
     private async Task ShowModal()
     {
+        if (await GetAccountNameAsync() is not { } accountName) return;
+        _accountName = accountName;
         await _modal.ShowAsync();
     }
 
@@ -37,10 +38,11 @@
 
     private async Task SendBroadcast()
     {
+        if (await GetAccountNameAsync() is not { } accountName) return;
         await _modal.HideAsync();
         BroadcastRequest request = new BroadcastRequest
         {
-            Title = _showAdminName ? Localizer["AdminBoardcast", _adminName ?? string.Empty] : Localizer["ServerBoardcast"],
+            Title = _showAdminName ? Localizer["AdminBoardcast", accountName] : Localizer["ServerBoardcast"],
             Message = _message!
         };
         await ServerBinding.SendAsync(PipeMessageType.Broadcast, request);
@@ -49,4 +51,9 @@
         ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
     }
 
+    private async Task<string?> GetAccountNameAsync()
+    {
+        var identity = (await Authentication.GetAuthenticationStateAsync()).User.Identity;
+        return identity is { IsAuthenticated: true, Name: { Length: > 0 } name } ? name : null;
+    }
 }

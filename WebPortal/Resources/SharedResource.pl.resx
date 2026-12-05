@@ -139,9 +139,6 @@
   <data name="Kick" xml:space="preserve">
     <value>Wyrzuć</value>
   </data>
-  <data name="AdminName" xml:space="preserve">
-    <value>Nazwa</value>
-  </data>
   <data name="Home" xml:space="preserve">
     <value>Dom</value>
   </data>
@@ -212,7 +209,7 @@
     <value>Konsola Centralna</value>
   </data>
   <data name="ShowAdminName" xml:space="preserve">
-    <value>Pokaż nazwę admina</value>
+    <value>Pokaż nazwę admina ({0})</value>
   </data>
   <data name="ExpiryEndTime" xml:space="preserve">
     <value>Czas zakończenia</value>

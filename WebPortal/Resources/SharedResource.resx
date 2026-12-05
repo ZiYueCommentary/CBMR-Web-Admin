@@ -79,10 +79,7 @@ If you are server admin, please log in first.</value></data>
     <value>Send broadcast to server</value>
   </data>
   <data name="ShowAdminName" xml:space="preserve">
-    <value>Show admin name</value>
-  </data>
-  <data name="AdminName" xml:space="preserve">
-    <value>Name</value>
+    <value>Show admin name ({0})</value>
   </data>
   <data name="BroadcastContent" xml:space="preserve">
     <value>Broadcast content</value>
