@@ -739,4 +739,25 @@
   <data name="AuditActionCreatePlayerSteamNote" xml:space="preserve"><value>创建 Steam 账号记录</value></data>
   <data name="AuditActionUpdatePlayerSteamNote" xml:space="preserve"><value>更新 Steam 账号记录</value></data>
   <data name="AuditActionDeletePlayerSteamNote" xml:space="preserve"><value>删除 Steam 账号记录</value></data>
+  <data name="AdminNotesPlayerBehavior" xml:space="preserve"><value>玩家行为</value></data>
+  <data name="PlayerBehaviorNotesDescription" xml:space="preserve"><value>记录玩家行为及其发生时间。</value></data>
+  <data name="PlayerBehaviorNotesAdd" xml:space="preserve"><value>添加行为记录</value></data>
+  <data name="PlayerBehaviorNotesEdit" xml:space="preserve"><value>编辑行为记录</value></data>
+  <data name="PlayerBehaviorNotesDelete" xml:space="preserve"><value>删除行为记录</value></data>
+  <data name="PlayerBehaviorNotesDetails" xml:space="preserve"><value>行为描述</value></data>
+  <data name="PlayerBehaviorNotesOccurred" xml:space="preserve"><value>发生时间</value></data>
+  <data name="PlayerBehaviorNotesOptionalSteamId" xml:space="preserve"><value>Steam ID（选填）</value></data>
+  <data name="PlayerBehaviorNotesSearch" xml:space="preserve"><value>按玩家名称、Steam ID 或行为描述搜索</value></data>
+  <data name="PlayerBehaviorNotesEmpty" xml:space="preserve"><value>暂无行为记录。</value></data>
+  <data name="PlayerBehaviorNotesNoMatches" xml:space="preserve"><value>没有符合搜索条件的行为记录。</value></data>
+  <data name="PlayerBehaviorNotesConfirmDelete" xml:space="preserve"><value>确定删除 {0} 的这条行为记录吗？</value></data>
+  <data name="PlayerBehaviorNotesRequired" xml:space="preserve"><value>请输入玩家名称和行为描述，并遵守字段长度限制。</value></data>
+  <data name="PlayerBehaviorNotesInvalidTime" xml:space="preserve"><value>请输入有效的发生时间。</value></data>
+  <data name="PlayerBehaviorNotesChanged" xml:space="preserve"><value>此记录已发生变更。请关闭对话框并重新加载后再试。</value></data>
+  <data name="PlayerBehaviorNotesLoadFailed" xml:space="preserve"><value>无法加载行为记录。</value></data>
+  <data name="PlayerBehaviorNotesSaveFailed" xml:space="preserve"><value>无法保存行为记录。</value></data>
+  <data name="PlayerBehaviorNotesDeleteFailed" xml:space="preserve"><value>无法删除行为记录。</value></data>
+  <data name="AuditActionCreatePlayerBehaviorEntry" xml:space="preserve"><value>创建玩家行为记录</value></data>
+  <data name="AuditActionUpdatePlayerBehaviorEntry" xml:space="preserve"><value>更新玩家行为记录</value></data>
+  <data name="AuditActionDeletePlayerBehaviorEntry" xml:space="preserve"><value>删除玩家行为记录</value></data>
 </root>

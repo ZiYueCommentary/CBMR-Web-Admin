@@ -56,8 +56,23 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         );
         """;
 
+    public const string CreatePlayerBehaviorEntriesSql = """
+        CREATE TABLE IF NOT EXISTS "player_behavior_entries" (
+            "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            "player_name" TEXT NOT NULL,
+            "steam_id" TEXT NULL,
+            "description" TEXT NOT NULL,
+            "occurred_at_utc" TEXT NOT NULL,
+            "created_by" TEXT NOT NULL,
+            "created_at_utc" TEXT NOT NULL,
+            "updated_by" TEXT NOT NULL,
+            "updated_at_utc" TEXT NOT NULL
+        );
+        """;
+
     public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
     public DbSet<PlayerSteamNote> PlayerSteamNotes => Set<PlayerSteamNote>();
+    public DbSet<PlayerBehaviorEntry> PlayerBehaviorEntries => Set<PlayerBehaviorEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -97,6 +112,20 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(account => account.NoteId).HasColumnName("note_id");
             entity.Property(account => account.SteamId).HasColumnName("steam_id").UseCollation("NOCASE");
             entity.Property(account => account.Remark).HasColumnName("remark");
+        });
+
+        builder.Entity<PlayerBehaviorEntry>(entity =>
+        {
+            entity.ToTable("player_behavior_entries");
+            entity.Property(entry => entry.Id).HasColumnName("id");
+            entity.Property(entry => entry.PlayerName).HasColumnName("player_name");
+            entity.Property(entry => entry.SteamId).HasColumnName("steam_id");
+            entity.Property(entry => entry.Description).HasColumnName("description");
+            entity.Property(entry => entry.OccurredAtUtc).HasColumnName("occurred_at_utc");
+            entity.Property(entry => entry.CreatedBy).HasColumnName("created_by");
+            entity.Property(entry => entry.CreatedAtUtc).HasColumnName("created_at_utc");
+            entity.Property(entry => entry.UpdatedBy).HasColumnName("updated_by");
+            entity.Property(entry => entry.UpdatedAtUtc).HasColumnName("updated_at_utc").IsConcurrencyToken();
         });
     }
 }

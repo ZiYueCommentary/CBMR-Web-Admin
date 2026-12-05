@@ -47,4 +47,7 @@ public static class AuditActions
     public const string CreatePlayerSteamNote = "CreatePlayerSteamNote";
     public const string UpdatePlayerSteamNote = "UpdatePlayerSteamNote";
     public const string DeletePlayerSteamNote = "DeletePlayerSteamNote";
+    public const string CreatePlayerBehaviorEntry = "CreatePlayerBehaviorEntry";
+    public const string UpdatePlayerBehaviorEntry = "UpdatePlayerBehaviorEntry";
+    public const string DeletePlayerBehaviorEntry = "DeletePlayerBehaviorEntry";
 }
