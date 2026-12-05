@@ -22,6 +22,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
 {
     public DbSet<Ban> Bans => Set<Ban>();
     public DbSet<Report> Reports => Set<Report>();
+    public DbSet<PlayerWarning> Warnings => Set<PlayerWarning>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<AnnouncementRead> AnnouncementReads => Set<AnnouncementRead>();
 
@@ -56,6 +57,12 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                 "Reply" TEXT NULL, "RepliedBy" TEXT NULL, "ReplyDeliveredAtUtc" TEXT NULL,
                 "Accepted" INTEGER NULL, "ReplyIsReview" INTEGER NOT NULL DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS "Warnings" (
+                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                "SteamId" TEXT NOT NULL, "Reason" TEXT NOT NULL, "IssuedBy" TEXT NOT NULL,
+                "IssuedAtUtc" TEXT NOT NULL, "DeliveredAtUtc" TEXT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "IX_Warnings_SteamId_DeliveredAtUtc" ON "Warnings" ("SteamId", "DeliveredAtUtc");
             CREATE TABLE IF NOT EXISTS "mutes" (
                 "id" INTEGER NOT NULL CONSTRAINT "PK_mutes" PRIMARY KEY AUTOINCREMENT,
                 "steamid" TEXT NOT NULL,

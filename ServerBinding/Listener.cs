@@ -63,6 +63,7 @@ public static partial class Listener
                     PipeMessageType.CreateAnnouncement => await HandleCreateAnnouncementAsync(request, databasePath, cancellationToken),
                     PipeMessageType.UpdateAnnouncement => await HandleUpdateAnnouncementAsync(request, databasePath, cancellationToken),
                     PipeMessageType.ReplyReport => await HandleReplyReportAsync(request, databasePath, playerLanguage, cancellationToken),
+                    PipeMessageType.WarnPlayer => await HandleWarnPlayerAsync(request, databasePath, playerLanguage, cancellationToken),
                     PipeMessageType.FixElevator => HandleFixElevator(request),
                     PipeMessageType.Players => HandlePlayers(request),
                     PipeMessageType.KickPlayer => HandleKickPlayer(request),

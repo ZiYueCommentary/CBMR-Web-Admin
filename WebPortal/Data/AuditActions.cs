@@ -31,6 +31,7 @@ public static class AuditActions
     public const string PrivateAnnouncement = "PrivateAnnouncement";
     public const string KickPlayer = "KickPlayer";
     public const string BanPlayer = "BanPlayer";
+    public const string WarnPlayer = "WarnPlayer";
     public const string UnbanPlayer = "UnbanPlayer";
     public const string UnmutePlayer = "UnmutePlayer";
     public const string ModifyBan = "ModifyBan";

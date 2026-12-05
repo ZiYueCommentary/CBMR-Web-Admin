@@ -134,6 +134,16 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
             catch (Exception exception) { logger.LogError(exception, "Could not deliver pending report replies."); }
         }, token);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), token);
+                await WarningDelivery.DeliverAsync(_config.DatabasePath, steamId, _playerLanguage, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception exception) { logger.LogError(exception, "Could not deliver pending player warnings."); }
+        }, token);
     }
 
     private void OnPlayerDisconnect(EventRegistry.PlayerDisconnectEventArg eventArg)

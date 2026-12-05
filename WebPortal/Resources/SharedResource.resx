@@ -100,6 +100,11 @@ If you are server admin, please log in first.</value></data>
   <data name="PrivateAnnouncementSendFailed" xml:space="preserve"><value>Could not send the private announcement.</value></data>
   <data name="MapMaintenance" xml:space="preserve"><value>Map maintenance</value></data>
   <data name="PlayerModeration" xml:space="preserve"><value>Player moderation</value></data>
+  <data name="WarnPlayer" xml:space="preserve"><value>Warn player</value></data>
+  <data name="WarningReason" xml:space="preserve"><value>Warning reason</value></data>
+  <data name="WarningSent" xml:space="preserve"><value>Warning sent to the player in game.</value></data>
+  <data name="WarningQueued" xml:space="preserve"><value>Warning queued for the player's next join.</value></data>
+  <data name="WarningFailed" xml:space="preserve"><value>Could not send the player warning.</value></data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>
   </data>
@@ -292,6 +297,7 @@ If you are server admin, please log in first.</value></data>
   <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>Sent private announcement</value></data>
   <data name="AuditActionKickPlayer" xml:space="preserve"><value>Kicked player</value></data>
   <data name="AuditActionBanPlayer" xml:space="preserve"><value>Banned player</value></data>
+  <data name="AuditActionWarnPlayer" xml:space="preserve"><value>Warned player</value></data>
   <data name="AuditActionRestartServer" xml:space="preserve"><value>Restarted server</value></data>
   <data name="AuditActionForceRestartServer" xml:space="preserve"><value>Force restarted server</value></data>
   <data name="AuditActionSetPlayerLanguage" xml:space="preserve"><value>Changed player language</value></data>

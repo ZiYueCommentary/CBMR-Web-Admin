@@ -1,0 +1,84 @@
+@using CbmrWebAdmin.Shared.Requests
+@using CbmrWebAdmin.WebPortal.Data
+@using Serilog
+@inject AuthenticationStateProvider Authentication
+
+<button type="button" class="btn btn-outline-warning" disabled="@_sending" @onclick="ShowAsync">@Localizer["WarnPlayer"]</button>
+
+<Modal @ref="_modal" Title="@Localizer["WarnPlayer"]">
+    <BodyTemplate>
+        @if (Player is null)
+        {
+            <div class="mb-3">
+                <label for="@_steamIdInput" class="form-label">@Localizer["SteamID"]</label>
+                <input id="@_steamIdInput" class="form-control" type="text" @bind="_steamId" @bind:event="oninput" required maxlength="64"
+                       disabled="@_sending" placeholder="@Localizer["SteamIdPlaceholder"]" />
+            </div>
+        }
+        else
+        {
+            <div class="d-flex gap-2 align-items-center mb-3">
+                <span>@Player.Name</span>
+                <span class="text-muted">@Player.SteamId</span>
+            </div>
+        }
+        <label for="@_reasonInput" class="form-label">@Localizer["WarningReason"]</label>
+        <textarea id="@_reasonInput" class="form-control" rows="3" required maxlength="2000"
+                  @bind="_reason" @bind:event="oninput" disabled="@_sending"></textarea>
+    </BodyTemplate>
+    <FooterTemplate>
+        <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="HideAsync">@Localizer["Close"]</Button>
+        <Button Color="ButtonColor.Primary" Disabled="@(!CanSubmit)" @onclick="SendAsync">@Localizer["Send"]</Button>
+    </FooterTemplate>
+</Modal>
+
+@code {
+    [Parameter] public WebPlayer? Player { get; set; }
+
+    private readonly string _steamIdInput = $"warning-steam-id-{Guid.NewGuid():N}";
+    private readonly string _reasonInput = $"warning-reason-{Guid.NewGuid():N}";
+    private Modal _modal = null!;
+    private string _steamId = "";
+    private string _reason = "";
+    private bool _sending;
+
+    private string TargetSteamId => (Player?.SteamId ?? _steamId).Trim();
+    private bool CanSubmit => !_sending && TargetSteamId.Length is > 0 and <= 64 &&
+        !string.IsNullOrWhiteSpace(_reason);
+
+    private Task ShowAsync() => _modal.ShowAsync();
+    private Task HideAsync() => _modal.HideAsync();
+
+    private async Task SendAsync()
+    {
+        if (!CanSubmit) return;
+
+        string steamId = TargetSteamId;
+        string reason = _reason.Trim();
+        string target = Player is null ? steamId : $"{Player.Name} ({steamId})";
+        _sending = true;
+        try
+        {
+            var state = await Authentication.GetAuthenticationStateAsync();
+            if (state.User.Identity is not { IsAuthenticated: true, Name: { } adminName } || string.IsNullOrWhiteSpace(adminName))
+                throw new InvalidOperationException("An administrator name is required.");
+
+            var response = await ServerBinding.SendAsync<WarnPlayerRequest, WarnPlayerResponse>(PipeMessageType.WarnPlayer,
+                new WarnPlayerRequest { SteamId = steamId, Reason = reason, IssuedBy = adminName });
+            await AuditLogger.WriteAsync(AuditActions.WarnPlayer, target, reason);
+            await HideAsync();
+            _steamId = "";
+            _reason = "";
+            ToastService.Notify(new(ToastType.Success, Localizer[response.DeliveredImmediately ? "WarningSent" : "WarningQueued"]));
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Error on warning player {SteamId}", steamId);
+            ToastService.Notify(new(ToastType.Danger, Localizer["WarningFailed"]));
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+}

@@ -38,14 +38,15 @@ else if (_webPlayers is not null)
         <tbody>
         @foreach (WebPlayer player in _webPlayers)
         {
-            <tr>
+            <tr @key="player.SteamId">
                 <td>@player.Index</td>
                 <td>@player.Name</td>
                 <td>@player.SteamId</td>
                 <td>
                     <div class="btn-group" role="group">
-                        <BanPlayerModalButton @key="player.SteamId" Player="player"/>
-                        <MutePlayerModalButton @key="player.SteamId" Player="player"/>
+                        <BanPlayerModalButton Player="player"/>
+                        <MutePlayerModalButton Player="player"/>
+                        <WarnPlayerModalButton Player="player"/>
                         <button type="button"
                                 class="btn btn-warning"
                                 disabled="@_pendingKicks.Contains(player.SteamId)"
