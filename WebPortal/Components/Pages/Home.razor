@@ -3,14 +3,16 @@
 @inject ServerLocation Location
 @implements IAsyncDisposable
 
-@* @attribute [Authorize] *@
+@inject AuthenticationStateProvider Authentication
 
 <PageTitle>@Localizer["Home"]</PageTitle>
 
-@if (!string.IsNullOrEmpty(_bindingVersion) && !string.Equals(_bindingVersion, PortalVersion, StringComparison.Ordinal))
-{
-    <Alert Color="AlertColor.Warning"><Icon Name="IconName.ExclamationTriangleFill" class="me-2"></Icon>@Localizer["VersionMismatch"]</Alert>
-}
+<AuthorizeView>
+    @if (!string.IsNullOrEmpty(_bindingVersion) && !string.Equals(_bindingVersion, PortalVersion, StringComparison.Ordinal))
+    {
+        <Alert Color="AlertColor.Warning"><Icon Name="IconName.ExclamationTriangleFill" class="me-2"></Icon>@Localizer["VersionMismatch"]</Alert>
+    }
+</AuthorizeView>
 
 <h1>@Localizer["HelloWorld"]</h1>
 
@@ -25,28 +27,30 @@
 
 <p>@Localizer["PortalVersion", PortalVersion]</p>
 
-@if (!string.IsNullOrEmpty(_bindingVersion))
-{
-    <p>@Localizer["BindingVersion", _bindingVersion]</p>
-}
+<AuthorizeView>
+    @if (!string.IsNullOrEmpty(_bindingVersion))
+    {
+        <p>@Localizer["BindingVersion", _bindingVersion]</p>
+    }
 
-@if (!string.IsNullOrWhiteSpace(_processPath))
-{
-    <ServerHeartbeat @key="(_processPath, _isRunning)" Enabled="_isRunning" RefreshInterval="StatusRefreshInterval" Context="serverNotResponding">
-        @{
-            (string badgeColor, string statusKey) = (_isRunning, serverNotResponding) switch
-            {
-                (false, _) => ("text-bg-danger", "ServerProcessStopped"),
-                (true, true) => ("text-bg-warning", "ServerProcessNotResponding"),
-                _ => ("text-bg-success", "ServerProcessRunning")
-            };
-        }
-        <p>
-            @Localizer["ServerProcessLabel"]
-            <span class="badge @badgeColor">@Localizer[statusKey]</span> @_processPath
-        </p>
-    </ServerHeartbeat>
-}
+    @if (!string.IsNullOrWhiteSpace(_processPath))
+    {
+        <ServerHeartbeat @key="(_processPath, _isRunning)" Enabled="_isRunning" RefreshInterval="StatusRefreshInterval" Context="serverNotResponding">
+            @{
+                (string badgeColor, string statusKey) = (_isRunning, serverNotResponding) switch
+                {
+                    (false, _) => ("text-bg-danger", "ServerProcessStopped"),
+                    (true, true) => ("text-bg-warning", "ServerProcessNotResponding"),
+                    _ => ("text-bg-success", "ServerProcessRunning")
+                };
+            }
+            <p>
+                @Localizer["ServerProcessLabel"]
+                <span class="badge @badgeColor">@Localizer[statusKey]</span> @_processPath
+            </p>
+        </ServerHeartbeat>
+    }
+</AuthorizeView>
 
 @code {
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }
@@ -59,18 +63,21 @@
     private bool _isRunning;
     private string? _bindingVersion;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        RefreshStatus();
+        if (await IsAuthenticatedAsync()) RefreshStatus();
     }
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && await IsAuthenticatedAsync())
         {
             _refreshTask = RefreshStatusAsync();
         }
     }
+
+    private async Task<bool> IsAuthenticatedAsync() =>
+        (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
 
     private void RefreshStatus()
     {
@@ -83,6 +90,7 @@
     {
         while (await _refreshTimer.WaitForNextTickAsync())
         {
+            if (!await IsAuthenticatedAsync()) break;
             await InvokeAsync(() =>
             {
                 RefreshStatus();

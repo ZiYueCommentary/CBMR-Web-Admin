@@ -6,14 +6,10 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
 {
     public void RedirectTo(string? uri)
     {
-        uri ??= "";
-
-        // Prevent open redirects.
-        if (!Uri.IsWellFormedUriString(uri, UriKind.Relative))
-        {
-            uri = navigationManager.ToBaseRelativePath(uri);
-        }
-
-        navigationManager.NavigateTo(uri);
+        Uri appBase = new(navigationManager.BaseUri);
+        bool isLocal = Uri.TryCreate(appBase, uri, out Uri? destination) &&
+                       string.Equals(appBase.GetLeftPart(UriPartial.Authority), destination.GetLeftPart(UriPartial.Authority),
+                           StringComparison.OrdinalIgnoreCase) && appBase.IsBaseOf(destination);
+        navigationManager.NavigateTo(isLocal ? destination!.AbsoluteUri : appBase.AbsoluteUri);
     }
 }

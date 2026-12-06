@@ -1,6 +1,7 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Data
 @inject AuthenticationStateProvider Authentication
+@inject ILogger<BroadcastModalButton> Logger
 
 <button class="btn btn-primary" @onclick="ShowModal">@Localizer["Broadcast"]</button>
 
@@ -38,16 +39,26 @@
 
     private async Task SendBroadcast()
     {
-        if (await GetAccountNameAsync() is not { } accountName) return;
-        await _modal.HideAsync();
+        if (await GetAccountNameAsync() is not { } accountName || string.IsNullOrWhiteSpace(_message)) return;
         BroadcastRequest request = new BroadcastRequest
         {
             Title = _showAdminName ? Localizer["AdminBoardcast", accountName] : Localizer["ServerBoardcast"],
-            Message = _message!
+            Message = _message
         };
-        await ServerBinding.SendAsync(PipeMessageType.Broadcast, request);
+        try
+        {
+            await ServerBinding.SendAsync(PipeMessageType.Broadcast, request);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not send a broadcast.");
+            ToastService.Notify(new(ToastType.Danger, Localizer["Error"]));
+            return;
+        }
+
         await AuditLogger.WriteAsync(AuditActions.Broadcast, details: $"{request.Title}: {request.Message}");
         _message = null;
+        await _modal.HideAsync();
         ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
     }
 

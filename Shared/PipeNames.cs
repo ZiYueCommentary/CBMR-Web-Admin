@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.IO.Pipes;
+using System.Security.Principal;
+
 namespace CbmrWebAdmin.Shared;
 
 public static class PipeNames
@@ -19,4 +22,19 @@ public static class PipeNames
     public const string Default = "CbmrWebAdmin";
 
     public static string Resolve(string? pipeName) => string.IsNullOrWhiteSpace(pipeName) ? Default : pipeName;
+
+    public static NamedPipeClientStream CreateClient(string pipeName, PipeDirection direction) =>
+        new(".", pipeName, direction,
+            PipeOptions.Asynchronous | (OperatingSystem.IsWindows() ? PipeOptions.None : PipeOptions.CurrentUserOnly),
+            TokenImpersonationLevel.Identification);
+
+    public static void VerifyServerOwner(NamedPipeClientStream pipe)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        if (identity.User is not { } user ||
+            !user.Equals(pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier))))
+            throw new UnauthorizedAccessException("The pipe server is not owned by the deployment account.");
+    }
 }

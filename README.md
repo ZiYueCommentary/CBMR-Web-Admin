@@ -57,7 +57,7 @@ CBMR Web Admin has two parts that talk to each other over a local named pipe (`C
 - **ServerBinding**: a [CCB](https://github.com/EasyT-T/ccb) plugin that applies admin actions in game and runs player-facing features like `/report`. It stores game-side records in a separate SQLite database.
 
 Always deploy the portal and the binding from the same version; a newer portal may send requests an older binding does not understand.
-Run WebPortal and the game server under the same OS account: only the account running ServerBinding can connect to its command and events pipes.
+Run WebPortal and the game server under the same OS account. The binding restricts its command and events pipes to that account, and the portal verifies the pipe owner before exchanging messages. Do not run untrusted software under the deployment account.
 
 ## Installation
 
@@ -110,6 +110,8 @@ To change the pipe name, set the same top-level `PipeName` in the binding's `web
 ### HTTPS and Domain
 
 All settings in the portal's `Https` section of `appsettings.json` are optional; restart the portal after changing them.
+
+Enable HTTPS with a trusted certificate before exposing the portal outside the local machine. The default HTTP listener does not encrypt passwords or session cookies. Restrict access to the deployment's `Data` directory, including the initial credentials and audit database, to the application account and authorized operators.
 
 ```json
 "Https": {

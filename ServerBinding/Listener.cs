@@ -217,8 +217,7 @@ public static partial class Listener
         DateTime startedAt = DateTime.UtcNow;
         if (string.IsNullOrWhiteSpace(banPlayerRequest.SteamId) || banPlayerRequest.SteamId.Length > 64)
             throw new InvalidDataException("A SteamID of at most 64 characters is required.");
-        if (string.IsNullOrWhiteSpace(banPlayerRequest.Reason))
-            throw new InvalidDataException("A ban reason is required.");
+        string[] reasonLines = GetChatMessageLines(banPlayerRequest.Reason);
         if (banPlayerRequest.ExpiresAtUtc is not null &&
             (banPlayerRequest.ExpiresAtUtc.Value.Kind != DateTimeKind.Utc || banPlayerRequest.ExpiresAtUtc <= startedAt))
             throw new InvalidDataException("The ban expiration must be a future UTC date and time.");
@@ -259,7 +258,7 @@ public static partial class Listener
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
             GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "PlayerBanned", playerName.ReplaceLineEndings(" ")));
             GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "SteamId", ban.SteamId));
-            foreach (string line in ban.Reason.ReplaceLineEndings("\n").Split('\n'))
+            foreach (string line in reasonLines)
             {
                 GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "Reason", line));
             }
@@ -273,11 +272,12 @@ public static partial class Listener
     private static PipeEnvelope HandleBroadcast(PipeEnvelope request)
     {
         BroadcastRequest broadcastRequest = request.DeserializePayload<BroadcastRequest>();
-        string[] lines = broadcastRequest.Message.Split('\n');
+        string[] lines = GetChatMessageLines(broadcastRequest.Message);
+        string title = GetChatTitle(broadcastRequest.Title);
         MainThreadContext.RunOnMainThread(() =>
         {
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
-            GlobalProperties.Chat.Send($"&colr[255 165 0]{broadcastRequest.Title}: {lines[0]}");
+            GlobalProperties.Chat.Send($"&colr[255 165 0]{title}: {lines[0]}");
             if (lines.Length > 1)
             {
                 foreach (string line in lines[1..])
@@ -296,11 +296,8 @@ public static partial class Listener
         PrivateAnnouncementRequest announcement = request.DeserializePayload<PrivateAnnouncementRequest>();
         if (string.IsNullOrWhiteSpace(announcement.SteamId) || announcement.SteamId.Length > 64)
             throw new InvalidDataException("A SteamID of at most 64 characters is required.");
-        if (string.IsNullOrWhiteSpace(announcement.Title) || string.IsNullOrWhiteSpace(announcement.Message))
-            throw new InvalidDataException("An announcement title and message are required.");
-
-        string[] lines = announcement.Message.ReplaceLineEndings("\n").Split('\n');
-        string title = announcement.Title.ReplaceLineEndings(" ");
+        string[] lines = GetChatMessageLines(announcement.Message);
+        string title = GetChatTitle(announcement.Title);
         bool delivered = MainThreadContext.RunOnMainThread(() =>
         {
             Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == announcement.SteamId);
@@ -316,6 +313,27 @@ public static partial class Listener
             return true;
         });
         return PipeEnvelope.CreateResponse(request, delivered);
+    }
+
+    private static string[] GetChatMessageLines(string message)
+    {
+        const int maxCharacters = 2000;
+        const int maxLines = 20;
+        if (string.IsNullOrWhiteSpace(message) || message.Length > maxCharacters)
+            throw new InvalidDataException($"Chat text must be between 1 and {maxCharacters} characters.");
+
+        string[] lines = message.Trim().ReplaceLineEndings("\n").Split('\n', maxLines + 1);
+        if (lines.Length > maxLines)
+            throw new InvalidDataException($"Chat text must have at most {maxLines} lines.");
+        return lines;
+    }
+
+    private static string GetChatTitle(string title)
+    {
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 512)
+            throw new InvalidDataException("A chat title of at most 512 characters is required.");
+
+        return title.ReplaceLineEndings(" ");
     }
 
     private static PipeEnvelope HandleChats(PipeEnvelope request)

@@ -70,10 +70,10 @@
         try
         {
             var state = await Authentication.GetAuthenticationStateAsync();
-            if (state.User.Identity?.IsAuthenticated != true) throw new InvalidOperationException();
+            if (!state.User.CanModerate()) throw new UnauthorizedAccessException();
             var request = new ReplyReportRequest
             {
-                Id = Report.Id, Reply = _reply.Trim(), AdminName = state.User.Identity.Name ?? "?",
+                Id = Report.Id, Reply = _reply.Trim(), AdminName = state.User.Identity?.Name ?? "?",
                 Accepted = _accepted, Review = Report.Handled
             };
             var result = await ServerBinding.SendAsync<ReplyReportRequest, ReplyReportResponse>(PipeMessageType.ReplyReport, request);

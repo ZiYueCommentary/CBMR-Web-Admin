@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CbmrWebAdmin.WebPortal.Data;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,7 +22,8 @@ internal static class LogoutEndpointRouteBuilderExtensions
             await signInManager.SignOutAsync();
             if (user.Identity?.IsAuthenticated == true)
                 await auditLogger.WriteAsync(AuditActions.Logout, userName: user.Identity.Name, httpContext: httpContext);
-            return TypedResults.LocalRedirect($"~/{returnUrl}");
-        });
+            string destination = $"~/{returnUrl}";
+            return TypedResults.LocalRedirect(RedirectHttpResult.IsLocalUrl(destination) ? destination : "~/");
+        }).RequireAuthorization();
     }
 }

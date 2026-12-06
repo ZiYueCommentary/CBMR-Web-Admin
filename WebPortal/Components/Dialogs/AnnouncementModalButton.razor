@@ -94,7 +94,7 @@ limitations under the License. *@
         try
         {
             var state = await Authentication.GetAuthenticationStateAsync();
-            if (state.User.Identity?.IsAuthenticated != true) throw new InvalidOperationException();
+            if (!state.User.CanUseFullModeration()) throw new UnauthorizedAccessException();
             AnnouncementRecord saved;
             if (Announcement is null)
             {
@@ -102,7 +102,7 @@ limitations under the License. *@
                     new CreateAnnouncementRequest
                     {
                         Title = _title.Trim(), Content = _content.Trim(), ExpiresAtUtc = expiry,
-                        AdminName = state.User.Identity.Name ?? "?"
+                        AdminName = state.User.Identity?.Name ?? "?"
                     });
             }
             else

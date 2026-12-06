@@ -34,17 +34,15 @@ public class PipeBackgroundService(
 
         while (true)
         {
-            using NamedPipeClientStream pipe = new(
-                ".",
-                PipeNames.Resolve(configuration["PipeName"]),
-                PipeDirection.InOut,
-                PipeOptions.Asynchronous);
+            using NamedPipeClientStream pipe = PipeNames.CreateClient(
+                PipeNames.Resolve(configuration["PipeName"]), PipeDirection.InOut);
             try
             {
                 using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken))
                 {
                     timeout.CancelAfter(PipeGateway.RequestTimeout);
                     await pipe.ConnectAsync(timeout.Token);
+                    PipeNames.VerifyServerOwner(pipe);
                     await RequestServerLocationAsync(pipe, timeout.Token);
                     queue.MarkConnected();
                     connectionState.IsConnected = true;

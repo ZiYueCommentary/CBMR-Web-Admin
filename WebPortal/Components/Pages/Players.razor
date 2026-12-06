@@ -5,7 +5,7 @@
 @using Serilog
 @using CbmrWebAdmin.WebPortal.Data
 
-@* @attribute [Authorize] *@
+@inject AuthenticationStateProvider Authentication
 
 <PageTitle>@Localizer["Players"]</PageTitle>
 
@@ -85,7 +85,8 @@ else if (_webPlayers is not null)
 
     private async Task KickPlayerAsync(WebPlayer player)
     {
-        if (!_pendingKicks.Add(player.SteamId))
+        if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate() ||
+            !_pendingKicks.Add(player.SteamId))
         {
             return;
         }

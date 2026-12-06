@@ -127,7 +127,8 @@
 
     private async Task RunMaintenanceAsync(PipeMessageType messageType, string auditAction, string successKey, string errorKey)
     {
-        if (!_maintenanceInProgress.Add(messageType)) return;
+        if ((await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated != true ||
+            !_maintenanceInProgress.Add(messageType)) return;
         try
         {
             await ServerBinding.SendAsync(messageType);

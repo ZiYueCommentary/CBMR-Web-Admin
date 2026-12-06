@@ -13,6 +13,7 @@
 // limitations under the License.
 
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using CbmrWebAdmin.Shared;
 using CbmrWebAdmin.WebPortal.Components.Account;
 using CbmrWebAdmin.WebPortal.Components;
@@ -20,6 +21,7 @@ using CbmrWebAdmin.WebPortal.Data;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -42,6 +44,19 @@ public class Program
             .AddInteractiveServerComponents();
 
         builder.Services.AddCascadingAuthenticationState();
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("Login", context => HttpMethods.IsPost(context.Request.Method)
+                ? RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) })
+                : RateLimitPartition.GetNoLimiter("read"));
+        });
+        if (httpsSettings.Enabled)
+        {
+            builder.Services.ConfigureApplicationCookie(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
+            builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
+        }
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AdminPermissions.Moderation, policy => policy.RequireAssertion(context => context.User.CanModerate()))
             .AddPolicy(AdminPermissions.DangerZone, policy => policy.RequireAssertion(context => context.User.CanUseDangerZone()))
@@ -99,6 +114,8 @@ public class Program
         else
             app.UseStaticFiles();
 
+        app.UseRouting();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseAntiforgery();
