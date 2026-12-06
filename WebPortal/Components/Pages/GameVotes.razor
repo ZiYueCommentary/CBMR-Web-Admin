@@ -344,8 +344,8 @@ else
     };
 
     private static string VotePercent(GameVoteRecord vote, int count) =>
-        (count / (double)Math.Max(1, vote.Kind == GameVoteKind.Kick ? vote.Eligible : vote.Yes + vote.No))
-        .ToString("P2", System.Globalization.CultureInfo.InvariantCulture);
+        (100.0 * count / Math.Max(1, vote.Kind == GameVoteKind.Kick ? vote.Eligible : vote.Yes + vote.No))
+        .ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
 
     private string Remaining(DateTime deadline)
     {
