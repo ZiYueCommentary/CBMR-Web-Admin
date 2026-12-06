@@ -50,6 +50,17 @@ h1:focus {
     border-color: #929292;
 }
 
+.modal[popover] {
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+}
+
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
     color: var(--bs-secondary-color);
     text-align: end;
