@@ -1,5 +1,5 @@
 <button type="button" class="btn btn-secondary" disabled="@_loading" @onclick="ShowAsync">@Localizer["AnnouncementViewReaders"]</button>
-<Modal @ref="_modal" Title="@Localizer["AnnouncementViewReaders"]" IsScrollable="true"
+<Modal @ref="_modal" Title="@ModalTitle" IsScrollable="true"
        BodyCssClass="d-flex flex-column overflow-hidden">
     <BodyTemplate>
         @if (_loading)
@@ -57,6 +57,10 @@
     private Modal _modal = null!;
     private List<AnnouncementReaderRecord>? _readers;
     private bool _loading;
+
+    private string ModalTitle => _readers is null
+        ? Localizer["AnnouncementViewReaders"].Value
+        : Localizer["AnnouncementReadersWithCount", _readers.Count].Value;
 
     private async Task ShowAsync()
     {

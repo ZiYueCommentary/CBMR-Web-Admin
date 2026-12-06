@@ -605,6 +605,8 @@
   </data>
   <data name="AnnouncementViewReaders" xml:space="preserve"><value>查看已读玩家</value>
   </data>
+  <data name="AnnouncementReadersWithCount" xml:space="preserve"><value>查看已读玩家（{0}）</value>
+  </data>
   <data name="AnnouncementReadTime" xml:space="preserve"><value>已读时间</value>
   </data>
   <data name="AnnouncementReaderName" xml:space="preserve"><value>当时用户名</value>
