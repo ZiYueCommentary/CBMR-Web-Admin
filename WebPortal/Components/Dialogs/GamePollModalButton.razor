@@ -7,27 +7,42 @@
 
 <Modal @ref="_modal" Title="@Localizer["GameVoteCreatePoll"]">
     <BodyTemplate>
-        <label for="@(_id + "-question")" class="form-label">@Localizer["GameVoteQuestion"]</label>
-        <input id="@(_id + "-question")" class="form-control mb-3" maxlength="120" @bind="_question" @bind:event="oninput" disabled="@_busy" />
-        <label for="@(_id + "-description")" class="form-label">@Localizer["GameVoteDescription"]</label>
-        <input id="@(_id + "-description")" class="form-control mb-3" maxlength="160" @bind="_description"
-               placeholder="@Localizer["GameVoteDescriptionHint"]" disabled="@_busy" />
-        <div class="form-label">@Localizer["GameVoteDeadline"]</div>
-        <ExpiryFields @bind-Value="_expiry" AllowPermanent="false" PermanentLabel="" Disabled="_busy" />
-        <div class="form-text mb-3">@Localizer["GameVoteOptionsHint"]</div>
-        <div class="form-check">
-            <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_broadcast" disabled="@_busy" /> @Localizer["GameVoteBroadcast"]</label>
-        </div>
-        <div class="form-check">
-            <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_showOnJoin" disabled="@_busy" /> @Localizer["GameVoteShowOnJoin"]</label>
-        </div>
+        @if (_confirming)
+        {
+            <p class="mb-0 text-break">@Localizer["GameVoteConfirmPoll", _question.Trim()]</p>
+        }
+        else
+        {
+            <label for="@(_id + "-question")" class="form-label">@Localizer["GameVoteQuestion"]</label>
+            <input id="@(_id + "-question")" class="form-control mb-3" maxlength="120" @bind="_question" @bind:event="oninput" disabled="@_busy" />
+            <label for="@(_id + "-description")" class="form-label">@Localizer["GameVoteDescription"]</label>
+            <input id="@(_id + "-description")" class="form-control mb-3" maxlength="160" @bind="_description"
+                   placeholder="@Localizer["GameVoteDescriptionHint"]" disabled="@_busy" />
+            <div class="form-label">@Localizer["GameVoteDeadline"]</div>
+            <ExpiryFields @bind-Value="_expiry" AllowPermanent="false" PermanentLabel="" Disabled="_busy" />
+            <div class="form-text mb-3">@Localizer["GameVoteOptionsHint"]</div>
+            <div class="form-check">
+                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_broadcast" disabled="@_busy" /> @Localizer["GameVoteBroadcast"]</label>
+            </div>
+            <div class="form-check">
+                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_showOnJoin" disabled="@_busy" /> @Localizer["GameVoteShowOnJoin"]</label>
+            </div>
+        }
         @if (_error is not null) { <p class="text-danger mt-2 mb-0">@_error</p> }
     </BodyTemplate>
     <FooterTemplate>
-        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Cancel"]</button>
-        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_question) || !_expiry.IsComplete)" @onclick="CreateAsync">
-            @Localizer["GameVoteCreate"]
-        </button>
+        @if (_confirming)
+        {
+            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _confirming = false">@Localizer["GameVoteBackToPoll"]</button>
+            <button type="button" class="btn btn-primary" disabled="@(_busy || Disabled)" @onclick="CreateAsync">@Localizer["GameVoteConfirmCreate"]</button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Cancel"]</button>
+            <button type="button" class="btn btn-primary" disabled="@(_busy || Disabled || string.IsNullOrWhiteSpace(_question) || !_expiry.IsComplete)" @onclick="ConfirmCreate">
+                @Localizer["GameVoteCreate"]
+            </button>
+        }
     </FooterTemplate>
 </Modal>
 
@@ -44,6 +59,7 @@
     private bool _broadcast;
     private bool _showOnJoin;
     private bool _busy;
+    private bool _confirming;
 
     private async Task ShowAsync()
     {
@@ -51,17 +67,37 @@
         _expiry = new() { Amount = 3, Unit = ExpirySelection.DurationUnit.Days };
         _broadcast = _showOnJoin = true;
         _error = null;
+        _confirming = false;
         await _modal.ShowAsync();
     }
 
     private Task CloseAsync() => _modal.HideAsync();
 
+    private void ConfirmCreate()
+    {
+        if (_confirming || _busy || Disabled || string.IsNullOrWhiteSpace(_question) || !TryGetDeadline(out _)) return;
+        _error = null;
+        _confirming = true;
+    }
+
+    private bool TryGetDeadline(out DateTime deadline)
+    {
+        if (_expiry.TryGetExpiryUtc(TimeZone, out var expiry) && expiry is { } end)
+        {
+            deadline = end;
+            return true;
+        }
+        deadline = default;
+        _error = Localizer[_expiry.Mode == ExpirySelection.Timing.Duration ? "InvalidExpiryDuration" : "GameVoteInvalidDeadline"];
+        return false;
+    }
+
     private async Task CreateAsync()
     {
-        if (_busy || Disabled || string.IsNullOrWhiteSpace(_question)) return;
-        if (!_expiry.TryGetExpiryUtc(TimeZone, out DateTime? deadline) || deadline is null)
+        if (!_confirming || _busy || Disabled || string.IsNullOrWhiteSpace(_question)) return;
+        if (!TryGetDeadline(out var deadline))
         {
-            _error = Localizer[_expiry.Mode == ExpirySelection.Timing.Duration ? "InvalidExpiryDuration" : "GameVoteInvalidDeadline"];
+            _confirming = false;
             return;
         }
         _busy = true;
@@ -72,7 +108,7 @@
             if (!user.CanUseFullModeration()) throw new UnauthorizedAccessException();
             var request = new CreateGamePollRequest
             {
-                Question = _question, Description = _description, DeadlineUtc = deadline.Value,
+                Question = _question, Description = _description, DeadlineUtc = deadline,
                 AdminName = user.Identity?.Name ?? "?", BroadcastOnStart = _broadcast, ShowOnJoin = _showOnJoin
             };
             var poll = await ServerBinding.SendAsync<CreateGamePollRequest, GameVoteRecord>(PipeMessageType.CreateGamePoll, request);
@@ -80,7 +116,11 @@
             await CloseAsync();
             await OnCreated.InvokeAsync();
         }
-        catch { _error = Localizer["GameVoteOperationFailed"]; }
+        catch
+        {
+            _confirming = false;
+            _error = Localizer["GameVoteOperationFailed"];
+        }
         finally { _busy = false; }
     }
 }

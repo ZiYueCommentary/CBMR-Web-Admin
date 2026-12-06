@@ -194,6 +194,8 @@ else
     </FooterTemplate>
 </Modal>
 
+<ConfirmDialog @ref="_confirmSettings" />
+
 @code {
     private enum Tab { Active, Ended, Settings }
     private readonly CancellationTokenSource _stop = new();
@@ -202,6 +204,7 @@ else
     private Tab _tab;
     private Modal _details = null!;
     private Modal _confirm = null!;
+    private ConfirmDialog _confirmSettings = null!;
     private GameVoteRecord? _selected;
     private GameVoteRecord? _pending;
     private GameVoteAction _action;
@@ -309,6 +312,17 @@ else
         var settings = _settings with { };
         try
         {
+            if (!await _confirmSettings.ShowAsync(
+                    title: Localizer["GameVoteSettings"],
+                    message1: Localizer["GameVoteConfirmSettings"],
+                    new ConfirmDialogOptions
+                    {
+                        AutoFocusYesButton = false,
+                        Dismissable = true,
+                        NoButtonText = Localizer["Cancel"],
+                        YesButtonText = Localizer["Save"]
+                    }) || _disposed || _error) return;
+
             var admin = await AdminNameAsync();
             await ServerBinding.SendAsync(PipeMessageType.SaveGameVoteSettings, settings, _stop.Token);
             await AuditLogger.WriteAsync(AuditActions.SaveGameVoteSettings, details:

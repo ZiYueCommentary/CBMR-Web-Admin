@@ -799,6 +799,10 @@
   <data name="GameVoteEndPoll" xml:space="preserve"><value>提前结束</value></data>
   <data name="GameVoteDetails" xml:space="preserve"><value>详情</value></data>
   <data name="GameVoteConfirm" xml:space="preserve"><value>确定对投票 #{1} 执行“{0}”吗？</value></data>
+  <data name="GameVoteConfirmSettings" xml:space="preserve"><value>确定保存这些踢人投票设置吗？</value></data>
+  <data name="GameVoteConfirmPoll" xml:space="preserve"><value>确定发起意见征集「{0}」吗？</value></data>
+  <data name="GameVoteBackToPoll" xml:space="preserve"><value>返回编辑</value></data>
+  <data name="GameVoteConfirmCreate" xml:space="preserve"><value>确认发起</value></data>
   <data name="GameVoteNoActive" xml:space="preserve"><value>没有进行中的投票。</value></data>
   <data name="GameVoteNoHistory" xml:space="preserve"><value>没有已结束的投票。</value></data>
   <data name="GameVoteResultActive" xml:space="preserve"><value>进行中</value></data>
