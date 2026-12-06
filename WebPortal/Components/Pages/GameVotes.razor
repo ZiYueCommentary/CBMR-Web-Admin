@@ -96,10 +96,7 @@ else
                         <td style="min-width: 10rem">
                             @if (active)
                             {
-                                <div class="progress mb-1" style="height: .5rem" aria-hidden="true">
-                                    <div class="progress-bar bg-success" style="width: @VotePercent(vote, vote.Yes)"></div>
-                                    <div class="progress-bar bg-danger" style="width: @VotePercent(vote, vote.No)"></div>
-                                </div>
+                                @VoteBar(vote)
                             }
                             <small>@Localizer["GameVoteCounts", vote.Yes, vote.No]</small>
                             @if (active && vote.KickRules is { } rules)
@@ -164,7 +161,11 @@ else
                 <dt>@Localizer["GameVoteStartedAt"]</dt><dd><BrowserTimestamp Utc="vote.StartedAtUtc" Format="g" /></dd>
                 <dt>@Localizer["GameVoteDeadline"]</dt><dd><BrowserTimestamp Utc="vote.DeadlineUtc" Format="g" /></dd>
                 <dt>@Localizer["GameVoteResult"]</dt><dd>@ResultLabel(vote.Result)</dd>
-                <dt>@Localizer["GameVoteTotals"]</dt><dd>@Localizer["GameVoteCounts", vote.Yes, vote.No]</dd>
+                <dt>@Localizer["GameVoteTotals"]</dt>
+                <dd>
+                    @VoteBar(vote)
+                    @Localizer["GameVoteCounts", vote.Yes, vote.No]
+                </dd>
                 @if (vote.KickRules is { } rules)
                 {
                     <dd>@Localizer["GameVoteQuorum", vote.Yes + vote.No, rules.RequiredParticipation(vote.Eligible)]</dd>
@@ -177,6 +178,9 @@ else
             </dl>
         }
     </BodyTemplate>
+    <FooterTemplate>
+        <button type="button" class="btn btn-secondary" @onclick="() => _details.HideAsync()">@Localizer["Close"]</button>
+    </FooterTemplate>
 </Modal>
 
 <Modal @ref="_confirm" Title="@Localizer[ActionLabel(_action)]">
@@ -354,6 +358,12 @@ else
         GameVoteAction.Reject => "GameVoteReject",
         _ => "GameVoteEndPoll"
     };
+
+    private static RenderFragment VoteBar(GameVoteRecord vote) =>
+        @<div class="progress mb-1" style="height: .5rem" aria-hidden="true">
+            <div class="progress-bar bg-success" style="width: @VotePercent(vote, vote.Yes)"></div>
+            <div class="progress-bar bg-danger" style="width: @VotePercent(vote, vote.No)"></div>
+        </div>;
 
     private static string VotePercent(GameVoteRecord vote, int count) =>
         (100.0 * count / Math.Max(1, vote.Kind == GameVoteKind.Kick ? vote.Eligible : vote.Yes + vote.No))
