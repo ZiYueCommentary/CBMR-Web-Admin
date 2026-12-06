@@ -31,6 +31,7 @@ public static partial class Listener
         string databasePath,
         PlayerLanguageSettings playerLanguage,
         ModerationCache moderationCache,
+        EntryPoint entryPoint,
         CancellationToken cancellationToken = default)
     {
         while (await PipeProtocol.ReadAsync(pipeServer, cancellationToken) is { } request)
@@ -64,6 +65,12 @@ public static partial class Listener
                     PipeMessageType.UpdateAnnouncement => await HandleUpdateAnnouncementAsync(request, databasePath, cancellationToken),
                     PipeMessageType.ReplyReport => await HandleReplyReportAsync(request, databasePath, playerLanguage, cancellationToken),
                     PipeMessageType.WarnPlayer => await HandleWarnPlayerAsync(request, databasePath, playerLanguage, cancellationToken),
+                    PipeMessageType.ListGameVotes or PipeMessageType.CreateGamePoll or PipeMessageType.ResolveGameVote or
+                        PipeMessageType.SaveGameVoteSettings => await MainThreadContext.RunOnMainThreadAsync(token =>
+                        {
+                            token.ThrowIfCancellationRequested();
+                            return Task.FromResult(entryPoint.HandleVoteRequest(request));
+                        }, cancellationToken),
                     PipeMessageType.FixElevator => HandleFixElevator(request),
                     PipeMessageType.Players => HandlePlayers(request),
                     PipeMessageType.KickPlayer => HandleKickPlayer(request),

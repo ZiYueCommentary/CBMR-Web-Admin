@@ -65,7 +65,11 @@ public enum PipeMessageType : byte
     PrivateAnnouncement,
     WarnPlayer,
     QueryOwnBans,
-    QueryOwnMutes
+    QueryOwnMutes,
+    ListGameVotes,
+    CreateGamePoll,
+    ResolveGameVote,
+    SaveGameVoteSettings
 }
 
 [MessagePackObject]

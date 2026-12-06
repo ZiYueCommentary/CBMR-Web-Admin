@@ -496,4 +496,66 @@ If you are server admin, please log in first.</value></data>
   <data name="PatrollerBanLimit" xml:space="preserve"><value>Patrollers can ban online players for up to 7 days.</value></data>
   <data name="Operator" xml:space="preserve"><value>Operator</value></data>
   <data name="OperatorDescription" xml:space="preserve"><value>Can broadcast to players and use Map Maintenance and the Danger Zone in the Central Console.</value></data>
+  <data name="GameVotes" xml:space="preserve"><value>Game votes</value></data>
+  <data name="GameVoteActive" xml:space="preserve"><value>Active ({0})</value></data>
+  <data name="GameVoteEnded" xml:space="preserve"><value>Ended</value></data>
+  <data name="GameVoteSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="GameVoteCreatePoll" xml:space="preserve"><value>Start a poll</value></data>
+  <data name="GameVoteCreate" xml:space="preserve"><value>Start</value></data>
+  <data name="GameVoteQuestion" xml:space="preserve"><value>Question</value></data>
+  <data name="GameVoteDescription" xml:space="preserve"><value>Description (optional)</value></data>
+  <data name="GameVoteDescriptionHint" xml:space="preserve"><value>Shown on one line below the question in game</value></data>
+  <data name="GameVoteDeadline" xml:space="preserve"><value>Deadline</value></data>
+  <data name="GameVoteOptionsHint" xml:space="preserve"><value>Players can only vote for or against. The poll has no maximum duration.</value></data>
+  <data name="GameVoteBroadcast" xml:space="preserve"><value>Broadcast to the server when the poll starts</value></data>
+  <data name="GameVoteShowOnJoin" xml:space="preserve"><value>Show the panel to players who join without having voted</value></data>
+  <data name="GameVoteInvalidDeadline" xml:space="preserve"><value>Choose a future deadline.</value></data>
+  <data name="GameVoteLoadFailed" xml:space="preserve"><value>Could not load game votes from the server.</value></data>
+  <data name="GameVoteOperationFailed" xml:space="preserve"><value>Could not complete the vote operation. Check that the vote is still active and the server is connected.</value></data>
+  <data name="GameVoteType" xml:space="preserve"><value>Type</value></data>
+  <data name="GameVoteTarget" xml:space="preserve"><value>Target</value></data>
+  <data name="GameVoteInitiator" xml:space="preserve"><value>Started by</value></data>
+  <data name="GameVoteSubject" xml:space="preserve"><value>Reason / question</value></data>
+  <data name="GameVoteResult" xml:space="preserve"><value>Result</value></data>
+  <data name="GameVoteTotals" xml:space="preserve"><value>Votes</value></data>
+  <data name="GameVoteRemaining" xml:space="preserve"><value>Remaining</value></data>
+  <data name="GameVoteEndedAt" xml:space="preserve"><value>Ended at</value></data>
+  <data name="GameVoteStartedAt" xml:space="preserve"><value>Started at</value></data>
+  <data name="GameVoteHandler" xml:space="preserve"><value>Handled by</value></data>
+  <data name="GameVoteServerWide" xml:space="preserve"><value>Entire server</value></data>
+  <data name="GameVoteAutomatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="GameVoteKick" xml:space="preserve"><value>Kick</value></data>
+  <data name="GameVotePoll" xml:space="preserve"><value>Poll</value></data>
+  <data name="GameVoteCounts" xml:space="preserve"><value>For {0} · Against {1}</value></data>
+  <data name="GameVoteQuorum" xml:space="preserve"><value>Voted {0} / need {1}</value></data>
+  <data name="GameVoteForcePass" xml:space="preserve"><value>Force pass</value></data>
+  <data name="GameVoteReject" xml:space="preserve"><value>Reject</value></data>
+  <data name="GameVoteEndPoll" xml:space="preserve"><value>End early</value></data>
+  <data name="GameVoteDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="GameVoteConfirm" xml:space="preserve"><value>Confirm “{0}” for vote #{1}?</value></data>
+  <data name="GameVoteNoActive" xml:space="preserve"><value>No active votes.</value></data>
+  <data name="GameVoteNoHistory" xml:space="preserve"><value>No ended votes.</value></data>
+  <data name="GameVoteResultActive" xml:space="preserve"><value>Active</value></data>
+  <data name="GameVoteResultPassed" xml:space="preserve"><value>Passed</value></data>
+  <data name="GameVoteResultFailed" xml:space="preserve"><value>Did not pass</value></data>
+  <data name="GameVoteResultRejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="GameVoteResultEnded" xml:space="preserve"><value>Ended</value></data>
+  <data name="GameVoteResultInterrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="GameVoteParticipation" xml:space="preserve"><value>Minimum participation</value></data>
+  <data name="GameVoteApproval" xml:space="preserve"><value>Minimum approval</value></data>
+  <data name="GameVoteNumerator" xml:space="preserve"><value>{0}: numerator</value></data>
+  <data name="GameVoteDenominator" xml:space="preserve"><value>{0}: denominator</value></data>
+  <data name="GameVoteMajorityHint" xml:space="preserve"><value>Tied votes do not pass, even when the approval ratio is 1/2.</value></data>
+  <data name="GameVoteKickDuration" xml:space="preserve"><value>Kick vote duration (seconds)</value></data>
+  <data name="GameVoteCooldown" xml:space="preserve"><value>Per-player cooldown (minutes)</value></data>
+  <data name="GameVoteRejoinBan" xml:space="preserve"><value>Rejoin ban after a kick (minutes)</value></data>
+  <data name="GameVotePollDuration" xml:space="preserve"><value>Poll duration</value></data>
+  <data name="GameVotePollDurationHint" xml:space="preserve"><value>Set when starting a poll, with no maximum.</value></data>
+  <data name="GameVoteSettingsSaved" xml:space="preserve"><value>Kick vote settings saved.</value></data>
+  <data name="GameVoteRemainingDays" xml:space="preserve"><value>{0}d {1}h</value></data>
+  <data name="AuditActionCreateGamePoll" xml:space="preserve"><value>Start poll</value></data>
+  <data name="AuditActionForcePassGameVote" xml:space="preserve"><value>Force pass kick vote</value></data>
+  <data name="AuditActionRejectGameVote" xml:space="preserve"><value>Reject kick vote</value></data>
+  <data name="AuditActionEndGamePoll" xml:space="preserve"><value>End poll early</value></data>
+  <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>Save kick vote settings</value></data>
 </root>

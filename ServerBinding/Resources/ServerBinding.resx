@@ -36,4 +36,32 @@ Time remaining: {1}</value></data>
   <data name="ReportContentHint" xml:space="preserve"><value>Describe the issue (1–2000 characters).</value></data>
   <data name="ReportInvalidContent" xml:space="preserve"><value>Please enter a report of 1–2000 characters.</value></data>
   <data name="AnnouncementOK" xml:space="preserve"><value>OK</value></data>
+  <data name="GameVoteKickActive" xml:space="preserve"><value>A kick vote is already active.</value></data>
+  <data name="GameVoteKickCooldown" xml:space="preserve"><value>Wait for your kick vote cooldown before starting another vote.</value></data>
+  <data name="GameVoteNoTarget" xml:space="preserve"><value>There is no online player available to kick.</value></data>
+  <data name="GameVoteNoPolls" xml:space="preserve"><value>There are no active polls you haven't voted in.</value></data>
+  <data name="GameVotePickPlayer" xml:space="preserve"><value>1/2 — Select a player to kick</value></data>
+  <data name="GameVoteReasonTitle" xml:space="preserve"><value>2/2 — Enter a reason to kick {0}</value></data>
+  <data name="GameVoteConditions" xml:space="preserve"><value>Pass conditions: at least {0}/{1} of online players must vote (now {2}/{3}). {4}&#10;At minimum turnout, {5} yes votes are needed.</value></data>
+  <data name="GameVoteStrictMajority" xml:space="preserve"><value>More than half of the votes must be yes.</value></data>
+  <data name="GameVoteApprovalFraction" xml:space="preserve"><value>At least {0}/{1} of the votes must be yes.</value></data>
+  <data name="GameVoteStart" xml:space="preserve"><value>Start vote</value></data>
+  <data name="GameVoteBack" xml:space="preserve"><value>Back</value></data>
+  <data name="GameVoteInvalidReason" xml:space="preserve"><value>Enter a kick reason of 1–{0} characters.</value></data>
+  <data name="GameVoteFailed" xml:space="preserve"><value>The vote operation failed. Try again.</value></data>
+  <data name="GameVotePollBroadcast" xml:space="preserve"><value>New poll: {0} (type /polls to open polls)</value></data>
+  <data name="GameVoteKickTitle" xml:space="preserve"><value>Vote: Kick {0}</value></data>
+  <data name="GameVoteKickBy" xml:space="preserve"><value>By {0}: {1}</value></data>
+  <data name="GameVoteKickCounts" xml:space="preserve"><value>Yes {0} · No {1} · Voted {2}/{3} · Need {4} yes</value></data>
+  <data name="GameVotePollCounts" xml:space="preserve"><value>For {0} · Against {1}</value></data>
+  <data name="GameVoteAgree" xml:space="preserve"><value>Agree</value></data>
+  <data name="GameVoteApprove" xml:space="preserve"><value>For</value></data>
+  <data name="GameVoteOppose" xml:space="preserve"><value>Against</value></data>
+  <data name="GameVoteResultPassed" xml:space="preserve"><value>Passed</value></data>
+  <data name="GameVoteResultFailed" xml:space="preserve"><value>Did not pass</value></data>
+  <data name="GameVoteResultRejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="GameVoteResultEnded" xml:space="preserve"><value>Poll ended</value></data>
+  <data name="GameVoteResultInterrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="GameVoteKicked" xml:space="preserve"><value>Kick vote passed: {0}. You can rejoin in {1} min.</value></data>
+  <data name="GameVoteRemainingDays" xml:space="preserve"><value>{0}d {1}h</value></data>
 </root>

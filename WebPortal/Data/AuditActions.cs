@@ -19,6 +19,11 @@ public static class AuditActions
 {
     public const string CreateAnnouncement = "CreateAnnouncement";
     public const string UpdateAnnouncement = "UpdateAnnouncement";
+    public const string CreateGamePoll = "CreateGamePoll";
+    public const string ForcePassGameVote = "ForcePassGameVote";
+    public const string RejectGameVote = "RejectGameVote";
+    public const string EndGamePoll = "EndGamePoll";
+    public const string SaveGameVoteSettings = "SaveGameVoteSettings";
     public const string ReplyReport = "ReplyReport";
     public const string ReviewReport = "ReviewReport";
     public const string Login = "Login";

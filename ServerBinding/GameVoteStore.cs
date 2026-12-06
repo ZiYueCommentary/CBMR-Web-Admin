@@ -1,0 +1,198 @@
+// Copyright 2026 ZiYueCommentary
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+using CbmrWebAdmin.ServerBinding.Data;
+using CbmrWebAdmin.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace CbmrWebAdmin.ServerBinding;
+
+internal sealed class GameVoteStore(string path, ModerationCache moderation)
+{
+    internal const int HistoryPageSize = 25;
+    private readonly Dictionary<long, GameVote> _active = new();
+    private HashSet<string> _kickElectorate = [];
+    public IEnumerable<GameVote> Active => _active.Values;
+    public GameVoteSettings Settings { get; private set; } = new();
+
+    public void Initialize()
+    {
+        using var database = WebPortalDbContext.Create(path);
+        DateTime now = DateTime.UtcNow;
+        database.GameVotes.Where(vote => vote.Result == GameVoteResult.Active && vote.Kind == GameVoteKind.Kick)
+            .ExecuteUpdate(update => update.SetProperty(vote => vote.Result, GameVoteResult.Interrupted)
+                .SetProperty(vote => vote.EndedAtUtc, now));
+        foreach (GameVote poll in database.GameVotes.AsNoTracking().Include(vote => vote.Ballots)
+                     .Where(vote => vote.Result == GameVoteResult.Active))
+            _active.Add(poll.Id, poll);
+        Settings = database.GameVoteSettings.Find(1)?.Settings ?? new();
+    }
+
+    public GameVotePage List(int historyPage)
+    {
+        if (historyPage < 0 || historyPage > int.MaxValue / HistoryPageSize)
+            throw new InvalidDataException("Invalid vote history page.");
+        using var database = WebPortalDbContext.Create(path);
+        var ended = database.GameVotes.AsNoTracking().Where(vote => vote.Result != GameVoteResult.Active)
+            .OrderByDescending(vote => vote.Id).Skip(historyPage * HistoryPageSize).Take(HistoryPageSize + 1)
+            .Include(vote => vote.Ballots).ToList();
+        return new GameVotePage
+        {
+            Active = Active.OrderBy(vote => vote.Id).Select(vote => vote.ToRecord()).ToList(),
+            Ended = ended.Take(HistoryPageSize).Select(vote => vote.ToRecord()).ToList(),
+            HasMoreHistory = ended.Count > HistoryPageSize, Settings = Settings
+        };
+    }
+
+    public void SaveSettings(GameVoteSettings settings)
+    {
+        if (!settings.IsValid()) throw new InvalidDataException("Invalid kick vote settings.");
+        using var database = WebPortalDbContext.Create(path);
+        if (database.GameVoteSettings.Find(1) is { } row) row.Settings = settings;
+        else database.GameVoteSettings.Add(new GameVoteSettingsRow { Settings = settings });
+        database.SaveChanges();
+        Settings = settings;
+    }
+
+    public GameVote CreatePoll(CreateGamePollRequest input)
+    {
+        DateTime now = DateTime.UtcNow;
+        if (string.IsNullOrWhiteSpace(input.Question) || input.Question.Length > 120 ||
+            input.Description?.Length > 160 || input.DeadlineUtc.Kind != DateTimeKind.Utc || input.DeadlineUtc <= now)
+            throw new InvalidDataException("Invalid poll.");
+        ValidateAdmin(input.AdminName);
+        return Add(new GameVote
+        {
+            Kind = GameVoteKind.Poll, Initiator = input.AdminName.Trim(),
+            Question = input.Question.Trim().ReplaceLineEndings(" "),
+            Description = input.Description?.Trim().ReplaceLineEndings(" "),
+            StartedAtUtc = now, DeadlineUtc = input.DeadlineUtc,
+            BroadcastOnStart = input.BroadcastOnStart, ShowOnJoin = input.ShowOnJoin
+        });
+    }
+
+    public string? KickUnavailable(string steamId)
+    {
+        if (Active.Any(vote => vote.Kind == GameVoteKind.Kick)) return "GameVoteKickActive";
+        using var database = WebPortalDbContext.Create(path);
+        DateTime cutoff = DateTime.UtcNow.AddMinutes(-Settings.CooldownMinutes);
+        return database.GameVotes.Any(vote => vote.InitiatorId == steamId && vote.StartedAtUtc > cutoff)
+            ? "GameVoteKickCooldown" : null;
+    }
+
+    public GameVote StartKick(string steamId, string name, string targetId, string targetName,
+        string reason, HashSet<string> electorate)
+    {
+        DateTime now = DateTime.UtcNow;
+        var vote = Add(new GameVote
+        {
+            Kind = GameVoteKind.Kick, InitiatorId = steamId, Initiator = name, TargetId = targetId,
+            TargetName = targetName, Question = reason, Eligible = electorate.Count,
+            StartedAtUtc = now, DeadlineUtc = now.AddSeconds(Settings.DurationSeconds), KickRules = Settings
+        });
+        _kickElectorate = electorate;
+        return vote;
+    }
+
+    public bool CanVote(GameVote vote, string steamId) =>
+        (vote.Kind == GameVoteKind.Poll || _kickElectorate.Contains(steamId)) &&
+        !string.IsNullOrEmpty(steamId) && !vote.Ballots.Any(ballot => ballot.SteamId == steamId);
+
+    public bool Cast(long id, string steamId, bool yes)
+    {
+        if (!_active.TryGetValue(id, out var vote) || vote.DeadlineUtc <= DateTime.UtcNow || !CanVote(vote, steamId))
+            return false;
+        using var database = WebPortalDbContext.Create(path);
+        var ballot = new GameBallot { VoteId = id, SteamId = steamId, Yes = yes };
+        database.GameBallots.Add(ballot);
+        database.SaveChanges();
+        vote.Ballots.Add(ballot);
+        return true;
+    }
+
+    public GameVote Resolve(ResolveGameVoteRequest request, DateTime now)
+    {
+        ValidateAdmin(request.AdminName);
+        if (!_active.TryGetValue(request.Id, out var vote) || vote.DeadlineUtc <= now)
+            throw new InvalidDataException("This vote has already ended.");
+        var result = (vote.Kind, request.Action) switch
+        {
+            (GameVoteKind.Kick, GameVoteAction.ForcePass) => GameVoteResult.Passed,
+            (GameVoteKind.Kick, GameVoteAction.Reject) => GameVoteResult.Rejected,
+            (GameVoteKind.Poll, GameVoteAction.EndPoll) => GameVoteResult.Ended,
+            _ => throw new InvalidDataException("Invalid action for this vote.")
+        };
+        Finish(vote, result, now, request.AdminName.Trim());
+        return vote;
+    }
+
+    public IEnumerable<GameVote> Expire(DateTime now)
+    {
+        foreach (GameVote vote in Active.Where(vote => vote.DeadlineUtc <= now).ToList())
+        {
+            GameVoteResult result = GameVoteResult.Ended;
+            if (vote.KickRules is { } rules)
+            {
+                int total = vote.Ballots.Count;
+                result = total >= rules.RequiredParticipation(vote.Eligible) &&
+                         vote.Ballots.Count(ballot => ballot.Yes) >= rules.RequiredApproval(total)
+                    ? GameVoteResult.Passed : GameVoteResult.Failed;
+            }
+            Finish(vote, result, vote.DeadlineUtc, null);
+            yield return vote;
+        }
+    }
+
+    private GameVote Add(GameVote vote)
+    {
+        using var database = WebPortalDbContext.Create(path);
+        database.GameVotes.Add(vote);
+        database.SaveChanges();
+        _active.Add(vote.Id, vote);
+        return vote;
+    }
+
+    private void Finish(GameVote vote, GameVoteResult result, DateTime ended, string? admin)
+    {
+        using var database = WebPortalDbContext.Create(path);
+        using var transaction = database.Database.BeginTransaction();
+        database.GameVotes.Where(row => row.Id == vote.Id).ExecuteUpdate(update => update
+            .SetProperty(row => row.Result, result).SetProperty(row => row.EndedAtUtc, ended)
+            .SetProperty(row => row.HandledBy, admin));
+        Ban? ban = null;
+        if (result == GameVoteResult.Passed && vote.KickRules is { } rules && vote.TargetId is { } target)
+        {
+            DateTime now = DateTime.UtcNow;
+            var duration = TimeSpan.FromMinutes(rules.RejoinBanMinutes);
+            ban = new Ban
+            {
+                SteamId = target, Reason = vote.Question, StartedAt = now, Duration = duration,
+                ExpiresAt = now.Add(duration)
+            };
+            database.Bans.Add(ban);
+            database.SaveChanges();
+        }
+        transaction.Commit();
+        if (ban is not null) moderation.Set(ban);
+        vote.Result = result;
+        vote.EndedAtUtc = ended;
+        vote.HandledBy = admin;
+        _active.Remove(vote.Id);
+    }
+
+    private static void ValidateAdmin(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 256) throw new InvalidDataException("Invalid administrator.");
+    }
+}

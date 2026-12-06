@@ -51,6 +51,8 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         }
         _muteAttemptLog = new MuteAttemptLog(_config.DatabasePath, logger);
         _playerSessionLog = new PlayerSessionLog(_config.DatabasePath, logger);
+        _votes = new GameVoteStore(_config.DatabasePath, _moderationCache);
+        _votes.Initialize();
 
         string pipeName = PipeNames.Resolve(_config.PipeName);
         _listenerCancellation = new CancellationTokenSource();
@@ -65,6 +67,9 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         EventRegistry.PlayerChat += OnPlayerChat;
         EventRegistry.PlayerDialogAction += OnReportDialogAction;
         EventRegistry.PlayerDialogAction += OnAnnouncementDialogAction;
+        EventRegistry.PlayerDialogAction += OnKickDialogAction;
+        EventRegistry.PlayerClickGui += OnVotePanelClick;
+        EventRegistry.ServerUpdate += UpdateGameVotes;
         EventRegistry.PlayerVoice += OnPlayerVoice;
         EventRegistry.IncomingConnection += OnConnectionInComing;
         EventRegistry.PlayerConnect += OnPlayerConnect;
@@ -81,6 +86,12 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         EventRegistry.PlayerChat -= OnPlayerChat;
         EventRegistry.PlayerDialogAction -= OnReportDialogAction;
         EventRegistry.PlayerDialogAction -= OnAnnouncementDialogAction;
+        EventRegistry.PlayerDialogAction -= OnKickDialogAction;
+        EventRegistry.PlayerClickGui -= OnVotePanelClick;
+        EventRegistry.ServerUpdate -= UpdateGameVotes;
+        foreach (string id in _votePanels.Keys.ToList()) RemoveVotePanel(id);
+        foreach (string id in _kickForms.Keys.ToList()) CloseKickForm(id);
+        _pendingVoteJoins.Clear();
         _announcementQueues.Clear();
         foreach (string steamId in _reportForms.Keys.ToList()) CloseReportForm(steamId);
         EventRegistry.PlayerVoice -= OnPlayerVoice;
@@ -116,6 +127,7 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
     {
         LogPlayerSessionEvent(PlayerSessionEvent.Join, eventArg.Player);
         string steamId = eventArg.Player.GetSteamID();
+        _pendingVoteJoins[steamId] = Environment.TickCount64 + 2000;
         Queue<long> announcementQueue = new();
         _announcementQueues[steamId] = announcementQueue;
         CancellationToken token = _listenerCancellation!.Token;
@@ -148,8 +160,12 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
 
     private void OnPlayerDisconnect(EventRegistry.PlayerDisconnectEventArg eventArg)
     {
-        _announcementQueues.Remove(eventArg.Player.GetSteamID());
-        CloseReportForm(eventArg.Player.GetSteamID());
+        string steamId = eventArg.Player.GetSteamID();
+        _pendingVoteJoins.Remove(steamId);
+        RemoveVotePanel(steamId);
+        CloseKickForm(steamId);
+        _announcementQueues.Remove(steamId);
+        CloseReportForm(steamId);
         LogPlayerSessionEvent(PlayerSessionEvent.Leave, eventArg.Player);
     }
 
@@ -158,7 +174,7 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
 
     private void OnPlayerChat(EventRegistry.PlayerChatEventArg eventArg)
     {
-        if (TryHandleReport(eventArg)) return;
+        if (TryHandleReport(eventArg) || TryHandleVoteCommand(eventArg)) return;
         string steamId = eventArg.Player.GetSteamID();
         DateTime utcNow = DateTime.UtcNow;
         if (_moderationCache.FindActive(steamId, MuteKind.Chat, utcNow) is { } mute)
@@ -220,7 +236,7 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
             {
                 await pipeServer.WaitForConnectionAsync(cancellationToken);
                 logger.LogInformation("Server connected to Web Portal successfully.");
-                await Listener.StartListenAsync(logger, pipeServer, _config.DatabasePath, _playerLanguage, _moderationCache, cancellationToken);
+                await Listener.StartListenAsync(logger, pipeServer, _config.DatabasePath, _playerLanguage, _moderationCache, this, cancellationToken);
                 logger.LogInformation("Web Portal disconnected; waiting for a new pipe connection.");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

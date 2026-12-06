@@ -1,0 +1,364 @@
+@page "/game-votes"
+@attribute [Authorize(Policy = AdminPermissions.FullModeration)]
+@implements IDisposable
+@using CbmrWebAdmin.WebPortal.Components.Dialogs
+@using CbmrWebAdmin.WebPortal.Data
+@inject AuthenticationStateProvider Authentication
+
+<PageTitle>@Localizer["GameVotes"]</PageTitle>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="mb-0">@Localizer["GameVotes"]</h1>
+    <GamePollModalButton Disabled="@(_data is null || _error)" OnCreated="RefreshAsync" />
+</div>
+@if (_error)
+{
+    <div class="alert alert-danger">@Localizer["GameVoteLoadFailed"]</div>
+}
+@if (_data is null)
+{
+    if (!_error) { <p>@Localizer["Loading"]</p> }
+}
+else
+{
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Active ? "active" : "")" aria-pressed="@(_tab == Tab.Active)" @onclick="() => _tab = Tab.Active">@Localizer["GameVoteActive", _data.Active.Count]</button></li>
+        <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Ended ? "active" : "")" aria-pressed="@(_tab == Tab.Ended)" @onclick="() => _tab = Tab.Ended">@Localizer["GameVoteEnded"]</button></li>
+        <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Settings ? "active" : "")" aria-pressed="@(_tab == Tab.Settings)" @onclick="OpenSettings">@Localizer["GameVoteSettings"]</button></li>
+    </ul>
+
+    if (_tab == Tab.Settings)
+    {
+        <form class="border rounded p-3" @onsubmit="SaveSettingsAsync" @onsubmit:preventDefault>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="form-label">@Localizer["GameVoteParticipation"]</div>
+                    <div class="input-group">
+                        <input class="form-control" type="number" min="1" @bind="_settings.ParticipationNumerator" aria-label="@Localizer["GameVoteNumerator", Localizer["GameVoteParticipation"]]" required />
+                        <span class="input-group-text">/</span>
+                        <input class="form-control" type="number" min="1" @bind="_settings.ParticipationDenominator" aria-label="@Localizer["GameVoteDenominator", Localizer["GameVoteParticipation"]]" required />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-label">@Localizer["GameVoteApproval"]</div>
+                    <div class="input-group">
+                        <input class="form-control" type="number" min="1" @bind="_settings.ApprovalNumerator" aria-label="@Localizer["GameVoteNumerator", Localizer["GameVoteApproval"]]" required />
+                        <span class="input-group-text">/</span>
+                        <input class="form-control" type="number" min="1" @bind="_settings.ApprovalDenominator" aria-label="@Localizer["GameVoteDenominator", Localizer["GameVoteApproval"]]" required />
+                    </div>
+                    <div class="form-text">@Localizer["GameVoteMajorityHint"]</div>
+                </div>
+                <div class="col-md-4">
+                    <label for="kick-duration" class="form-label">@Localizer["GameVoteKickDuration"]</label>
+                    <input id="kick-duration" class="form-control" type="number" min="1" @bind="_settings.DurationSeconds" required />
+                </div>
+                <div class="col-md-4">
+                    <label for="kick-cooldown" class="form-label">@Localizer["GameVoteCooldown"]</label>
+                    <input id="kick-cooldown" class="form-control" type="number" min="0" @bind="_settings.CooldownMinutes" required />
+                </div>
+                <div class="col-md-4">
+                    <label for="kick-rejoin-ban" class="form-label">@Localizer["GameVoteRejoinBan"]</label>
+                    <input id="kick-rejoin-ban" class="form-control" type="number" min="1" @bind="_settings.RejoinBanMinutes" required />
+                </div>
+                <div class="col-md-4">
+                    <div class="form-label">@Localizer["GameVotePollDuration"]</div>
+                    <p class="mb-0">@Localizer["GameVotePollDurationHint"]</p>
+                </div>
+            </div>
+            <div class="text-end mt-3">
+                <button class="btn btn-primary" type="submit" disabled="@(_busy || _error || !_settings.IsValid())">@Localizer["Save"]</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        bool active = _tab == Tab.Active;
+        var votes = active ? _data.Active : _data.Ended;
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead><tr>
+                    <th>ID</th><th>@Localizer["GameVoteType"]</th><th>@Localizer["GameVoteTarget"]</th>
+                    <th>@Localizer["GameVoteInitiator"]</th><th>@Localizer[active ? "GameVoteSubject" : "GameVoteResult"]</th>
+                    <th>@Localizer["GameVoteTotals"]</th><th>@Localizer[active ? "GameVoteRemaining" : "GameVoteEndedAt"]</th>
+                    <th>@Localizer[active ? "ReportActions" : "GameVoteHandler"]</th>
+                    @if (!active) { <th>@Localizer["ReportActions"]</th> }
+                </tr></thead>
+                <tbody>
+                @foreach (var vote in votes)
+                {
+                    <tr @key="vote.Id">
+                        <td>#@vote.Id</td>
+                        <td><span class="badge @(vote.Kind == GameVoteKind.Kick ? "text-bg-warning" : "text-bg-info")">@TypeLabel(vote)</span></td>
+                        <td>
+                            @(vote.TargetName ?? Localizer["GameVoteServerWide"].Value)
+                            @if (vote.TargetId is not null) { <small class="d-block text-body-secondary">@vote.TargetId</small> }
+                        </td>
+                        <td>@vote.Initiator</td>
+                        @if (active) { <td class="text-break">@vote.Question</td> }
+                        else { <td><span class="badge @ResultColor(vote.Result)">@ResultLabel(vote.Result)</span></td> }
+                        <td style="min-width: 10rem">
+                            @if (active)
+                            {
+                                <div class="progress mb-1" style="height: .5rem" aria-hidden="true">
+                                    <div class="progress-bar bg-success" style="width: @VotePercent(vote, vote.Yes)"></div>
+                                    <div class="progress-bar bg-danger" style="width: @VotePercent(vote, vote.No)"></div>
+                                </div>
+                            }
+                            <small>@Localizer["GameVoteCounts", vote.Yes, vote.No]</small>
+                            @if (active && vote.KickRules is { } rules)
+                            {
+                                <small class="d-block text-body-secondary">@Localizer["GameVoteQuorum", vote.Yes + vote.No, rules.RequiredParticipation(vote.Eligible)]</small>
+                            }
+                        </td>
+                        @if (active)
+                        {
+                            <td class="text-nowrap">@Remaining(vote.DeadlineUtc)</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @if (vote.Kind == GameVoteKind.Kick)
+                                    {
+                                        <button class="btn btn-sm btn-success" type="button" disabled="@(_busy || _error)" @onclick="() => ConfirmAsync(vote, GameVoteAction.ForcePass)">@Localizer["GameVoteForcePass"]</button>
+                                        <button class="btn btn-sm btn-danger" type="button" disabled="@(_busy || _error)" @onclick="() => ConfirmAsync(vote, GameVoteAction.Reject)">@Localizer["GameVoteReject"]</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-outline-secondary" type="button" disabled="@(_busy || _error)" @onclick="() => ConfirmAsync(vote, GameVoteAction.EndPoll)">@Localizer["GameVoteEndPoll"]</button>
+                                    }
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="() => ShowDetailsAsync(vote)">@Localizer["GameVoteDetails"]</button>
+                                </div>
+                            </td>
+                        }
+                        else
+                        {
+                            <td><BrowserTimestamp Utc="vote.EndedAtUtc" Format="g" /></td>
+                            <td>@(vote.HandledBy ?? Localizer["GameVoteAutomatic"].Value)</td>
+                            <td><button class="btn btn-sm btn-outline-secondary" type="button" @onclick="() => ShowDetailsAsync(vote)">@Localizer["GameVoteDetails"]</button></td>
+                        }
+                    </tr>
+                }
+                @if (votes.Count == 0)
+                {
+                    <tr><td colspan="@(active ? 8 : 9)" class="text-center text-body-secondary py-3">@Localizer[active ? "GameVoteNoActive" : "GameVoteNoHistory"]</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (!active && (_historyPage > 0 || _data.HasMoreHistory))
+        {
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary" disabled="@(_historyPage == 0 || _loading || _error)" @onclick="() => SetHistoryPageAsync(-1)">@Localizer["AuditPrevious"]</button>
+                <span>@(_historyPage + 1)</span>
+                <button type="button" class="btn btn-outline-secondary" disabled="@(!_data.HasMoreHistory || _loading || _error)" @onclick="() => SetHistoryPageAsync(1)">@Localizer["AuditNext"]</button>
+            </div>
+        }
+    }
+}
+
+<Modal @ref="_details" Title="@Localizer["GameVoteDetails"]">
+    <BodyTemplate>
+        @if (_selected is { } vote)
+        {
+            <dl class="mb-0 text-break">
+                <dt>@TypeLabel(vote) #@vote.Id</dt>
+                <dd>@vote.Question</dd>
+                @if (!string.IsNullOrEmpty(vote.Description)) { <dd>@vote.Description</dd> }
+                <dt>@Localizer["GameVoteInitiator"]</dt><dd>@vote.Initiator</dd>
+                @if (vote.TargetId is not null) { <dt>@Localizer["GameVoteTarget"]</dt><dd>@vote.TargetName (@vote.TargetId)</dd> }
+                <dt>@Localizer["GameVoteStartedAt"]</dt><dd><BrowserTimestamp Utc="vote.StartedAtUtc" Format="g" /></dd>
+                <dt>@Localizer["GameVoteDeadline"]</dt><dd><BrowserTimestamp Utc="vote.DeadlineUtc" Format="g" /></dd>
+                <dt>@Localizer["GameVoteResult"]</dt><dd>@ResultLabel(vote.Result)</dd>
+                <dt>@Localizer["GameVoteTotals"]</dt><dd>@Localizer["GameVoteCounts", vote.Yes, vote.No]</dd>
+                @if (vote.KickRules is { } rules)
+                {
+                    <dd>@Localizer["GameVoteQuorum", vote.Yes + vote.No, rules.RequiredParticipation(vote.Eligible)]</dd>
+                }
+                @if (vote.EndedAtUtc is not null)
+                {
+                    <dt>@Localizer["GameVoteEndedAt"]</dt><dd><BrowserTimestamp Utc="vote.EndedAtUtc" Format="g" /></dd>
+                    <dt>@Localizer["GameVoteHandler"]</dt><dd>@(vote.HandledBy ?? Localizer["GameVoteAutomatic"].Value)</dd>
+                }
+            </dl>
+        }
+    </BodyTemplate>
+</Modal>
+
+<Modal @ref="_confirm" Title="@Localizer[ActionLabel(_action)]">
+    <BodyTemplate>
+        @if (_pending is { } vote)
+        {
+            <p class="mb-0">@Localizer["GameVoteConfirm", Localizer[ActionLabel(_action)], vote.Id]</p>
+        }
+    </BodyTemplate>
+    <FooterTemplate>
+        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="CloseConfirmAsync">@Localizer["Cancel"]</button>
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="ResolveAsync">@Localizer[ActionLabel(_action)]</button>
+    </FooterTemplate>
+</Modal>
+
+@code {
+    private enum Tab { Active, Ended, Settings }
+    private readonly CancellationTokenSource _stop = new();
+    private GameVotePage? _data;
+    private GameVoteSettings _settings = new();
+    private Tab _tab;
+    private Modal _details = null!;
+    private Modal _confirm = null!;
+    private GameVoteRecord? _selected;
+    private GameVoteRecord? _pending;
+    private GameVoteAction _action;
+    private int _historyPage;
+    private bool _busy;
+    private bool _loading;
+    private bool _error;
+    private bool _disposed;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) _ = RefreshPeriodicallyAsync(_stop.Token);
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshPeriodicallyAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+                await InvokeAsync(async () =>
+                {
+                    await RefreshAsync();
+                    if (!_disposed) StateHasChanged();
+                });
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_disposed || _loading) return;
+        _loading = true;
+        try
+        {
+            var data = await ServerBinding.SendAsync<int, GameVotePage>(PipeMessageType.ListGameVotes, _historyPage, _stop.Token);
+            if (_disposed) return;
+            _data = data;
+            _error = false;
+        }
+        catch (OperationCanceledException) when (_disposed) { }
+        catch { _error = true; }
+        finally { _loading = false; }
+    }
+
+    private void OpenSettings()
+    {
+        if (_tab != Tab.Settings) _settings = _data!.Settings with { };
+        _tab = Tab.Settings;
+    }
+
+    private async Task SetHistoryPageAsync(int offset)
+    {
+        _historyPage += offset;
+        await RefreshAsync();
+    }
+
+    private async Task ShowDetailsAsync(GameVoteRecord vote)
+    {
+        _selected = vote;
+        await _details.ShowAsync();
+    }
+
+    private async Task ConfirmAsync(GameVoteRecord vote, GameVoteAction action)
+    {
+        _action = action;
+        _pending = vote;
+        await _confirm.ShowAsync();
+    }
+
+    private Task CloseConfirmAsync() => _confirm.HideAsync();
+
+    private async Task ResolveAsync()
+    {
+        if (_busy || _pending is not { } pending) return;
+        _busy = true;
+        try
+        {
+            var admin = await AdminNameAsync();
+            var request = new ResolveGameVoteRequest { Id = pending.Id, AdminName = admin, Action = _action };
+            var vote = await ServerBinding.SendAsync<ResolveGameVoteRequest, GameVoteRecord>(
+                PipeMessageType.ResolveGameVote, request, _stop.Token);
+            var auditAction = _action switch
+            {
+                GameVoteAction.ForcePass => AuditActions.ForcePassGameVote,
+                GameVoteAction.Reject => AuditActions.RejectGameVote,
+                _ => AuditActions.EndGamePoll
+            };
+            await AuditLogger.WriteAsync(auditAction, $"#{vote.Id}", vote.TargetId ?? vote.Question, admin);
+            await CloseConfirmAsync();
+        }
+        catch (OperationCanceledException) when (_disposed) { }
+        catch { ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
+        finally { _busy = false; }
+        await RefreshAsync();
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        if (_busy || _error || !_settings.IsValid()) return;
+        _busy = true;
+        var settings = _settings with { };
+        try
+        {
+            var admin = await AdminNameAsync();
+            await ServerBinding.SendAsync(PipeMessageType.SaveGameVoteSettings, settings, _stop.Token);
+            await AuditLogger.WriteAsync(AuditActions.SaveGameVoteSettings, details:
+                $"{settings.ParticipationNumerator}/{settings.ParticipationDenominator}; {settings.ApprovalNumerator}/{settings.ApprovalDenominator}; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min",
+                userName: admin);
+            ToastService.Notify(new(ToastType.Success, Localizer["GameVoteSettingsSaved"]));
+        }
+        catch (OperationCanceledException) when (_disposed) { }
+        catch { ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
+        finally { _busy = false; }
+        await RefreshAsync();
+    }
+
+    private async Task<string> AdminNameAsync()
+    {
+        var user = (await Authentication.GetAuthenticationStateAsync()).User;
+        return user.CanUseFullModeration() ? user.Identity?.Name ?? "?" : throw new UnauthorizedAccessException();
+    }
+
+    private string TypeLabel(GameVoteRecord vote) => Localizer[vote.Kind == GameVoteKind.Kick ? "GameVoteKick" : "GameVotePoll"];
+    private string ResultLabel(GameVoteResult result) => Localizer["GameVoteResult" + result];
+    private static string ResultColor(GameVoteResult result) => result switch
+    {
+        GameVoteResult.Passed => "text-bg-success",
+        GameVoteResult.Rejected => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+    private static string ActionLabel(GameVoteAction action) => action switch
+    {
+        GameVoteAction.ForcePass => "GameVoteForcePass",
+        GameVoteAction.Reject => "GameVoteReject",
+        _ => "GameVoteEndPoll"
+    };
+
+    private static string VotePercent(GameVoteRecord vote, int count) =>
+        (count / (double)Math.Max(1, vote.Kind == GameVoteKind.Kick ? vote.Eligible : vote.Yes + vote.No))
+        .ToString("P2", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Remaining(DateTime deadline)
+    {
+        long seconds = Math.Max(0, (long)Math.Ceiling((deadline - DateTime.UtcNow).TotalSeconds));
+        return seconds >= 86400 ? Localizer["GameVoteRemainingDays", seconds / 86400, seconds / 3600 % 24]
+            : seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+            : $"{seconds / 60}:{seconds % 60:00}";
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _stop.Cancel();
+        _stop.Dispose();
+    }
+}

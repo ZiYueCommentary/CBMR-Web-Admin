@@ -36,4 +36,32 @@
   <data name="ReportContentHint" xml:space="preserve"><value>请描述问题（1至2000字）。</value></data>
   <data name="ReportInvalidContent" xml:space="preserve"><value>请输入1至2000字的举报内容。</value></data>
   <data name="AnnouncementOK" xml:space="preserve"><value>确定</value></data>
+  <data name="GameVoteKickActive" xml:space="preserve"><value>已有进行中的踢人投票。</value></data>
+  <data name="GameVoteKickCooldown" xml:space="preserve"><value>请等待踢人投票冷却结束。</value></data>
+  <data name="GameVoteNoTarget" xml:space="preserve"><value>没有可踢出的在线玩家。</value></data>
+  <data name="GameVoteNoPolls" xml:space="preserve"><value>没有尚未投票的进行中意见征集。</value></data>
+  <data name="GameVotePickPlayer" xml:space="preserve"><value>1/2 — 选择要踢出的玩家</value></data>
+  <data name="GameVoteReasonTitle" xml:space="preserve"><value>2/2 — 输入踢出 {0} 的原因</value></data>
+  <data name="GameVoteConditions" xml:space="preserve"><value>通过条件：至少 {0}/{1} 的在线玩家参与（当前需 {2}/{3}）。{4}&#10;达到最低参与人数时，至少需要 {5} 票赞成。</value></data>
+  <data name="GameVoteStrictMajority" xml:space="preserve"><value>赞成票必须超过投票人数的一半。</value></data>
+  <data name="GameVoteApprovalFraction" xml:space="preserve"><value>赞成票至少达到投票人数的 {0}/{1}。</value></data>
+  <data name="GameVoteStart" xml:space="preserve"><value>发起投票</value></data>
+  <data name="GameVoteBack" xml:space="preserve"><value>上一步</value></data>
+  <data name="GameVoteInvalidReason" xml:space="preserve"><value>请输入 1–{0} 个字符的踢人原因。</value></data>
+  <data name="GameVoteFailed" xml:space="preserve"><value>投票操作失败，请重试。</value></data>
+  <data name="GameVotePollBroadcast" xml:space="preserve"><value>新意见征集：{0}（输入 /polls 查看）</value></data>
+  <data name="GameVoteKickTitle" xml:space="preserve"><value>投票：踢出 {0}</value></data>
+  <data name="GameVoteKickBy" xml:space="preserve"><value>发起人 {0} · 理由：{1}</value></data>
+  <data name="GameVoteKickCounts" xml:space="preserve"><value>赞成 {0} · 反对 {1} · 已投 {2}/需 {3} · 需 {4} 赞成</value></data>
+  <data name="GameVotePollCounts" xml:space="preserve"><value>赞成 {0} · 反对 {1}</value></data>
+  <data name="GameVoteAgree" xml:space="preserve"><value>同意</value></data>
+  <data name="GameVoteApprove" xml:space="preserve"><value>赞成</value></data>
+  <data name="GameVoteOppose" xml:space="preserve"><value>反对</value></data>
+  <data name="GameVoteResultPassed" xml:space="preserve"><value>已通过</value></data>
+  <data name="GameVoteResultFailed" xml:space="preserve"><value>未通过</value></data>
+  <data name="GameVoteResultRejected" xml:space="preserve"><value>已否决</value></data>
+  <data name="GameVoteResultEnded" xml:space="preserve"><value>意见征集已结束</value></data>
+  <data name="GameVoteResultInterrupted" xml:space="preserve"><value>已中断</value></data>
+  <data name="GameVoteKicked" xml:space="preserve"><value>踢人投票已通过：{0}。{1} 分钟后可以重新加入。</value></data>
+  <data name="GameVoteRemainingDays" xml:space="preserve"><value>{0}天{1}小时</value></data>
 </root>

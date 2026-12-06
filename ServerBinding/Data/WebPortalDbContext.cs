@@ -13,6 +13,8 @@
 // limitations under the License.
 
 using System.Data.Common;
+using System.Text.Json;
+using CbmrWebAdmin.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -31,12 +33,33 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
     internal DbSet<MuteAttempt> MuteAttempts => Set<MuteAttempt>();
 
     internal DbSet<PlayerSessionEntry> PlayerSessions => Set<PlayerSessionEntry>();
+    internal DbSet<GameVote> GameVotes => Set<GameVote>();
+    internal DbSet<GameBallot> GameBallots => Set<GameBallot>();
+    internal DbSet<GameVoteSettingsRow> GameVoteSettings => Set<GameVoteSettingsRow>();
 
     public void Initialize()
     {
         Database.EnsureCreated();
         using IDbContextTransaction transaction = Database.BeginTransaction();
         Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "game_votes" (
+                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Kind" INTEGER NOT NULL,
+                "TargetId" TEXT NULL, "TargetName" TEXT NULL, "InitiatorId" TEXT NULL,
+                "Initiator" TEXT NOT NULL, "Question" TEXT NOT NULL, "Description" TEXT NULL,
+                "StartedAtUtc" TEXT NOT NULL, "DeadlineUtc" TEXT NOT NULL, "EndedAtUtc" TEXT NULL,
+                "Eligible" INTEGER NOT NULL, "Result" INTEGER NOT NULL, "HandledBy" TEXT NULL,
+                "KickRules" TEXT NULL, "BroadcastOnStart" INTEGER NOT NULL, "ShowOnJoin" INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS "game_ballots" (
+                "VoteId" INTEGER NOT NULL, "SteamId" TEXT NOT NULL, "Yes" INTEGER NOT NULL,
+                PRIMARY KEY ("VoteId", "SteamId"),
+                FOREIGN KEY ("VoteId") REFERENCES "game_votes" ("Id") ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS "game_vote_settings" (
+                "Id" INTEGER NOT NULL PRIMARY KEY, "Settings" TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "IX_game_votes_Result_Id" ON "game_votes" ("Result", "Id");
+            CREATE INDEX IF NOT EXISTS "IX_game_votes_InitiatorId_Id" ON "game_votes" ("InitiatorId", "Id");
             CREATE TABLE IF NOT EXISTS "announcements" (
                 "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
                 "Title" TEXT NOT NULL, "Content" TEXT NOT NULL,
@@ -180,6 +203,19 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<GameBallot>().HasKey(ballot => new { ballot.VoteId, ballot.SteamId });
+        modelBuilder.Entity<GameVote>(entity =>
+        {
+            entity.HasMany(vote => vote.Ballots).WithOne().HasForeignKey(ballot => ballot.VoteId);
+            entity.HasIndex(vote => new { vote.Result, vote.Id });
+            entity.HasIndex(vote => new { vote.InitiatorId, vote.Id });
+            entity.Property(vote => vote.KickRules).HasConversion(
+                rules => JsonSerializer.Serialize(rules, (JsonSerializerOptions?)null),
+                json => JsonSerializer.Deserialize<GameVoteSettings>(json, (JsonSerializerOptions?)null));
+        });
+        modelBuilder.Entity<GameVoteSettingsRow>().Property(row => row.Settings).HasConversion(
+            settings => JsonSerializer.Serialize(settings, (JsonSerializerOptions?)null),
+            json => JsonSerializer.Deserialize<GameVoteSettings>(json, (JsonSerializerOptions?)null)!);
         modelBuilder.Entity<Report>().Property(report => report.ReplyIsReview).HasDefaultValue(false);
         modelBuilder.Entity<Announcement>().ToTable("announcements");
         modelBuilder.Entity<AnnouncementRead>(entity =>
