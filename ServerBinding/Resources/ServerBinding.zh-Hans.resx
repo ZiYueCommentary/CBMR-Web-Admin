@@ -42,9 +42,10 @@
   <data name="GameVoteNoPolls" xml:space="preserve"><value>没有尚未投票的进行中意见征集。</value></data>
   <data name="GameVotePickPlayer" xml:space="preserve"><value>1/2 — 选择要踢出的玩家</value></data>
   <data name="GameVoteReasonTitle" xml:space="preserve"><value>2/2 — 输入踢出 {0} 的原因</value></data>
-  <data name="GameVoteConditions" xml:space="preserve"><value>通过条件：至少 {0}/{1} 的在线玩家参与（当前需 {2}/{3}）。{4}&#10;达到最低参与人数时，至少需要 {5} 票赞成。</value></data>
-  <data name="GameVoteStrictMajority" xml:space="preserve"><value>赞成票必须超过投票人数的一半。</value></data>
-  <data name="GameVoteApprovalFraction" xml:space="preserve"><value>赞成票至少达到投票人数的 {0}/{1}。</value></data>
+  <data name="GameVoteConditions" xml:space="preserve"><value>通过条件：至少 {0}% 的在线玩家参与（当前需 {1}/{2}）。{3}&#10;达到最低参与人数时，至少需要 {4} 票赞成。</value></data>
+  <data name="GameVoteStrictMajority" xml:space="preserve"><value>赞成票必须超过投票人数的 50%。</value></data>
+  <data name="GameVoteApprovalPercent" xml:space="preserve"><value>赞成票至少达到投票人数的 {0}%。</value></data>
+  <data name="GameVoteApprovalWithMajority" xml:space="preserve"><value>设定赞成比例为 {0}%，但赞成票仍须超过投票人数的 50%。</value></data>
   <data name="GameVoteStart" xml:space="preserve"><value>发起投票</value></data>
   <data name="GameVoteBack" xml:space="preserve"><value>上一步</value></data>
   <data name="GameVoteInvalidReason" xml:space="preserve"><value>请输入 1–{0} 个字符的踢人原因。</value></data>

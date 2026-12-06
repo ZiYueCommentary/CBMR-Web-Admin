@@ -813,9 +813,7 @@
   <data name="GameVoteResultInterrupted" xml:space="preserve"><value>已中断</value></data>
   <data name="GameVoteParticipation" xml:space="preserve"><value>最低参与比例</value></data>
   <data name="GameVoteApproval" xml:space="preserve"><value>最低赞成比例</value></data>
-  <data name="GameVoteNumerator" xml:space="preserve"><value>{0}：分子</value></data>
-  <data name="GameVoteDenominator" xml:space="preserve"><value>{0}：分母</value></data>
-  <data name="GameVoteMajorityHint" xml:space="preserve"><value>即使赞成比例设为 1/2，平票也不会通过。</value></data>
+  <data name="GameVoteMajorityHint" xml:space="preserve"><value>赞成票必须过半（超过 50%）。</value></data>
   <data name="GameVoteKickDuration" xml:space="preserve"><value>踢人投票时长（秒）</value></data>
   <data name="GameVoteCooldown" xml:space="preserve"><value>同一玩家发起冷却（分钟）</value></data>
   <data name="GameVoteRejoinBan" xml:space="preserve"><value>踢人后禁止重进（分钟）</value></data>

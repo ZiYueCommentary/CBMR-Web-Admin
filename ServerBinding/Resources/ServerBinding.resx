@@ -42,9 +42,10 @@ Time remaining: {1}</value></data>
   <data name="GameVoteNoPolls" xml:space="preserve"><value>There are no active polls you haven't voted in.</value></data>
   <data name="GameVotePickPlayer" xml:space="preserve"><value>1/2 — Select a player to kick</value></data>
   <data name="GameVoteReasonTitle" xml:space="preserve"><value>2/2 — Enter a reason to kick {0}</value></data>
-  <data name="GameVoteConditions" xml:space="preserve"><value>Pass conditions: at least {0}/{1} of online players must vote (now {2}/{3}). {4}&#10;At minimum turnout, {5} yes votes are needed.</value></data>
-  <data name="GameVoteStrictMajority" xml:space="preserve"><value>More than half of the votes must be yes.</value></data>
-  <data name="GameVoteApprovalFraction" xml:space="preserve"><value>At least {0}/{1} of the votes must be yes.</value></data>
+  <data name="GameVoteConditions" xml:space="preserve"><value>Pass conditions: at least {0}% of online players must vote (currently {1}/{2}). {3}&#10;At minimum turnout, {4} yes votes are needed.</value></data>
+  <data name="GameVoteStrictMajority" xml:space="preserve"><value>More than 50% of votes must be yes.</value></data>
+  <data name="GameVoteApprovalPercent" xml:space="preserve"><value>At least {0}% of votes must be yes.</value></data>
+  <data name="GameVoteApprovalWithMajority" xml:space="preserve"><value>The configured threshold is {0}%, but more than 50% of votes must be yes.</value></data>
   <data name="GameVoteStart" xml:space="preserve"><value>Start vote</value></data>
   <data name="GameVoteBack" xml:space="preserve"><value>Back</value></data>
   <data name="GameVoteInvalidReason" xml:space="preserve"><value>Enter a kick reason of 1–{0} characters.</value></data>

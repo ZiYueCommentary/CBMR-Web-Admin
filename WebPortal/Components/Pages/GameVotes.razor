@@ -31,19 +31,17 @@ else
         <form class="border rounded p-3" @onsubmit="SaveSettingsAsync" @onsubmit:preventDefault>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <div class="form-label">@Localizer["GameVoteParticipation"]</div>
+                    <label for="kick-participation" class="form-label">@Localizer["GameVoteParticipation"]</label>
                     <div class="input-group">
-                        <input class="form-control" type="number" min="1" @bind="_settings.ParticipationNumerator" aria-label="@Localizer["GameVoteNumerator", Localizer["GameVoteParticipation"]]" required />
-                        <span class="input-group-text">/</span>
-                        <input class="form-control" type="number" min="1" @bind="_settings.ParticipationDenominator" aria-label="@Localizer["GameVoteDenominator", Localizer["GameVoteParticipation"]]" required />
+                        <input id="kick-participation" class="form-control" type="number" min="1" max="100" step="1" @bind="_settings.ParticipationPercent" required />
+                        <span class="input-group-text">%</span>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="form-label">@Localizer["GameVoteApproval"]</div>
+                    <label for="kick-approval" class="form-label">@Localizer["GameVoteApproval"]</label>
                     <div class="input-group">
-                        <input class="form-control" type="number" min="1" @bind="_settings.ApprovalNumerator" aria-label="@Localizer["GameVoteNumerator", Localizer["GameVoteApproval"]]" required />
-                        <span class="input-group-text">/</span>
-                        <input class="form-control" type="number" min="1" @bind="_settings.ApprovalDenominator" aria-label="@Localizer["GameVoteDenominator", Localizer["GameVoteApproval"]]" required />
+                        <input id="kick-approval" class="form-control" type="number" min="1" max="100" step="1" @bind="_settings.ApprovalPercent" required />
+                        <span class="input-group-text">%</span>
                     </div>
                     <div class="form-text">@Localizer["GameVoteMajorityHint"]</div>
                 </div>
@@ -326,7 +324,7 @@ else
             var admin = await AdminNameAsync();
             await ServerBinding.SendAsync(PipeMessageType.SaveGameVoteSettings, settings, _stop.Token);
             await AuditLogger.WriteAsync(AuditActions.SaveGameVoteSettings, details:
-                $"{settings.ParticipationNumerator}/{settings.ParticipationDenominator}; {settings.ApprovalNumerator}/{settings.ApprovalDenominator}; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min",
+                $"{settings.ParticipationPercent}%; {settings.ApprovalPercent}%; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min",
                 userName: admin);
             ToastService.Notify(new(ToastType.Success, Localizer["GameVoteSettingsSaved"]));
         }

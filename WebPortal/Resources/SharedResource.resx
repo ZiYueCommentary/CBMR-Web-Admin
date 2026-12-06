@@ -547,9 +547,7 @@ If you are server admin, please log in first.</value></data>
   <data name="GameVoteResultInterrupted" xml:space="preserve"><value>Interrupted</value></data>
   <data name="GameVoteParticipation" xml:space="preserve"><value>Minimum participation</value></data>
   <data name="GameVoteApproval" xml:space="preserve"><value>Minimum approval</value></data>
-  <data name="GameVoteNumerator" xml:space="preserve"><value>{0}: numerator</value></data>
-  <data name="GameVoteDenominator" xml:space="preserve"><value>{0}: denominator</value></data>
-  <data name="GameVoteMajorityHint" xml:space="preserve"><value>Tied votes do not pass, even when the approval ratio is 1/2.</value></data>
+  <data name="GameVoteMajorityHint" xml:space="preserve"><value>A strict majority (more than 50% yes) is always required.</value></data>
   <data name="GameVoteKickDuration" xml:space="preserve"><value>Kick vote duration (seconds)</value></data>
   <data name="GameVoteCooldown" xml:space="preserve"><value>Per-player cooldown (minutes)</value></data>
   <data name="GameVoteRejoinBan" xml:space="preserve"><value>Rejoin ban after a kick (minutes)</value></data>

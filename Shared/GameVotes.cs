@@ -23,24 +23,21 @@ public enum GameVoteAction { ForcePass, Reject, EndPoll }
 [MessagePackObject]
 public sealed record GameVoteSettings
 {
-    [Key(0)] public int ParticipationNumerator { get; set; } = 1;
-    [Key(1)] public int ParticipationDenominator { get; set; } = 3;
-    [Key(2)] public int ApprovalNumerator { get; set; } = 1;
-    [Key(3)] public int ApprovalDenominator { get; set; } = 2;
     [Key(4)] public int DurationSeconds { get; set; } = 30;
     [Key(5)] public int CooldownMinutes { get; set; } = 5;
     [Key(6)] public int RejoinBanMinutes { get; set; } = 10;
+    [Key(7)] public int ParticipationPercent { get; set; } = 33;
+    [Key(8)] public int ApprovalPercent { get; set; } = 50;
 
-    public bool IsValid() => ParticipationNumerator > 0 && ParticipationDenominator >= ParticipationNumerator &&
-        ApprovalNumerator > 0 && ApprovalDenominator >= ApprovalNumerator &&
-        (long)ApprovalNumerator * 2 >= ApprovalDenominator &&
+    public bool IsValid() => ParticipationPercent is >= 1 and <= 100 && ApprovalPercent is >= 1 and <= 100 &&
         DurationSeconds > 0 && CooldownMinutes >= 0 && RejoinBanMinutes > 0;
 
-    public int RequiredParticipation(int online) =>
-        (int)(((long)online * ParticipationNumerator + ParticipationDenominator - 1) / ParticipationDenominator);
+    public int RequiredParticipation(int online) => RequiredPercent(online, ParticipationPercent);
 
     public int RequiredApproval(int votes) => Math.Max(votes / 2 + 1,
-        (int)(((long)votes * ApprovalNumerator + ApprovalDenominator - 1) / ApprovalDenominator));
+        RequiredPercent(votes, ApprovalPercent));
+
+    private static int RequiredPercent(int count, int percent) => (int)(((long)count * percent + 99) / 100);
 }
 
 [MessagePackObject]

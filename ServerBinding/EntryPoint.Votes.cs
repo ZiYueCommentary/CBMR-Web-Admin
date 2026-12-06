@@ -128,12 +128,12 @@ public partial class EntryPoint
         int online = OnlineVoters().Count;
         GameVoteSettings rules = _votes.Settings;
         int required = rules.RequiredParticipation(online);
-        string approval = rules.ApprovalNumerator * 2L == rules.ApprovalDenominator
+        string approval = rules.ApprovalPercent == 50
             ? VoteText("GameVoteStrictMajority")
-            : VoteText("GameVoteApprovalFraction", rules.ApprovalNumerator, rules.ApprovalDenominator);
+            : VoteText(rules.ApprovalPercent < 50 ? "GameVoteApprovalWithMajority" : "GameVoteApprovalPercent", rules.ApprovalPercent);
         form.Player.ShowDialog(InputDialogType, KickReasonDialog,
             VoteText("GameVoteReasonTitle", form.Target!.Name.ReplaceLineEndings(" ")),
-            VoteText("GameVoteConditions", rules.ParticipationNumerator, rules.ParticipationDenominator,
+            VoteText("GameVoteConditions", rules.ParticipationPercent,
                 required, online, approval, rules.RequiredApproval(required)),
             VoteText("GameVoteStart"), VoteText("GameVoteBack"));
     }

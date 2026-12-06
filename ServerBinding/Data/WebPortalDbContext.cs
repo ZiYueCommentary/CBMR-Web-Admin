@@ -201,6 +201,26 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
         return false;
     }
 
+    private static GameVoteSettings ReadVoteSettings(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var value = document.RootElement;
+        var settings = value.Deserialize<GameVoteSettings>()!;
+        if (!value.TryGetProperty(nameof(settings.ParticipationPercent), out _))
+            settings.ParticipationPercent = ReadLegacyVotePercent(value, "Participation", settings.ParticipationPercent);
+        if (!value.TryGetProperty(nameof(settings.ApprovalPercent), out _))
+            settings.ApprovalPercent = ReadLegacyVotePercent(value, "Approval", settings.ApprovalPercent);
+        return settings;
+    }
+
+    private static int ReadLegacyVotePercent(JsonElement value, string threshold, int fallback)
+    {
+        if (!value.TryGetProperty(threshold + "Numerator", out var numerator) || !numerator.TryGetInt32(out int n) ||
+            !value.TryGetProperty(threshold + "Denominator", out var denominator) || !denominator.TryGetInt32(out int d) ||
+            n <= 0 || d < n) return fallback;
+        return Math.Clamp((int)((100L * n + d / 2) / d), 1, 100);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<GameBallot>().HasKey(ballot => new { ballot.VoteId, ballot.SteamId });
@@ -211,11 +231,11 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             entity.HasIndex(vote => new { vote.InitiatorId, vote.Id });
             entity.Property(vote => vote.KickRules).HasConversion(
                 rules => JsonSerializer.Serialize(rules, (JsonSerializerOptions?)null),
-                json => JsonSerializer.Deserialize<GameVoteSettings>(json, (JsonSerializerOptions?)null));
+                json => ReadVoteSettings(json));
         });
         modelBuilder.Entity<GameVoteSettingsRow>().Property(row => row.Settings).HasConversion(
             settings => JsonSerializer.Serialize(settings, (JsonSerializerOptions?)null),
-            json => JsonSerializer.Deserialize<GameVoteSettings>(json, (JsonSerializerOptions?)null)!);
+            json => ReadVoteSettings(json));
         modelBuilder.Entity<Report>().Property(report => report.ReplyIsReview).HasDefaultValue(false);
         modelBuilder.Entity<Announcement>().ToTable("announcements");
         modelBuilder.Entity<AnnouncementRead>(entity =>
