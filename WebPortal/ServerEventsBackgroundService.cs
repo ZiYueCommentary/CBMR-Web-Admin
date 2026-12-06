@@ -30,14 +30,13 @@ public sealed class ServerEventsBackgroundService(
         {
             try
             {
-                using NamedPipeClientStream pipe = PipeNames.CreateClient(
+                using NamedPipeClientStream pipe = new(".",
                     PipeNames.Resolve(configuration["PipeName"]) + PipeEnvelope.EventsPipeSuffix,
-                    PipeDirection.In);
+                    PipeDirection.In, PipeOptions.Asynchronous);
                 using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken))
                 {
                     timeout.CancelAfter(PipeGateway.RequestTimeout);
                     await pipe.ConnectAsync(timeout.Token);
-                    PipeNames.VerifyServerOwner(pipe);
                 }
                 events.IsConnected = true;
                 logger.LogInformation("Connected to server events pipe.");
