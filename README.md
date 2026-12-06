@@ -4,11 +4,15 @@
 
 A website that manages a CBMR server without launching the game, powered by *[CB2 CSharp Binding](https://github.com/EasyT-T/ccb)*.
 
-![License](https://img.shields.io/badge/license-Apache-2.0-blue.svg)
+![License](https://img.shields.io/github/license/ZiYueCommentary/CBMR-Web-Admin)
 [![Release](https://img.shields.io/github/v/release/ZiYueCommentary/CBMR-Web-Admin)](https://github.com/ZiYueCommentary/CBMR-Web-Admin/releases/latest)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-14.0-239120?logo=csharp&logoColor=white)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
+
+Translation: https://weblate.ziyuesinicization.site/engage/cbmr-web-admin/
+
+[![翻译状态](https://weblate.ziyuesinicization.site/widget/cbmr-web-admin/multi-auto.svg)](https://weblate.ziyuesinicization.site/engage/cbmr-web-admin/)
 
 </div>
 
