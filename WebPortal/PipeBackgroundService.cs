@@ -23,7 +23,6 @@ internal sealed class PipeBackgroundService(
     PipeMessageQueue queue,
     ServerLocation serverLocation,
     PipeConnectionState connectionState,
-    ServerLaunchStore launchStore,
     ILogger<PipeBackgroundService> logger,
     IConfiguration configuration) : BackgroundService
 {
@@ -34,8 +33,6 @@ internal sealed class PipeBackgroundService(
         TimeSpan reconnectDelay = GetReconnectDelay();
         string pipeName = PipeNames.Resolve(configuration["PipeName"]);
         ServerRestartTarget? lastVerifiedTarget = null;
-        if (OperatingSystem.IsWindows() && launchStore.Load(pipeName) is { } launch)
-            connectionState.RestartTarget = lastVerifiedTarget = new ServerRestartTarget(launch);
 
         while (true)
         {
@@ -52,11 +49,7 @@ internal sealed class PipeBackgroundService(
                     await pipe.ConnectAsync(timeout.Token);
                     ServerRestartTarget? target = await RequestServerLocationAsync(pipe, timeout.Token);
                     connectionState.RestartTarget = target;
-                    if (target is not null && OperatingSystem.IsWindows())
-                    {
-                        lastVerifiedTarget = target;
-                        launchStore.Save(pipeName, target.Launch);
-                    }
+                    if (target is not null) lastVerifiedTarget = target;
                     queue.MarkConnected();
                     connectionState.IsConnected = true;
                 }
@@ -151,22 +144,30 @@ internal sealed class PipeBackgroundService(
         ServerLocation location = response.DeserializePayload<ServerLocation>();
         serverLocation.Path = location.Path;
         serverLocation.Version = location.Version;
-        ServerRestartTarget? restartTarget = null;
-        using Process? server = OperatingSystem.IsWindows() ? WindowsPipePeer.TryOpenTrustedProcess(pipe) : null;
-        if (server is not null)
-        {
-            try
-            {
-                restartTarget = ServerProcess.GetRestartTarget(server, location.Path,
-                    location.WorkingDirectory, location.Arguments);
-            }
-            catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
-            {
-                logger.LogDebug(exception, "Could not determine the server process for force restart.");
-            }
-        }
         logger.LogInformation("Connected to server at {ServerPath}.", serverLocation.Path);
-        return restartTarget;
+
+        if (!OperatingSystem.IsWindows()) return null;
+
+        using Process? server = WindowsPipePeer.TryOpenTrustedProcess(pipe);
+        if (server is null)
+        {
+            logger.LogWarning("Could not verify the pipe peer for force restart. The portal and server must run under the same Windows account and elevation.");
+            return null;
+        }
+
+        try
+        {
+            ServerRestartTarget target = ServerProcess.GetRestartTarget(server, location.Path,
+                location.WorkingDirectory, location.Arguments);
+            logger.LogDebug("Verified server launch information for force restart.");
+            return target;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception
+            or ArgumentException or IOException)
+        {
+            logger.LogWarning(exception, "Could not verify the executable of the server pipe peer for force restart.");
+            return null;
+        }
     }
 
     private TimeSpan GetReconnectDelay()

@@ -161,7 +161,16 @@ If you are server admin, please log in first.</value></data>
     <value>This will start the server, stopping it first if it is running. Players will not be notified.</value>
   </data>
   <data name="ForceRestartFailed" xml:space="preserve">
-    <value>Could not complete the force restart. If the portal has never verified this server while running, start it manually once. Review the portal logs for details.</value>
+    <value>Could not complete the force restart. Review the portal logs for details.</value>
+  </data>
+  <data name="ForceRestartNoTarget" xml:space="preserve">
+    <value>The portal has no verified server to launch. Start the server manually once while the portal is running, under the same Windows account and elevation.</value>
+  </data>
+  <data name="ForceRestartWindowsError" xml:space="preserve">
+    <value>Could not complete the force restart (Windows error {0}). Review the portal logs for details.</value>
+  </data>
+  <data name="ForceRestartExited" xml:space="preserve">
+    <value>The server process started but then exited (exit code {0}). Review the game server logs for details.</value>
   </data>
   <data name="ForceRestartProcessStarted" xml:space="preserve">
     <value>The server process started. Check the server status to see when it is ready.</value>

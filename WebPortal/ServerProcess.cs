@@ -14,15 +14,26 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace CbmrWebAdmin.WebPortal;
 
-internal sealed record ServerLaunchInfo(string Path, string? WorkingDirectory, string[]? Arguments);
+internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAt, string Path,
+    string? WorkingDirectory, string[]? Arguments);
 
-internal sealed record ServerRestartTarget(ServerLaunchInfo Launch, int? ProcessId = null, DateTime StartedAt = default);
+internal sealed class ServerProcessExitedException(int exitCode)
+    : InvalidOperationException($"The server process exited during startup with code {exitCode}.")
+{
+    public int ExitCode { get; } = exitCode;
+}
 
 internal static class ServerProcess
 {
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+    private const int ErrorInsufficientBuffer = 122;
     private static readonly object CacheLock = new();
     private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
@@ -36,8 +47,18 @@ internal static class ServerProcess
 
         try
         {
-            string? processPath = process.MainModule?.FileName;
-            return processPath is not null &&
+            string? processPath;
+            if (OperatingSystem.IsWindows())
+            {
+                using SafeProcessHandle handle = OpenProcess(ProcessQueryLimitedInformation, false, process.Id);
+                if (handle.IsInvalid) return false;
+                processPath = ReadWindowsImagePath(handle);
+            }
+            else
+            {
+                processPath = process.MainModule?.FileName;
+            }
+            return processPath is not null && !process.HasExited &&
                    PathComparer.Equals(Path.GetFullPath(processPath), Path.GetFullPath(targetPath));
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException
@@ -57,13 +78,15 @@ internal static class ServerProcess
         }
     }
 
-    public static ServerRestartTarget? GetRestartTarget(Process process, string path, string? workingDirectory,
+    [SupportedOSPlatform("windows")]
+    public static ServerRestartTarget GetRestartTarget(Process process, string path, string? workingDirectory,
         string[]? arguments)
     {
-        if (!Path.IsPathFullyQualified(path) || !MatchesPath(process, path)) return null;
+        string executable = Path.GetFullPath(ReadWindowsImagePath(process.SafeHandle));
+        if (!Path.IsPathFullyQualified(path) || !PathComparer.Equals(executable, Path.GetFullPath(path)))
+            throw new InvalidOperationException("The pipe peer executable does not match the server's reported path.");
 
-        return new ServerRestartTarget(new ServerLaunchInfo(Path.GetFullPath(path), workingDirectory, arguments),
-            process.Id, process.StartTime);
+        return new ServerRestartTarget(process.Id, process.StartTime, executable, workingDirectory, arguments);
     }
 
     public static async Task<string> ForceRestartAsync(ServerRestartTarget? target)
@@ -76,17 +99,13 @@ internal static class ServerProcess
             if (target is null)
                 throw new InvalidOperationException("The portal has not verified a server process to restart.");
 
-            ServerLaunchInfo launch = target.Launch;
-            string executable = launch.Path;
-            if (string.IsNullOrWhiteSpace(executable) || !Path.IsPathFullyQualified(executable))
-                throw new InvalidOperationException("The server executable path is not absolute.");
-
+            string executable = target.Path;
             using Process? previous = OpenRunningProcess(target);
             if (previous is null && IsRunning(executable))
                 throw new InvalidOperationException("The executable is already running in an unverified server process.");
 
             using FileStream executableFile = File.Open(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
-            string workingDirectory = launch.WorkingDirectory ?? Path.GetDirectoryName(executable)!;
+            string workingDirectory = target.WorkingDirectory ?? Path.GetDirectoryName(executable)!;
             if (!Path.IsPathFullyQualified(workingDirectory) || !Directory.Exists(workingDirectory))
                 throw new InvalidOperationException("The server working directory does not exist.");
 
@@ -96,7 +115,7 @@ internal static class ServerProcess
                 UseShellExecute = false
             };
 
-            foreach (string argument in launch.Arguments ?? [])
+            foreach (string argument in target.Arguments ?? [])
                 startInfo.ArgumentList.Add(argument);
 
             if (previous is not null)
@@ -117,7 +136,7 @@ internal static class ServerProcess
                                     ?? throw new InvalidOperationException("No server process was started.");
             await Task.Delay(TimeSpan.FromSeconds(2));
             if (started.HasExited)
-                throw new InvalidOperationException($"The server process exited during startup with code {started.ExitCode}.");
+                throw new ServerProcessExitedException(started.ExitCode);
             return executable;
         }
         finally
@@ -128,12 +147,10 @@ internal static class ServerProcess
 
     private static Process? OpenRunningProcess(ServerRestartTarget target)
     {
-        if (target.ProcessId is not { } processId) return null;
-
         Process process;
         try
         {
-            process = Process.GetProcessById(processId);
+            process = Process.GetProcessById(target.ProcessId);
         }
         catch (ArgumentException)
         {
@@ -144,9 +161,10 @@ internal static class ServerProcess
         try
         {
             if (process.HasExited) return null;
-            _ = process.SafeHandle;
+            SafeProcessHandle handle = process.SafeHandle;
             if (process.HasExited || process.StartTime != target.StartedAt) return null;
-            if (!MatchesPath(process, target.Launch.Path))
+            if (!OperatingSystem.IsWindows() ||
+                !PathComparer.Equals(Path.GetFullPath(ReadWindowsImagePath(handle)), target.Path))
                 throw new InvalidOperationException("The server process does not match the reported executable.");
 
             verified = true;
@@ -170,7 +188,7 @@ internal static class ServerProcess
             try
             {
                 using Process cachedProcess = Process.GetProcessById(processId);
-                if (!cachedProcess.HasExited && MatchesPath(cachedProcess, targetPath)) return true;
+                if (MatchesPath(cachedProcess, targetPath)) return true;
             }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
                 or Win32Exception or NotSupportedException)
@@ -183,7 +201,9 @@ internal static class ServerProcess
         Process[] processes;
         try
         {
-            processes = Process.GetProcesses();
+            processes = OperatingSystem.IsWindows()
+                ? Process.GetProcessesByName(Path.GetFileNameWithoutExtension(targetPath))
+                : Process.GetProcesses();
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException
             or UnauthorizedAccessException)
@@ -211,4 +231,31 @@ internal static class ServerProcess
             }
         }
     }
+
+    [SupportedOSPlatform("windows")]
+    private static string ReadWindowsImagePath(SafeProcessHandle handle)
+    {
+        const int maxPathLength = 32768;
+        for (int capacity = 260; ; capacity = Math.Min(capacity * 2, maxPathLength))
+        {
+            StringBuilder path = new(capacity);
+            int length = path.Capacity;
+            if (QueryFullProcessImageName(handle, 0, path, ref length))
+                return path.ToString();
+
+            int error = Marshal.GetLastWin32Error();
+            if (error != ErrorInsufficientBuffer || capacity == maxPathLength)
+                throw new Win32Exception(error);
+        }
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern SafeProcessHandle OpenProcess(uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
+        int processId);
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode,
+        ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageName(SafeProcessHandle process, int flags, StringBuilder path,
+        ref int size);
 }

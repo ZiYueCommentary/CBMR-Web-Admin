@@ -210,7 +210,16 @@
     <value>此操作会启动服务器；如果服务器正在运行，会先终止其进程。此操作不会通知玩家。</value>
   </data>
   <data name="ForceRestartFailed" xml:space="preserve">
-    <value>未能完成强制重启。如果管理面板从未验证过运行中的服务器，请先手动启动一次。详情请查看管理面板日志。</value>
+    <value>未能完成强制重启。详情请查看管理面板日志。</value>
+  </data>
+  <data name="ForceRestartNoTarget" xml:space="preserve">
+    <value>管理面板没有可启动的已验证服务器。请保持管理面板运行，并在同一 Windows 账户和权限级别下手动启动一次服务器。</value>
+  </data>
+  <data name="ForceRestartWindowsError" xml:space="preserve">
+    <value>未能完成强制重启（Windows 错误 {0}）。详情请查看管理面板日志。</value>
+  </data>
+  <data name="ForceRestartExited" xml:space="preserve">
+    <value>服务器进程已启动，但随后退出（退出代码 {0}）。详情请查看游戏服务器日志。</value>
   </data>
   <data name="ForceRestartProcessStarted" xml:space="preserve">
     <value>服务器进程已启动。请查看服务器状态，确认何时可以连接。</value>

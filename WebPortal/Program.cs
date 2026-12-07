@@ -85,7 +85,6 @@ public class Program
         builder.Services.AddSingleton<PipeMessageQueue>();
         builder.Services.AddSingleton<ServerLocation>();
         builder.Services.AddSingleton<PipeConnectionState>();
-        builder.Services.AddSingleton<ServerLaunchStore>();
         builder.Services.AddHostedService<PipeBackgroundService>();
         builder.Services.AddSingleton<ServerEvents>();
         builder.Services.AddHostedService<ServerEventsBackgroundService>();

@@ -1,3 +1,4 @@
+@using System.ComponentModel
 @using CbmrWebAdmin.WebPortal.Data
 @inject AuthenticationStateProvider Authentication
 @inject PipeConnectionState ConnectionState
@@ -8,15 +9,22 @@
 
 <button class="btn btn-danger" @onclick="ShowConfirmationAsync" disabled="@_busy">@Localizer["ForceRestart"]</button>
 
+@if (_error is not null)
+{
+    <div class="alert alert-danger w-100 mb-0" role="alert">@_error</div>
+}
+
 @code {
     private ConfirmDialog dialog = default!;
     private bool _busy;
+    private string? _error;
 
     private async Task ShowConfirmationAsync()
     {
         if (_busy) return;
 
         _busy = true;
+        _error = null;
         try
         {
             bool confirmation = await dialog.ShowAsync(
@@ -33,15 +41,27 @@
 
             if (!confirmation || !(await Authentication.GetAuthenticationStateAsync()).User.CanUseDangerZone()) return;
 
+            ServerRestartTarget? target = ConnectionState.RestartTarget;
+            if (target is null)
+            {
+                _error = Localizer["ForceRestartNoTarget"];
+                return;
+            }
+
             string executable;
             try
             {
-                executable = await ServerProcess.ForceRestartAsync(ConnectionState.RestartTarget);
+                executable = await ServerProcess.ForceRestartAsync(target);
             }
             catch (Exception ex)
             {
                 Logger.LogWarning(ex, "Could not force restart the server.");
-                ToastService.Notify(new(ToastType.Danger, Localizer["ForceRestartFailed"]));
+                _error = ex switch
+                {
+                    ServerProcessExitedException exited => Localizer["ForceRestartExited", exited.ExitCode],
+                    Win32Exception windows => Localizer["ForceRestartWindowsError", windows.NativeErrorCode],
+                    _ => Localizer["ForceRestartFailed"]
+                };
                 return;
             }
 
