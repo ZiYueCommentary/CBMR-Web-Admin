@@ -825,6 +825,7 @@
   <data name="GameVoteServerWide" xml:space="preserve"><value>全服</value></data>
   <data name="GameVoteAutomatic" xml:space="preserve"><value>自动</value></data>
   <data name="GameVoteKick" xml:space="preserve"><value>踢人</value></data>
+  <data name="GameVoteKickBadge" xml:space="preserve"><value>强制退场</value></data>
   <data name="GameVotePoll" xml:space="preserve"><value>意见征集</value></data>
   <data name="GameVoteCounts" xml:space="preserve"><value>赞成 {0} · 反对 {1}</value></data>
   <data name="GameVoteViewVoters" xml:space="preserve"><value>查看投票人</value></data>

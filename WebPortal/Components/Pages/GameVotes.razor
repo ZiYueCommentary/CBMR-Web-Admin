@@ -96,7 +96,7 @@ else
                 {
                     <tr @key="vote.Id">
                         <td>#@vote.Id</td>
-                        <td><span class="badge @(vote.Kind == GameVoteKind.Kick ? "text-bg-warning" : "text-bg-info")">@TypeLabel(vote)</span></td>
+                        <td><span class="badge @(vote.Kind == GameVoteKind.Kick ? "text-bg-warning" : "text-bg-info")">@Localizer[vote.Kind == GameVoteKind.Kick ? "GameVoteKickBadge" : "GameVotePoll"]</span></td>
                         <td>
                             @(vote.TargetName ?? Localizer["GameVoteServerWide"].Value)
                             @if (vote.TargetId is not null) { <small class="d-block text-body-secondary">@vote.TargetId</small> }

@@ -552,6 +552,7 @@ If you are server admin, please log in first.</value></data>
   <data name="GameVoteServerWide" xml:space="preserve"><value>Entire server</value></data>
   <data name="GameVoteAutomatic" xml:space="preserve"><value>Automatic</value></data>
   <data name="GameVoteKick" xml:space="preserve"><value>Kick</value></data>
+  <data name="GameVoteKickBadge" xml:space="preserve"><value>Kick</value></data>
   <data name="GameVotePoll" xml:space="preserve"><value>Poll</value></data>
   <data name="GameVoteCounts" xml:space="preserve"><value>For {0} · Against {1}</value></data>
   <data name="GameVoteViewVoters" xml:space="preserve"><value>View voters</value></data>
