@@ -1,0 +1,119 @@
+@page "/settings"
+@attribute [Authorize]
+@using System.Globalization
+@using CbmrWebAdmin.WebPortal.Components.Account.Shared
+@using CbmrWebAdmin.WebPortal.Data
+@using Microsoft.AspNetCore.Identity
+@inject AuthenticationStateProvider Authentication
+@inject IServiceScopeFactory ScopeFactory
+@inject NavigationManager Navigation
+
+<PageTitle>@Localizer["UserSettings"]</PageTitle>
+
+<h1>@Localizer["UserSettings"]</h1>
+<StatusMessage Message="@(_error ?? (Saved ? Localizer["UserSettingsSaved"].Value : null))" IsError="@(_error is not null)" />
+@if (_input is not null)
+{
+    <EditForm Model="_input" OnValidSubmit="SaveAsync" class="col-md-6">
+        <div class="mb-3">
+            <label for="portal-language" class="form-label">@Localizer["PortalLanguage"]</label>
+            <InputSelect id="portal-language" class="form-select" @bind-Value="_input.Culture" disabled="@_saving">
+                <option value="">@Localizer["UseBrowserLanguage"]</option>
+                @foreach (string culture in AccountPreferences.SupportedCultures)
+                {
+                    <option value="@culture" lang="@culture">@CultureInfo.GetCultureInfo(culture).NativeName</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="mb-3">
+            <label for="portal-time-zone" class="form-label">@Localizer["PortalTimeZone"]</label>
+            <InputSelect id="portal-time-zone" class="form-select" @bind-Value="_input.TimeZoneId" disabled="@_saving">
+                <option value="">@Localizer["UseBrowserTimeZone"]</option>
+                @foreach (TimeZoneInfo zone in TimeZones)
+                {
+                    <option value="@zone.Id">@zone.DisplayName</option>
+                }
+            </InputSelect>
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@_saving">@Localizer["Save"]</button>
+    </EditForm>
+}
+
+<AuthorizeView Policy="@AdminPermissions.Moderation">
+    <section class="mt-4">
+        <h2>@Localizer["ReportNotificationSettings"]</h2>
+        <ReportNotificationToggle />
+    </section>
+</AuthorizeView>
+
+@code {
+    private static IReadOnlyList<TimeZoneInfo> TimeZones => TimeZoneInfo.GetSystemTimeZones();
+
+    [SupplyParameterFromQuery] private bool Saved { get; set; }
+
+    private SettingsInput? _input;
+    private string? _error;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser? user = await userManager.GetUserAsync((await Authentication.GetAuthenticationStateAsync()).User);
+        if (user is null)
+        {
+            _error = Localizer["AccountOperationFailed"];
+            return;
+        }
+
+        _input = new SettingsInput
+        {
+            Culture = AccountPreferences.SupportedCultures.Contains(user.PreferredCulture) ? user.PreferredCulture : null,
+            TimeZoneId = TimeZones.Any(zone => zone.Id == user.PreferredTimeZoneId) ? user.PreferredTimeZoneId : null
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_input is null || _saving) return;
+        _error = null;
+        string? culture = string.IsNullOrEmpty(_input.Culture) ? null : _input.Culture;
+        string? timeZoneId = string.IsNullOrEmpty(_input.TimeZoneId) ? null : _input.TimeZoneId;
+        if ((culture is not null && !AccountPreferences.SupportedCultures.Contains(culture)) ||
+            (timeZoneId is not null && !TimeZones.Any(zone => zone.Id == timeZoneId)))
+        {
+            _error = Localizer["AccountOperationFailed"];
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            ApplicationUser? user = await userManager.GetUserAsync((await Authentication.GetAuthenticationStateAsync()).User);
+            if (user is not null)
+            {
+                user.PreferredCulture = culture;
+                user.PreferredTimeZoneId = timeZoneId;
+                if ((await userManager.UpdateAsync(user)).Succeeded)
+                {
+                    Navigation.NavigateTo("settings?saved=true", forceLoad: true);
+                    return;
+                }
+            }
+
+            _error = Localizer["AccountOperationFailed"];
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class SettingsInput
+    {
+        public string? Culture { get; set; }
+        public string? TimeZoneId { get; set; }
+    }
+}

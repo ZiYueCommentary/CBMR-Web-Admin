@@ -1,0 +1,40 @@
+@inject IJSRuntime JS
+
+<button type="button" class="btn btn-outline-secondary" aria-pressed="@_enabled"
+        disabled="@(!_interactive || _changing)" @onclick="ToggleAsync">
+    @Localizer[_enabled ? "DisableReportNotifications" : "EnableReportNotifications"]
+</button>
+
+@code {
+    private bool _enabled = true;
+    private bool _changing;
+    private bool _interactive;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _enabled = await JS.InvokeAsync<bool>("reportNotifications.isEnabled");
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+        _interactive = true;
+        StateHasChanged();
+    }
+
+    private async Task ToggleAsync()
+    {
+        if (_changing) return;
+        _changing = true;
+        try
+        {
+            bool enabled = !_enabled;
+            await JS.InvokeVoidAsync("reportNotifications.setEnabled", enabled);
+            _enabled = enabled;
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+        finally { _changing = false; }
+    }
+}

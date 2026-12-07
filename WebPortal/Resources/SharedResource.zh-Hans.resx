@@ -74,6 +74,20 @@
   </data>
   <data name="Save" xml:space="preserve"><value>保存</value>
   </data>
+  <data name="UserSettings" xml:space="preserve"><value>用户设置</value>
+  </data>
+  <data name="PortalLanguage" xml:space="preserve"><value>界面语言</value>
+  </data>
+  <data name="UseBrowserLanguage" xml:space="preserve"><value>跟随浏览器语言</value>
+  </data>
+  <data name="PortalTimeZone" xml:space="preserve"><value>时区</value>
+  </data>
+  <data name="UseBrowserTimeZone" xml:space="preserve"><value>跟随浏览器时区</value>
+  </data>
+  <data name="UserSettingsSaved" xml:space="preserve"><value>用户设置已保存。</value>
+  </data>
+  <data name="ReportNotificationSettings" xml:space="preserve"><value>举报通知</value>
+  </data>
   <data name="Cancel" xml:space="preserve"><value>取消</value>
   </data>
   <data name="PasswordRequired" xml:space="preserve"><value>新账户必须设置密码。</value>

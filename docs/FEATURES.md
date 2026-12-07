@@ -4,12 +4,14 @@
 
 | Area | Feature | What it does | Who can use it |
 | --- | --- | --- | --- |
-| Web · Home | Portal overview | Shows the portal version and the browser's time zone. The portal also translates its interface for supported browser languages and displays times in the browser's time zone. | Visitors and all staff |
+| Web · Home | Portal overview | Shows the portal version and the time zone used by the portal. | Visitors and all staff |
 | Web · Home | Server status and version | Shows known server status and game plugin version. Warns about a version mismatch when detected. | All staff |
 | Web · Portal | Connection warning | Indicates when the portal is not connected to the game server. | Visitors and all staff |
 | Web · Portal | About | Opens the project's public repository from the portal. | Visitors and all staff |
 | Web · Account access | Sign in and out | Sign in with a staff account, optionally stay signed in, and sign out. The sign-in form can reveal or hide the password. | Staff account holders |
 | Web · Account access | Access and error messages | Explains account lockout, access denial, or an application error when applicable. | Visitors and all staff |
+| Web · User Settings | Portal language and time zone | Click your username in the left sidebar to choose the portal interface language and the time zone used for time displays and inputs. Both use the browser's settings by default. | All staff |
+| Web · User Settings | Report notification preference | Turns in-portal alerts and sound for pending and new reports on or off for this browser. | Moderation staff |
 | Web · Central Console | Server-wide broadcast | Sends a titled message to players through in-game chat. | All staff |
 | Web · Central Console | Private player notice | Sends a titled chat message to one selected online player. | Moderation staff |
 | Web · Central Console | Player warning | Sends a warning to an online player. Full admins can also address a warning by SteamID without requiring the player to be online. | Moderation staff; SteamID entry for full admins only |
@@ -30,7 +32,7 @@
 | Web · Reports | Report queue | Switches between pending and handled reports; filters by reporter, reported player, or time range, with sorting and pagination. | Moderation staff |
 | Web · Reports | Reply with a decision | Accepts or rejects a report and sends a private reply to the reporter, or queues the reply if the reporter is offline. | Moderation staff |
 | Web · Reports | Review a handled report | Revisits a decision, submits a review reply, or checks the current reply and its delivery status. | Moderation staff |
-| Web · Reports | Report alerts | Shows a pending-report count and provides optional portal alerts with sound for pending and newly received reports. | Moderation staff |
+| Web · Reports | Pending report count | Shows the number of pending reports next to Reports in the sidebar. | Moderation staff |
 | Web · Announcements | Publish a join announcement | Creates a titled notice with an expiration date or no expiration. Unread notices are shown when a player joins. | Full admins |
 | Web · Announcements | Browse and edit notices | Searches and pages through announcements, checks expiration, and edits active notices. An edit can be sent again to previous readers. | Full admins |
 | Web · Announcements | Announcement readership | Shows which players have been shown an announcement. It does not certify that they read it. | Full admins |

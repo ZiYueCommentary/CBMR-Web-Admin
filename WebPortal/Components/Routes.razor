@@ -26,9 +26,17 @@
 @code {
     private BrowserTimeZone? _browserTimeZone;
 
+    [Parameter] public string? PreferredTimeZoneId { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (PreferredTimeZoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(PreferredTimeZoneId, out TimeZoneInfo? preferredZone))
+            _browserTimeZone = new BrowserTimeZone(preferredZone);
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender || _browserTimeZone is not null) return;
 
         TimeZoneInfo zone = TimeZoneInfo.Utc;
         try

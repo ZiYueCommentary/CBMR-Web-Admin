@@ -91,20 +91,15 @@ public class Program
         builder.Services.AddSingleton<PipeGateway>();
         builder.Services.AddBlazorBootstrap();
 
-        string[] supportedCultures =
-        [
-            "en", "cs", "de", "fa", "fr", "hu", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans", "zh-Hant"
-        ];
         RequestLocalizationOptions localizationOptions = new RequestLocalizationOptions().SetDefaultCulture("en")
-            .AddSupportedCultures(supportedCultures)
-            .AddSupportedUICultures(supportedCultures)
-            .AddInitialRequestCultureProvider(new AcceptLanguageHeaderRequestCultureProvider());
+            .AddSupportedCultures(AccountPreferences.SupportedCultures)
+            .AddSupportedUICultures(AccountPreferences.SupportedCultures)
+            .AddInitialRequestCultureProvider(new AcceptLanguageHeaderRequestCultureProvider())
+            .AddInitialRequestCultureProvider(new CustomRequestCultureProvider(AccountPreferences.LoadForRequestAsync));
 
         WebApplication app = builder.Build();
 
         await DatabaseInitializer.InitializeAsync(app.Services);
-        app.UseRequestLocalization(localizationOptions);
-
         if (!app.Environment.IsDevelopment())
             app.UseExceptionHandler("/Error");
 
@@ -117,6 +112,7 @@ public class Program
         app.UseRouting();
         app.UseRateLimiter();
         app.UseAuthentication();
+        app.UseRequestLocalization(localizationOptions);
         app.UseAuthorization();
         app.UseAntiforgery();
 

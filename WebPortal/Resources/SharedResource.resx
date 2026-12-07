@@ -35,6 +35,13 @@
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="UserSettings" xml:space="preserve"><value>User settings</value></data>
+  <data name="PortalLanguage" xml:space="preserve"><value>Portal language</value></data>
+  <data name="UseBrowserLanguage" xml:space="preserve"><value>Use browser language</value></data>
+  <data name="PortalTimeZone" xml:space="preserve"><value>Time zone</value></data>
+  <data name="UseBrowserTimeZone" xml:space="preserve"><value>Use browser time zone</value></data>
+  <data name="UserSettingsSaved" xml:space="preserve"><value>User settings saved.</value></data>
+  <data name="ReportNotificationSettings" xml:space="preserve"><value>Report notifications</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="PasswordRequired" xml:space="preserve"><value>A password is required for a new account.</value></data>
   <data name="GeneratePassword" xml:space="preserve"><value>Generate password</value></data>
