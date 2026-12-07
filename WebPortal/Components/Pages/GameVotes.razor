@@ -119,11 +119,11 @@ else
                                         <button class="btn btn-sm btn-success" type="button" disabled="@(_busy || _error)" @onclick="() => ConfirmAsync(vote, GameVoteAction.ForcePass)">@Localizer["GameVoteForcePass"]</button>
                                         <button class="btn btn-sm btn-danger" type="button" disabled="@(_busy || _error)" @onclick="() => ConfirmAsync(vote, GameVoteAction.Reject)">@Localizer["GameVoteReject"]</button>
                                     }
-                                    else
-                                    {
-                                        <button class="btn btn-sm btn-outline-secondary" type="button" disabled="@(_busy || _error)" @onclick="() => ConfirmAsync(vote, GameVoteAction.EndPoll)">@Localizer["GameVoteEndPoll"]</button>
-                                    }
                                     <button class="btn btn-sm btn-outline-secondary" type="button" @onclick="() => ShowDetailsAsync(vote)">@Localizer["GameVoteDetails"]</button>
+                                    @if (vote.Kind != GameVoteKind.Kick)
+                                    {
+                                        <button class="btn btn-sm btn-danger" type="button" disabled="@(_busy || _error)" @onclick="() => ConfirmAsync(vote, GameVoteAction.EndPoll)">@Localizer["GameVoteEndPoll"]</button>
+                                    }
                                 </div>
                             </td>
                         }
