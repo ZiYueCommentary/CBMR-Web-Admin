@@ -17,8 +17,9 @@ using System.Diagnostics;
 
 namespace CbmrWebAdmin.WebPortal;
 
-internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAt, string Path,
-    string? WorkingDirectory, string[]? Arguments);
+internal sealed record ServerLaunchInfo(string Path, string? WorkingDirectory, string[]? Arguments);
+
+internal sealed record ServerRestartTarget(ServerLaunchInfo Launch, int? ProcessId = null, DateTime StartedAt = default);
 
 internal static class ServerProcess
 {
@@ -61,8 +62,8 @@ internal static class ServerProcess
     {
         if (!Path.IsPathFullyQualified(path) || !MatchesPath(process, path)) return null;
 
-        return new ServerRestartTarget(process.Id, process.StartTime, Path.GetFullPath(path),
-            workingDirectory, arguments);
+        return new ServerRestartTarget(new ServerLaunchInfo(Path.GetFullPath(path), workingDirectory, arguments),
+            process.Id, process.StartTime);
     }
 
     public static async Task<string> ForceRestartAsync(ServerRestartTarget? target)
@@ -75,13 +76,17 @@ internal static class ServerProcess
             if (target is null)
                 throw new InvalidOperationException("The portal has not verified a server process to restart.");
 
+            ServerLaunchInfo launch = target.Launch;
+            string executable = launch.Path;
+            if (string.IsNullOrWhiteSpace(executable) || !Path.IsPathFullyQualified(executable))
+                throw new InvalidOperationException("The server executable path is not absolute.");
+
             using Process? previous = OpenRunningProcess(target);
-            string executable = target.Path;
             if (previous is null && IsRunning(executable))
                 throw new InvalidOperationException("The executable is already running in an unverified server process.");
 
             using FileStream executableFile = File.Open(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
-            string workingDirectory = target.WorkingDirectory ?? Path.GetDirectoryName(executable)!;
+            string workingDirectory = launch.WorkingDirectory ?? Path.GetDirectoryName(executable)!;
             if (!Path.IsPathFullyQualified(workingDirectory) || !Directory.Exists(workingDirectory))
                 throw new InvalidOperationException("The server working directory does not exist.");
 
@@ -91,7 +96,7 @@ internal static class ServerProcess
                 UseShellExecute = false
             };
 
-            foreach (string argument in target.Arguments ?? [])
+            foreach (string argument in launch.Arguments ?? [])
                 startInfo.ArgumentList.Add(argument);
 
             if (previous is not null)
@@ -123,10 +128,12 @@ internal static class ServerProcess
 
     private static Process? OpenRunningProcess(ServerRestartTarget target)
     {
+        if (target.ProcessId is not { } processId) return null;
+
         Process process;
         try
         {
-            process = Process.GetProcessById(target.ProcessId);
+            process = Process.GetProcessById(processId);
         }
         catch (ArgumentException)
         {
@@ -139,7 +146,7 @@ internal static class ServerProcess
             if (process.HasExited) return null;
             _ = process.SafeHandle;
             if (process.HasExited || process.StartTime != target.StartedAt) return null;
-            if (!MatchesPath(process, target.Path))
+            if (!MatchesPath(process, target.Launch.Path))
                 throw new InvalidOperationException("The server process does not match the reported executable.");
 
             verified = true;

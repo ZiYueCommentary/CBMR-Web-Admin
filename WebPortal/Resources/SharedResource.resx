@@ -161,7 +161,7 @@ If you are server admin, please log in first.</value></data>
     <value>This will start the server, stopping it first if it is running. Players will not be notified.</value>
   </data>
   <data name="ForceRestartFailed" xml:space="preserve">
-    <value>Could not complete the force restart. The portal must first connect to the running server. Review the portal logs for details.</value>
+    <value>Could not complete the force restart. If the portal has never verified this server while running, start it manually once. Review the portal logs for details.</value>
   </data>
   <data name="ForceRestartProcessStarted" xml:space="preserve">
     <value>The server process started. Check the server status to see when it is ready.</value>

@@ -19,10 +19,11 @@ using CbmrWebAdmin.Shared;
 
 namespace CbmrWebAdmin.WebPortal;
 
-public class PipeBackgroundService(
+internal sealed class PipeBackgroundService(
     PipeMessageQueue queue,
     ServerLocation serverLocation,
     PipeConnectionState connectionState,
+    ServerLaunchStore launchStore,
     ILogger<PipeBackgroundService> logger,
     IConfiguration configuration) : BackgroundService
 {
@@ -31,12 +32,16 @@ public class PipeBackgroundService(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         TimeSpan reconnectDelay = GetReconnectDelay();
+        string pipeName = PipeNames.Resolve(configuration["PipeName"]);
+        ServerRestartTarget? lastVerifiedTarget = null;
+        if (OperatingSystem.IsWindows() && launchStore.Load(pipeName) is { } launch)
+            connectionState.RestartTarget = lastVerifiedTarget = new ServerRestartTarget(launch);
 
         while (true)
         {
             using NamedPipeClientStream pipe = new(
                 ".",
-                PipeNames.Resolve(configuration["PipeName"]),
+                pipeName,
                 PipeDirection.InOut,
                 PipeOptions.Asynchronous);
             try
@@ -45,7 +50,13 @@ public class PipeBackgroundService(
                 {
                     timeout.CancelAfter(PipeGateway.RequestTimeout);
                     await pipe.ConnectAsync(timeout.Token);
-                    await RequestServerLocationAsync(pipe, timeout.Token);
+                    ServerRestartTarget? target = await RequestServerLocationAsync(pipe, timeout.Token);
+                    connectionState.RestartTarget = target;
+                    if (target is not null && OperatingSystem.IsWindows())
+                    {
+                        lastVerifiedTarget = target;
+                        launchStore.Save(pipeName, target.Launch);
+                    }
                     queue.MarkConnected();
                     connectionState.IsConnected = true;
                 }
@@ -64,6 +75,7 @@ public class PipeBackgroundService(
                 connectionState.IsConnected = false;
                 queue.MarkDisconnected();
                 pipe.Dispose();
+                connectionState.RestartTarget = lastVerifiedTarget;
             }
 
             try
@@ -111,7 +123,8 @@ public class PipeBackgroundService(
         }
     }
 
-    private async Task RequestServerLocationAsync(NamedPipeClientStream pipe, CancellationToken cancellationToken)
+    private async Task<ServerRestartTarget?> RequestServerLocationAsync(NamedPipeClientStream pipe,
+        CancellationToken cancellationToken)
     {
         PipeEnvelope request = PipeEnvelope.CreateRequest(PipeMessageType.WhereAreYou);
         await PipeProtocol.WriteAsync(pipe, request, cancellationToken);
@@ -152,8 +165,8 @@ public class PipeBackgroundService(
                 logger.LogDebug(exception, "Could not determine the server process for force restart.");
             }
         }
-        connectionState.RestartTarget = restartTarget;
         logger.LogInformation("Connected to server at {ServerPath}.", serverLocation.Path);
+        return restartTarget;
     }
 
     private TimeSpan GetReconnectDelay()
