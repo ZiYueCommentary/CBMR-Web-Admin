@@ -5,19 +5,21 @@
 
 <button class="btn btn-primary" @onclick="ShowModal">@Localizer["Broadcast"]</button>
 
-<Modal @ref="_modal" Title="@Localizer["SendBroadcast"]">
-    <BodyTemplate>
-        <div class="d-flex p-2 align-items-center">
-            <CheckboxInput Label="@Localizer["ShowAdminName", _accountName]" @bind-Value="_showAdminName"/>
-        </div>
-        <TextAreaInput @bind-Value="@_message" Rows="3" Disabled="false"
-                       Placeholder="@Localizer["BroadcastContent"]"/>
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
-        <Button Color="ButtonColor.Primary" @onclick="SendBroadcast">@Localizer["Send"]</Button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer["SendBroadcast"]">
+        <BodyTemplate>
+            <div class="d-flex p-2 align-items-center">
+                <CheckboxInput Label="@Localizer["ShowAdminName", _accountName]" @bind-Value="_showAdminName"/>
+            </div>
+            <TextAreaInput @bind-Value="@_message" Rows="3" Disabled="false"
+                           Placeholder="@Localizer["BroadcastContent"]"/>
+        </BodyTemplate>
+        <FooterTemplate>
+            <Button Color="ButtonColor.Secondary" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
+            <Button Color="ButtonColor.Primary" @onclick="SendBroadcast">@Localizer["Send"]</Button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     private Modal _modal = null!;

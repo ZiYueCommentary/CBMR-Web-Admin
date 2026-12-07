@@ -3,45 +3,47 @@
 
 <button type="button" class="btn @(ReadOnly ? "btn-outline-secondary" : "btn-primary") text-nowrap"
         disabled="@_busy" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
-<Modal @ref="_modal" Title="@($"{Localizer[ActionLabel]} #{Report.Id}")">
-    <BodyTemplate>
-        <p class="text-break" style="white-space: pre-wrap">@Report.ReporterName: @Report.Content</p>
-        @if (ReadOnly)
-        {
-            <p class="text-break" style="white-space: pre-wrap">@Report.Reply</p>
-            <p class="text-break mb-0">
-                @Report.RepliedBy · <BrowserTimestamp Utc="Report.HandledAtUtc" Format="g" /><br />
-                @Localizer[Report.ReplyDeliveredAtUtc is null ? "ReportReplyPendingDelivery" : "ReportReplyDelivered"]
-                <BrowserTimestamp Utc="Report.ReplyDeliveredAtUtc" Format="g" />
-            </p>
-        }
-        else
-        {
-            <fieldset disabled="@_busy" class="mb-3">
-                <legend class="fs-6">@Localizer["ReportOutcomeRequired"]</legend>
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-accept")" required
-                           checked="@(_accepted == true)" @onchange="() => _accepted = true" />
-                    <label class="form-check-label" for="@(_outcomeGroup + "-accept")">@Localizer["ReportAccepted"]</label>
-                </div>
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-reject")" required
-                           checked="@(_accepted == false)" @onchange="() => _accepted = false" />
-                    <label class="form-check-label" for="@(_outcomeGroup + "-reject")">@Localizer["ReportRejected"]</label>
-                </div>
-            </fieldset>
-            <textarea class="form-control" rows="4" maxlength="2000" @bind="_reply" disabled="@_busy" aria-label="@Localizer["ReportReply"]"></textarea>
-            @if (_failed) { <p class="text-danger">@Localizer["ReportReplyFailed"]</p> }
-        }
-    </BodyTemplate>
-    <FooterTemplate>
-        <button class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Close"]</button>
-        @if (!ReadOnly)
-        {
-            <button class="btn btn-primary" disabled="@(_busy || _accepted is null || string.IsNullOrWhiteSpace(_reply))" @onclick="ReplyAsync">@Localizer["Send"]</button>
-        }
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@($"{Localizer[ActionLabel]} #{Report.Id}")">
+        <BodyTemplate>
+            <p class="text-break" style="white-space: pre-wrap">@Report.ReporterName: @Report.Content</p>
+            @if (ReadOnly)
+            {
+                <p class="text-break" style="white-space: pre-wrap">@Report.Reply</p>
+                <p class="text-break mb-0">
+                    @Report.RepliedBy · <BrowserTimestamp Utc="Report.HandledAtUtc" Format="g" /><br />
+                    @Localizer[Report.ReplyDeliveredAtUtc is null ? "ReportReplyPendingDelivery" : "ReportReplyDelivered"]
+                    <BrowserTimestamp Utc="Report.ReplyDeliveredAtUtc" Format="g" />
+                </p>
+            }
+            else
+            {
+                <fieldset disabled="@_busy" class="mb-3">
+                    <legend class="fs-6">@Localizer["ReportOutcomeRequired"]</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-accept")" required
+                               checked="@(_accepted == true)" @onchange="() => _accepted = true" />
+                        <label class="form-check-label" for="@(_outcomeGroup + "-accept")">@Localizer["ReportAccepted"]</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="@_outcomeGroup" id="@(_outcomeGroup + "-reject")" required
+                               checked="@(_accepted == false)" @onchange="() => _accepted = false" />
+                        <label class="form-check-label" for="@(_outcomeGroup + "-reject")">@Localizer["ReportRejected"]</label>
+                    </div>
+                </fieldset>
+                <textarea class="form-control" rows="4" maxlength="2000" @bind="_reply" disabled="@_busy" aria-label="@Localizer["ReportReply"]"></textarea>
+                @if (_failed) { <p class="text-danger">@Localizer["ReportReplyFailed"]</p> }
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Close"]</button>
+            @if (!ReadOnly)
+            {
+                <button class="btn btn-primary" disabled="@(_busy || _accepted is null || string.IsNullOrWhiteSpace(_reply))" @onclick="ReplyAsync">@Localizer["Send"]</button>
+            }
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [Parameter, EditorRequired] public ReportRecord Report { get; set; } = null!;

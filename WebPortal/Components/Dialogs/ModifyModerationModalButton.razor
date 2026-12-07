@@ -5,42 +5,44 @@
 
 <button type="button" class="btn btn-primary" disabled="@(Disabled || _sending || TimeZone is null)" @onclick="ShowModal">@Localizer["ModifyModeration"]</button>
 
-<Modal @ref="_modal" Title="@Localizer[IsMute ? "ModifyMute" : "ModifyBan"]">
-    <BodyTemplate>
-        <p>@SteamId</p>
-        @if (_errorMessage is not null)
-        {
-            <div class="alert alert-danger" role="alert">@_errorMessage</div>
-        }
-        <div class="mb-2">@Localizer["ModerationExpiresAt"]</div>
-        @if (_limitedBan)
-        {
-            <p class="form-text">@Localizer["PatrollerBanLimit"]</p>
-        }
-        else
-        {
-            <div class="form-check mb-3">
-                <label class="form-check-label">
-                    <input class="form-check-input" type="checkbox" @bind="_permanent" disabled="@_sending" />
-                    @Localizer["ModerationPermanent"]
-                </label>
-            </div>
-        }
-        @if (!_permanent)
-        {
-            <div class="d-flex gap-2 align-items-center mb-3">
-                <DateInput TValue="DateOnly?" @bind-Value="_date" Disabled="_sending" />
-                <TimeInput TValue="TimeOnly?" @bind-Value="_time" Disabled="_sending" />
-            </div>
-        }
-        <label class="form-label">@Localizer["ModerationReason"]</label>
-        <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending" Placeholder="@Localizer["ModerationReason"]" />
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="HideModal">@Localizer["Close"]</Button>
-        <Button Color="ButtonColor.Primary" Disabled="@(_sending || InvalidInput)" @onclick="SaveAsync">@Localizer["SaveModeration"]</Button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer[IsMute ? "ModifyMute" : "ModifyBan"]">
+        <BodyTemplate>
+            <p>@SteamId</p>
+            @if (_errorMessage is not null)
+            {
+                <div class="alert alert-danger" role="alert">@_errorMessage</div>
+            }
+            <div class="mb-2">@Localizer["ModerationExpiresAt"]</div>
+            @if (_limitedBan)
+            {
+                <p class="form-text">@Localizer["PatrollerBanLimit"]</p>
+            }
+            else
+            {
+                <div class="form-check mb-3">
+                    <label class="form-check-label">
+                        <input class="form-check-input" type="checkbox" @bind="_permanent" disabled="@_sending" />
+                        @Localizer["ModerationPermanent"]
+                    </label>
+                </div>
+            }
+            @if (!_permanent)
+            {
+                <div class="d-flex gap-2 align-items-center mb-3">
+                    <DateInput TValue="DateOnly?" @bind-Value="_date" Disabled="_sending" />
+                    <TimeInput TValue="TimeOnly?" @bind-Value="_time" Disabled="_sending" />
+                </div>
+            }
+            <label class="form-label">@Localizer["ModerationReason"]</label>
+            <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending" Placeholder="@Localizer["ModerationReason"]" />
+        </BodyTemplate>
+        <FooterTemplate>
+            <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="HideModal">@Localizer["Close"]</Button>
+            <Button Color="ButtonColor.Primary" Disabled="@(_sending || InvalidInput)" @onclick="SaveAsync">@Localizer["SaveModeration"]</Button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }

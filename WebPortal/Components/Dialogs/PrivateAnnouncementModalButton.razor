@@ -7,34 +7,36 @@
     @Localizer["PrivateAnnouncement"]
 </button>
 
-<Modal @ref="_modal" Title="@Localizer["SendPrivateAnnouncement"]">
-    <BodyTemplate>
-        <div class="mb-3">
-            <label class="form-label" for="private-announcement-player">@Localizer["PrivateAnnouncementRecipient"]</label>
-            <select id="private-announcement-player" class="form-select" @bind="_steamId"
-                    disabled="@(_loading || _sending || _players.Count == 0)">
-                <option value="">@Localizer[_loading ? "Loading" : "SelectPrivateAnnouncementRecipient"]</option>
-                @foreach (WebPlayer player in _players)
-                {
-                    <option value="@player.SteamId">@player.Name (@player.SteamId)</option>
-                }
-            </select>
-        </div>
-        <div>
-            <label class="form-label" for="private-announcement-content">@Localizer["AnnouncementContent"]</label>
-            <textarea id="private-announcement-content" class="form-control" rows="3"
-                      @bind="_message" @bind:event="oninput" disabled="@_sending"></textarea>
-        </div>
-        @if (_errorMessage is not null)
-        {
-            <div class="alert alert-warning mt-3 mb-0" role="alert">@_errorMessage</div>
-        }
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" @onclick="HideModalAsync" Disabled="@_sending">@Localizer["Close"]</Button>
-        <Button Color="ButtonColor.Primary" @onclick="SendAsync" Disabled="@(!CanSend)">@Localizer["Send"]</Button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer["SendPrivateAnnouncement"]">
+        <BodyTemplate>
+            <div class="mb-3">
+                <label class="form-label" for="private-announcement-player">@Localizer["PrivateAnnouncementRecipient"]</label>
+                <select id="private-announcement-player" class="form-select" @bind="_steamId"
+                        disabled="@(_loading || _sending || _players.Count == 0)">
+                    <option value="">@Localizer[_loading ? "Loading" : "SelectPrivateAnnouncementRecipient"]</option>
+                    @foreach (WebPlayer player in _players)
+                    {
+                        <option value="@player.SteamId">@player.Name (@player.SteamId)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="private-announcement-content">@Localizer["AnnouncementContent"]</label>
+                <textarea id="private-announcement-content" class="form-control" rows="3"
+                          @bind="_message" @bind:event="oninput" disabled="@_sending"></textarea>
+            </div>
+            @if (_errorMessage is not null)
+            {
+                <div class="alert alert-warning mt-3 mb-0" role="alert">@_errorMessage</div>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <Button Color="ButtonColor.Secondary" @onclick="HideModalAsync" Disabled="@_sending">@Localizer["Close"]</Button>
+            <Button Color="ButtonColor.Primary" @onclick="SendAsync" Disabled="@(!CanSend)">@Localizer["Send"]</Button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     private Modal _modal = null!;

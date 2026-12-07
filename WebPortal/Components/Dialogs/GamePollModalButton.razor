@@ -5,46 +5,48 @@
     @Localizer["GameVoteCreatePoll"]
 </button>
 
-<Modal @ref="_modal" Title="@Localizer["GameVoteCreatePoll"]">
-    <BodyTemplate>
-        @if (_confirming)
-        {
-            <p class="mb-0 text-break">@Localizer["GameVoteConfirmPoll", _question.Trim()]</p>
-        }
-        else
-        {
-            <label for="@(_id + "-question")" class="form-label">@Localizer["GameVoteQuestion"]</label>
-            <input id="@(_id + "-question")" class="form-control mb-3" maxlength="120" @bind="_question" @bind:event="oninput" disabled="@_busy" />
-            <label for="@(_id + "-description")" class="form-label">@Localizer["GameVoteDescription"]</label>
-            <input id="@(_id + "-description")" class="form-control mb-3" maxlength="160" @bind="_description"
-                   placeholder="@Localizer["GameVoteDescriptionHint"]" disabled="@_busy" />
-            <div class="form-label">@Localizer["GameVoteDeadline"]</div>
-            <ExpiryFields @bind-Value="_expiry" AllowPermanent="false" PermanentLabel="" Disabled="_busy" />
-            <div class="form-text mb-3">@Localizer["GameVoteOptionsHint"]</div>
-            <div class="form-check">
-                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_broadcast" disabled="@_busy" /> @Localizer["GameVoteBroadcast"]</label>
-            </div>
-            <div class="form-check">
-                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_showOnJoin" disabled="@_busy" /> @Localizer["GameVoteShowOnJoin"]</label>
-            </div>
-        }
-        @if (_error is not null) { <p class="text-danger mt-2 mb-0">@_error</p> }
-    </BodyTemplate>
-    <FooterTemplate>
-        @if (_confirming)
-        {
-            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _confirming = false">@Localizer["GameVoteBackToPoll"]</button>
-            <button type="button" class="btn btn-primary" disabled="@(_busy || Disabled)" @onclick="CreateAsync">@Localizer["GameVoteConfirmCreate"]</button>
-        }
-        else
-        {
-            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Cancel"]</button>
-            <button type="button" class="btn btn-primary" disabled="@(_busy || Disabled || string.IsNullOrWhiteSpace(_question) || !_expiry.IsComplete)" @onclick="ConfirmCreate">
-                @Localizer["GameVoteCreate"]
-            </button>
-        }
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer["GameVoteCreatePoll"]">
+        <BodyTemplate>
+            @if (_confirming)
+            {
+                <p class="mb-0 text-break">@Localizer["GameVoteConfirmPoll", _question.Trim()]</p>
+            }
+            else
+            {
+                <label for="@(_id + "-question")" class="form-label">@Localizer["GameVoteQuestion"]</label>
+                <input id="@(_id + "-question")" class="form-control mb-3" maxlength="120" @bind="_question" @bind:event="oninput" disabled="@_busy" />
+                <label for="@(_id + "-description")" class="form-label">@Localizer["GameVoteDescription"]</label>
+                <input id="@(_id + "-description")" class="form-control mb-3" maxlength="160" @bind="_description"
+                       placeholder="@Localizer["GameVoteDescriptionHint"]" disabled="@_busy" />
+                <div class="form-label">@Localizer["GameVoteDeadline"]</div>
+                <ExpiryFields @bind-Value="_expiry" AllowPermanent="false" PermanentLabel="" Disabled="_busy" />
+                <div class="form-text mb-3">@Localizer["GameVoteOptionsHint"]</div>
+                <div class="form-check">
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_broadcast" disabled="@_busy" /> @Localizer["GameVoteBroadcast"]</label>
+                </div>
+                <div class="form-check">
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_showOnJoin" disabled="@_busy" /> @Localizer["GameVoteShowOnJoin"]</label>
+                </div>
+            }
+            @if (_error is not null) { <p class="text-danger mt-2 mb-0">@_error</p> }
+        </BodyTemplate>
+        <FooterTemplate>
+            @if (_confirming)
+            {
+                <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _confirming = false">@Localizer["GameVoteBackToPoll"]</button>
+                <button type="button" class="btn btn-primary" disabled="@(_busy || Disabled)" @onclick="CreateAsync">@Localizer["GameVoteConfirmCreate"]</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Cancel"]</button>
+                <button type="button" class="btn btn-primary" disabled="@(_busy || Disabled || string.IsNullOrWhiteSpace(_question) || !_expiry.IsComplete)" @onclick="ConfirmCreate">
+                    @Localizer["GameVoteCreate"]
+                </button>
+            }
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }

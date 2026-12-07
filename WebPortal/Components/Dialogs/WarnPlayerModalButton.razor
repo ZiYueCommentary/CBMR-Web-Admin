@@ -5,43 +5,45 @@
 
 <button type="button" class="btn btn-warning" disabled="@(_loading || _sending)" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
 
-<Modal @ref="_modal" Title="@Localizer[ActionLabel]">
-    <BodyTemplate>
-        @if (SelectOnlinePlayer)
-        {
-            <div class="mb-3">
-                <label for="@_steamIdInput" class="form-label">@Localizer["PrivateAnnouncementRecipient"]</label>
-                <select id="@_steamIdInput" class="form-select" @bind="_steamId"
-                        disabled="@(_loading || _sending || _players.Count == 0)">
-                    <option value="">@Localizer[_loading ? "Loading" : "SelectPrivateAnnouncementRecipient"]</option>
-                    @foreach (WebPlayer player in _players)
-                    {
-                        <option value="@player.SteamId">@player.Name (@player.SteamId)</option>
-                    }
-                </select>
-            </div>
-        }
-        else
-        {
-            <div class="mb-3">
-                <label for="@_steamIdInput" class="form-label">@Localizer["SteamID"]</label>
-                <input id="@_steamIdInput" class="form-control" type="text" @bind="_steamId" @bind:event="oninput" required maxlength="64"
-                       disabled="@_sending" placeholder="@Localizer["SteamIdPlaceholder"]" />
-            </div>
-        }
-        <label for="@_reasonInput" class="form-label">@Localizer["WarningReason"]</label>
-        <textarea id="@_reasonInput" class="form-control" rows="3" required maxlength="2000"
-                  @bind="_reason" @bind:event="oninput" disabled="@_sending"></textarea>
-        @if (_playersError is not null)
-        {
-            <div class="alert alert-warning mt-3 mb-0" role="alert">@_playersError</div>
-        }
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="HideAsync">@Localizer["Close"]</Button>
-        <Button Color="ButtonColor.Primary" Disabled="@(!CanSubmit)" @onclick="SendAsync">@Localizer["Send"]</Button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer[ActionLabel]">
+        <BodyTemplate>
+            @if (SelectOnlinePlayer)
+            {
+                <div class="mb-3">
+                    <label for="@_steamIdInput" class="form-label">@Localizer["PrivateAnnouncementRecipient"]</label>
+                    <select id="@_steamIdInput" class="form-select" @bind="_steamId"
+                            disabled="@(_loading || _sending || _players.Count == 0)">
+                        <option value="">@Localizer[_loading ? "Loading" : "SelectPrivateAnnouncementRecipient"]</option>
+                        @foreach (WebPlayer player in _players)
+                        {
+                            <option value="@player.SteamId">@player.Name (@player.SteamId)</option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label for="@_steamIdInput" class="form-label">@Localizer["SteamID"]</label>
+                    <input id="@_steamIdInput" class="form-control" type="text" @bind="_steamId" @bind:event="oninput" required maxlength="64"
+                           disabled="@_sending" placeholder="@Localizer["SteamIdPlaceholder"]" />
+                </div>
+            }
+            <label for="@_reasonInput" class="form-label">@Localizer["WarningReason"]</label>
+            <textarea id="@_reasonInput" class="form-control" rows="3" required maxlength="2000"
+                      @bind="_reason" @bind:event="oninput" disabled="@_sending"></textarea>
+            @if (_playersError is not null)
+            {
+                <div class="alert alert-warning mt-3 mb-0" role="alert">@_playersError</div>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="HideAsync">@Localizer["Close"]</Button>
+            <Button Color="ButtonColor.Primary" Disabled="@(!CanSubmit)" @onclick="SendAsync">@Localizer["Send"]</Button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [Parameter] public bool SelectOnlinePlayer { get; set; }

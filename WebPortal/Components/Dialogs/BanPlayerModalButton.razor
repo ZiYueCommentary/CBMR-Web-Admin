@@ -5,37 +5,39 @@
 
 <button type="button" class="btn btn-danger" disabled="@(_sending || TimeZone is null)" @onclick="ShowModal">@Localizer[Player is null ? "BanOfflinePlayer" : "Ban"]</button>
 
-<Modal @ref="_modal" Title="@Localizer[Player is null ? "BanOfflinePlayer" : "BanPlayer"]">
-    <BodyTemplate>
-        @if (Player is null)
-        {
-            <div class="mb-3">
-                <input class="form-control" type="text" @bind="_steamId" @bind:event="oninput" required maxlength="64"
-                       disabled="@_sending" placeholder="@Localizer["SteamIdPlaceholder"]" aria-label="@Localizer["SteamIdPlaceholder"]" />
-            </div>
-        }
-        else
-        {
-            <div class="d-flex gap-2 align-items-center mb-3">
-                <span>@Player.Name</span>
-                <span class="text-muted">@Player.SteamId</span>
-            </div>
-        }
-        @if (_isPatroller)
-        {
-            <p class="form-text">@Localizer["PatrollerBanLimit"]</p>
-        }
-        <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["PermanentBan"]" DurationAmountKey="BanDurationAmount"
-                      MaximumDuration="@(_isPatroller ? TimeSpan.FromDays(BanPlayerRequest.PatrollerMaximumDays) : null)" Disabled="_sending" />
-        <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending"
-                       Placeholder="@Localizer["BanReason"]"/>
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
-        <Button Color="ButtonColor.Primary" Disabled="@(!CanSubmit)"
-                @onclick="SendBanRequest">@Localizer["Ban"]</Button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer[Player is null ? "BanOfflinePlayer" : "BanPlayer"]">
+        <BodyTemplate>
+            @if (Player is null)
+            {
+                <div class="mb-3">
+                    <input class="form-control" type="text" @bind="_steamId" @bind:event="oninput" required maxlength="64"
+                           disabled="@_sending" placeholder="@Localizer["SteamIdPlaceholder"]" aria-label="@Localizer["SteamIdPlaceholder"]" />
+                </div>
+            }
+            else
+            {
+                <div class="d-flex gap-2 align-items-center mb-3">
+                    <span>@Player.Name</span>
+                    <span class="text-muted">@Player.SteamId</span>
+                </div>
+            }
+            @if (_isPatroller)
+            {
+                <p class="form-text">@Localizer["PatrollerBanLimit"]</p>
+            }
+            <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["PermanentBan"]" DurationAmountKey="BanDurationAmount"
+                          MaximumDuration="@(_isPatroller ? TimeSpan.FromDays(BanPlayerRequest.PatrollerMaximumDays) : null)" Disabled="_sending" />
+            <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending"
+                           Placeholder="@Localizer["BanReason"]"/>
+        </BodyTemplate>
+        <FooterTemplate>
+            <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
+            <Button Color="ButtonColor.Primary" Disabled="@(!CanSubmit)"
+                    @onclick="SendBanRequest">@Localizer["Ban"]</Button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }

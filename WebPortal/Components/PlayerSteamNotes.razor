@@ -90,72 +90,76 @@ else
     </div>
 }
 
-<Modal @ref="_editor" Title="@Localizer[_selected is null ? "PlayerSteamNotesAdd" : "PlayerSteamNotesEdit"]">
-    <BodyTemplate>
-        <form id="steam-note-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-            <div class="mb-3">
-                <label for="steam-note-player" class="form-label">@Localizer["PlayerSteamNotesName"]</label>
-                <input id="steam-note-player" class="form-control" required maxlength="200"
-                       @bind="_playerName" @bind:event="oninput" disabled="@_busy" />
-            </div>
-            <div class="mb-3">
-                <label for="steam-note-text" class="form-label">@Localizer["PlayerSteamNotesNote"]</label>
-                <textarea id="steam-note-text" class="form-control" rows="3" maxlength="10000"
-                          @bind="_noteText" @bind:event="oninput" disabled="@_busy"></textarea>
-            </div>
-            <fieldset disabled="@_busy">
-                <legend class="fs-6">@Localizer["AdminNotesSteamAccounts"]</legend>
-                @foreach (var row in _accountInputs)
-                {
-                    <div class="row gx-2 align-items-end mb-2" @key="row">
-                        <div class="col">
-                            <label for="@("steam-id-" + row.InputId)" class="form-label">@Localizer["SteamID"]</label>
-                            <input id="@("steam-id-" + row.InputId)" class="form-control" required maxlength="64"
-                                   @bind="row.SteamId" @bind:event="oninput" />
-                        </div>
-                        <div class="col">
-                            <label for="@("steam-remark-" + row.InputId)" class="form-label">@Localizer["PlayerSteamNotesRemark"]</label>
-                            <input id="@("steam-remark-" + row.InputId)" class="form-control" maxlength="200"
-                                   @bind="row.Remark" @bind:event="oninput" />
-                        </div>
-                        @if (_accountInputs.Count > 1)
-                        {
-                            <div class="col-auto">
-                                <button type="button" class="btn btn-outline-danger"
-                                        @onclick="() => _accountInputs.Remove(row)">@Localizer["PlayerSteamNotesRemoveSteam"]</button>
+<ModalPortal>
+    <Modal @ref="_editor" Title="@Localizer[_selected is null ? "PlayerSteamNotesAdd" : "PlayerSteamNotesEdit"]">
+        <BodyTemplate>
+            <form id="steam-note-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+                <div class="mb-3">
+                    <label for="steam-note-player" class="form-label">@Localizer["PlayerSteamNotesName"]</label>
+                    <input id="steam-note-player" class="form-control" required maxlength="200"
+                           @bind="_playerName" @bind:event="oninput" disabled="@_busy" />
+                </div>
+                <div class="mb-3">
+                    <label for="steam-note-text" class="form-label">@Localizer["PlayerSteamNotesNote"]</label>
+                    <textarea id="steam-note-text" class="form-control" rows="3" maxlength="10000"
+                              @bind="_noteText" @bind:event="oninput" disabled="@_busy"></textarea>
+                </div>
+                <fieldset disabled="@_busy">
+                    <legend class="fs-6">@Localizer["AdminNotesSteamAccounts"]</legend>
+                    @foreach (var row in _accountInputs)
+                    {
+                        <div class="row gx-2 align-items-end mb-2" @key="row">
+                            <div class="col">
+                                <label for="@("steam-id-" + row.InputId)" class="form-label">@Localizer["SteamID"]</label>
+                                <input id="@("steam-id-" + row.InputId)" class="form-control" required maxlength="64"
+                                       @bind="row.SteamId" @bind:event="oninput" />
                             </div>
-                        }
-                    </div>
-                }
-                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => _accountInputs.Add(new())">
-                    @Localizer["PlayerSteamNotesAddSteam"]
-                </button>
-            </fieldset>
-        </form>
-        @if (_modalError is not null)
-        {
-            <p class="text-danger mt-3 mb-0" role="alert">@Localizer[_modalError]</p>
-        }
-    </BodyTemplate>
-    <FooterTemplate>
-        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _editor.HideAsync()">@Localizer["Cancel"]</button>
-        <button type="submit" class="btn btn-primary" form="steam-note-form" disabled="@_busy">@Localizer["Save"]</button>
-    </FooterTemplate>
-</Modal>
+                            <div class="col">
+                                <label for="@("steam-remark-" + row.InputId)" class="form-label">@Localizer["PlayerSteamNotesRemark"]</label>
+                                <input id="@("steam-remark-" + row.InputId)" class="form-control" maxlength="200"
+                                       @bind="row.Remark" @bind:event="oninput" />
+                            </div>
+                            @if (_accountInputs.Count > 1)
+                            {
+                                <div class="col-auto">
+                                    <button type="button" class="btn btn-outline-danger"
+                                            @onclick="() => _accountInputs.Remove(row)">@Localizer["PlayerSteamNotesRemoveSteam"]</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => _accountInputs.Add(new())">
+                        @Localizer["PlayerSteamNotesAddSteam"]
+                    </button>
+                </fieldset>
+            </form>
+            @if (_modalError is not null)
+            {
+                <p class="text-danger mt-3 mb-0" role="alert">@Localizer[_modalError]</p>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _editor.HideAsync()">@Localizer["Cancel"]</button>
+            <button type="submit" class="btn btn-primary" form="steam-note-form" disabled="@_busy">@Localizer["Save"]</button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
-<Modal @ref="_deleteModal" Title="@Localizer["PlayerSteamNotesDelete"]">
-    <BodyTemplate>
-        <p>@Localizer["PlayerSteamNotesConfirmDelete", _selected?.PlayerName ?? ""]</p>
-        @if (_modalError is not null)
-        {
-            <p class="text-danger mb-0" role="alert">@Localizer[_modalError]</p>
-        }
-    </BodyTemplate>
-    <FooterTemplate>
-        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _deleteModal.HideAsync()">@Localizer["Cancel"]</button>
-        <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="DeleteAsync">@Localizer["Delete"]</button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_deleteModal" Title="@Localizer["PlayerSteamNotesDelete"]">
+        <BodyTemplate>
+            <p>@Localizer["PlayerSteamNotesConfirmDelete", _selected?.PlayerName ?? ""]</p>
+            @if (_modalError is not null)
+            {
+                <p class="text-danger mb-0" role="alert">@Localizer[_modalError]</p>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => _deleteModal.HideAsync()">@Localizer["Cancel"]</button>
+            <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="DeleteAsync">@Localizer["Delete"]</button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     private sealed class AccountInput

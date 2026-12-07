@@ -17,27 +17,29 @@ limitations under the License. *@
 @inject AuthenticationStateProvider Authentication
 
 <button class="btn btn-primary" disabled="@(_busy || TimeZone is null || Announcement?.Expired == true)" @onclick="ShowAsync">@Localizer[Announcement is null ? "NewAnnouncement" : "EditAnnouncement"]</button>
-<Modal @ref="_modal" Title="@Localizer[Announcement is null ? "NewAnnouncement" : "EditAnnouncement"]">
-    <BodyTemplate>
-        <label class="form-label" for="@(_inputId + "-title")">@Localizer["AnnouncementTitle"]</label>
-        <input id="@(_inputId + "-title")" class="form-control mb-3" maxlength="200" @bind="_title" disabled="@_busy" />
-        <label class="form-label" for="@(_inputId + "-content")">@Localizer["AnnouncementContent"]</label>
-        <textarea id="@(_inputId + "-content")" class="form-control mb-3" rows="6" maxlength="10000" @bind="_content" disabled="@_busy"></textarea>
-        <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["AnnouncementNeverExpires"]" Disabled="_busy" />
-        @if (Announcement is not null)
-        {
-            <label class="form-check-label">
-                <input class="form-check-input" type="checkbox" @bind="_resend" disabled="@_busy" />
-                @Localizer["AnnouncementResend"]
-            </label>
-        }
-        @if (_error is not null) { <p class="text-danger">@_error</p> }
-    </BodyTemplate>
-    <FooterTemplate>
-        <button class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Close"]</button>
-        <button class="btn btn-primary" disabled="@(_busy || InvalidInput || Announcement?.Expired == true)" @onclick="SaveAsync">@Localizer["SaveAnnouncement"]</button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer[Announcement is null ? "NewAnnouncement" : "EditAnnouncement"]">
+        <BodyTemplate>
+            <label class="form-label" for="@(_inputId + "-title")">@Localizer["AnnouncementTitle"]</label>
+            <input id="@(_inputId + "-title")" class="form-control mb-3" maxlength="200" @bind="_title" disabled="@_busy" />
+            <label class="form-label" for="@(_inputId + "-content")">@Localizer["AnnouncementContent"]</label>
+            <textarea id="@(_inputId + "-content")" class="form-control mb-3" rows="6" maxlength="10000" @bind="_content" disabled="@_busy"></textarea>
+            <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["AnnouncementNeverExpires"]" Disabled="_busy" />
+            @if (Announcement is not null)
+            {
+                <label class="form-check-label">
+                    <input class="form-check-input" type="checkbox" @bind="_resend" disabled="@_busy" />
+                    @Localizer["AnnouncementResend"]
+                </label>
+            }
+            @if (_error is not null) { <p class="text-danger">@_error</p> }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button class="btn btn-secondary" disabled="@_busy" @onclick="CloseAsync">@Localizer["Close"]</button>
+            <button class="btn btn-primary" disabled="@(_busy || InvalidInput || Announcement?.Expired == true)" @onclick="SaveAsync">@Localizer["SaveAnnouncement"]</button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }

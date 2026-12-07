@@ -4,16 +4,18 @@
 
 <button class="btn btn-warning" @onclick="ShowModal">@Localizer["Restart"]</button>
 
-<Modal @ref="_modal" Title="@Localizer["RestartServer"]">
-    <BodyTemplate>
-        <TextAreaInput @bind-Value="@_reason" Rows="3" Disabled="false"
-                       Placeholder="@Localizer["RestartReason"]"/>
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
-        <Button Color="ButtonColor.Primary" @onclick="SendRestartRequest">@Localizer["Send"]</Button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Localizer["RestartServer"]">
+        <BodyTemplate>
+            <TextAreaInput @bind-Value="@_reason" Rows="3" Disabled="false"
+                           Placeholder="@Localizer["RestartReason"]"/>
+        </BodyTemplate>
+        <FooterTemplate>
+            <Button Color="ButtonColor.Secondary" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
+            <Button Color="ButtonColor.Primary" @onclick="SendRestartRequest">@Localizer["Send"]</Button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     private Modal _modal = null!;

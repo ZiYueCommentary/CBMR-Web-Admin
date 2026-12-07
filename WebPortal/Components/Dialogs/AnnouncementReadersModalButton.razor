@@ -1,55 +1,57 @@
 <button type="button" class="btn btn-secondary" disabled="@_loading" @onclick="ShowAsync">@Localizer["AnnouncementViewReaders"]</button>
-<Modal @ref="_modal" Title="@ModalTitle" IsScrollable="true"
-       BodyCssClass="d-flex flex-column overflow-hidden">
-    <BodyTemplate>
-        @if (_loading)
-        {
-            <p>@Localizer["Loading"]</p>
-        }
-        else if (_readers is null)
-        {
-            <p class="text-danger" role="alert">@Localizer["AnnouncementReadersLoadFailed"]</p>
-        }
-        else if (_readers.Count == 0)
-        {
-            <p>@Localizer["AnnouncementNoReaders"]</p>
-        }
-        else
-        {
-            <div class="table-responsive readers-table overflow-auto" tabindex="0" role="region" aria-label="@Localizer["AnnouncementViewReaders"]">
-                <table class="table table-striped mb-0" aria-label="@Localizer["AnnouncementViewReaders"]">
-                    <thead class="sticky-top"><tr>
-                        <th scope="col">@Localizer["AnnouncementReadTime"]</th>
-                        <th scope="col">@Localizer["AnnouncementReaderName"]</th>
-                        <th scope="col">@Localizer["SteamID"]</th>
-                    </tr></thead>
-                    <tbody>
-                        @foreach (var reader in _readers)
-                        {
-                            <tr>
-                                <td>
-                                    @if (reader.ReadAtUtc is { } readAtUtc)
-                                    {
-                                        <BrowserTimestamp Utc="readAtUtc" />
-                                    }
-                                    else
-                                    {
-                                        <text>—</text>
-                                    }
-                                </td>
-                                <td>@(string.IsNullOrWhiteSpace(reader.PlayerName) ? "—" : reader.PlayerName)</td>
-                                <td>@reader.SteamId</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </BodyTemplate>
-    <FooterTemplate>
-        <button type="button" class="btn btn-secondary" @onclick="CloseAsync">@Localizer["Close"]</button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@ModalTitle" IsScrollable="true"
+           BodyCssClass="d-flex flex-column overflow-hidden">
+        <BodyTemplate>
+            @if (_loading)
+            {
+                <p>@Localizer["Loading"]</p>
+            }
+            else if (_readers is null)
+            {
+                <p class="text-danger" role="alert">@Localizer["AnnouncementReadersLoadFailed"]</p>
+            }
+            else if (_readers.Count == 0)
+            {
+                <p>@Localizer["AnnouncementNoReaders"]</p>
+            }
+            else
+            {
+                <div class="table-responsive readers-table overflow-auto" tabindex="0" role="region" aria-label="@Localizer["AnnouncementViewReaders"]">
+                    <table class="table table-striped mb-0" aria-label="@Localizer["AnnouncementViewReaders"]">
+                        <thead class="sticky-top"><tr>
+                            <th scope="col">@Localizer["AnnouncementReadTime"]</th>
+                            <th scope="col">@Localizer["AnnouncementReaderName"]</th>
+                            <th scope="col">@Localizer["SteamID"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach (var reader in _readers)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (reader.ReadAtUtc is { } readAtUtc)
+                                        {
+                                            <BrowserTimestamp Utc="readAtUtc" />
+                                        }
+                                        else
+                                        {
+                                            <text>—</text>
+                                        }
+                                    </td>
+                                    <td>@(string.IsNullOrWhiteSpace(reader.PlayerName) ? "—" : reader.PlayerName)</td>
+                                    <td>@reader.SteamId</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button type="button" class="btn btn-secondary" @onclick="CloseAsync">@Localizer["Close"]</button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [Parameter, EditorRequired] public AnnouncementRecord Announcement { get; set; } = null!;

@@ -79,56 +79,58 @@ else
     </div>
 }
 
-<Modal @ref="_dialog" Title="@Localizer[DialogTitle]" OnShown="() => _dialogReady = true">
-    <BodyTemplate>
-        @if (_delete)
-        {
-            <p>@Localizer["PlayerBehaviorNotesConfirmDelete", _selected?.PlayerName ?? ""]</p>
-        }
-        else
-        {
-            <form id="behavior-note-form" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
-                <div class="mb-3">
-                    <label for="behavior-note-player" class="form-label">@Localizer["PlayerSteamNotesName"]</label>
-                    <input id="behavior-note-player" class="form-control" required maxlength="200"
-                           @bind="_playerName" @bind:event="oninput" disabled="@_busy" />
-                </div>
-                <div class="mb-3">
-                    <label for="behavior-note-steam" class="form-label">@Localizer["PlayerBehaviorNotesOptionalSteamId"]</label>
-                    <input id="behavior-note-steam" class="form-control" maxlength="64"
-                           @bind="_steamId" @bind:event="oninput" disabled="@_busy" />
-                </div>
-                <div class="mb-3">
-                    <label for="behavior-note-occurred" class="form-label">@Localizer["PlayerBehaviorNotesOccurred"]</label>
-                    <input id="behavior-note-occurred" class="form-control" type="datetime-local" required
-                           @bind="_occurredAt" disabled="@_busy" />
-                </div>
-                <div>
-                    <label for="behavior-note-details" class="form-label">@Localizer["PlayerBehaviorNotesDetails"]</label>
-                    <textarea id="behavior-note-details" class="form-control" required maxlength="10000" rows="4"
-                              @bind="_description" @bind:event="oninput" disabled="@_busy"></textarea>
-                </div>
-            </form>
-        }
-        @if (_modalError is not null)
-        {
-            <p class="text-danger mt-3 mb-0" role="alert">@Localizer[_modalError]</p>
-        }
-    </BodyTemplate>
-    <FooterTemplate>
-        <button type="button" class="btn btn-secondary" disabled="@(_busy || !_dialogReady)"
-                @onclick="() => _dialog.HideAsync()">@Localizer["Cancel"]</button>
-        @if (_delete)
-        {
-            <button type="button" class="btn btn-danger" disabled="@(_busy || !_dialogReady)" @onclick="ApplyAsync">@Localizer["Delete"]</button>
-        }
-        else
-        {
-            <button type="submit" class="btn btn-primary" form="behavior-note-form"
-                    disabled="@(_busy || !_dialogReady)">@Localizer["Save"]</button>
-        }
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_dialog" Title="@Localizer[DialogTitle]" OnShown="() => _dialogReady = true">
+        <BodyTemplate>
+            @if (_delete)
+            {
+                <p>@Localizer["PlayerBehaviorNotesConfirmDelete", _selected?.PlayerName ?? ""]</p>
+            }
+            else
+            {
+                <form id="behavior-note-form" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
+                    <div class="mb-3">
+                        <label for="behavior-note-player" class="form-label">@Localizer["PlayerSteamNotesName"]</label>
+                        <input id="behavior-note-player" class="form-control" required maxlength="200"
+                               @bind="_playerName" @bind:event="oninput" disabled="@_busy" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="behavior-note-steam" class="form-label">@Localizer["PlayerBehaviorNotesOptionalSteamId"]</label>
+                        <input id="behavior-note-steam" class="form-control" maxlength="64"
+                               @bind="_steamId" @bind:event="oninput" disabled="@_busy" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="behavior-note-occurred" class="form-label">@Localizer["PlayerBehaviorNotesOccurred"]</label>
+                        <input id="behavior-note-occurred" class="form-control" type="datetime-local" required
+                               @bind="_occurredAt" disabled="@_busy" />
+                    </div>
+                    <div>
+                        <label for="behavior-note-details" class="form-label">@Localizer["PlayerBehaviorNotesDetails"]</label>
+                        <textarea id="behavior-note-details" class="form-control" required maxlength="10000" rows="4"
+                                  @bind="_description" @bind:event="oninput" disabled="@_busy"></textarea>
+                    </div>
+                </form>
+            }
+            @if (_modalError is not null)
+            {
+                <p class="text-danger mt-3 mb-0" role="alert">@Localizer[_modalError]</p>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button type="button" class="btn btn-secondary" disabled="@(_busy || !_dialogReady)"
+                    @onclick="() => _dialog.HideAsync()">@Localizer["Cancel"]</button>
+            @if (_delete)
+            {
+                <button type="button" class="btn btn-danger" disabled="@(_busy || !_dialogReady)" @onclick="ApplyAsync">@Localizer["Delete"]</button>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-primary" form="behavior-note-form"
+                        disabled="@(_busy || !_dialogReady)">@Localizer["Save"]</button>
+            }
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }

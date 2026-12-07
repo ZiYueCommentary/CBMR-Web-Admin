@@ -19,56 +19,58 @@
         <button type="button" class="btn btn-primary" @onclick="BeginAdd">@Localizer["AddAccount"]</button>
     </div>
 
-    <Modal @ref="_modal" Title="@Localizer[_editingUserId is null ? "AddAccount" : "EditAccount"]" OnHidden="ResetInput">
-        <BodyTemplate>
-            <EditForm id="account-form" EditContext="_editContext" OnValidSubmit="SaveAccount">
-                <DataAnnotationsValidator/>
-                <ValidationSummary class="text-danger"/>
-                @if (_modalError is not null)
-                {
-                    <div class="alert alert-danger" role="alert">@_modalError</div>
-                }
-                <div class="mb-3">
-                    <label for="account-name" class="form-label">@Localizer["Username"]</label>
-                    <InputText id="account-name" @bind-Value="_input.UserName" class="form-control" autocomplete="off"
-                               disabled="@_saving"/>
-                    <ValidationMessage For="() => _input.UserName" class="text-danger"/>
-                </div>
-                <div class="mb-3">
-                    <label for="account-password" class="form-label">@Localizer["Password"]</label>
-                    <div class="input-group">
-                        <InputText id="account-password" type="password" @bind-Value="_input.Password" class="form-control"
-                                   autocomplete="new-password" disabled="@_saving"/>
-                        <PasswordVisibilityToggle InputId="account-password" Disabled="@_saving"/>
-                        <button type="button" class="btn btn-outline-secondary" disabled="@_saving"
-                                @onclick="GeneratePassword">@Localizer["GeneratePassword"]</button>
-                    </div>
-                    <ValidationMessage For="() => _input.Password" class="text-danger"/>
-                </div>
-                <div>
-                    <label for="account-role" class="form-label">@Localizer["AccountRole"]</label>
-                    <InputSelect id="account-role" @bind-Value="_input.Role" class="form-select"
-                                 disabled="@_saving">
-                        @foreach (AccountRole role in Enum.GetValues<AccountRole>())
-                        {
-                            <option value="@role">@Localizer[role.ToString()]</option>
-                        }
-                    </InputSelect>
-                    <div class="form-text">@Localizer[$"{_input.Role}Description"]</div>
-                    @if (_editingUserId is not null)
+    <ModalPortal>
+        <Modal @ref="_modal" Title="@Localizer[_editingUserId is null ? "AddAccount" : "EditAccount"]" OnHidden="ResetInput">
+            <BodyTemplate>
+                <EditForm id="account-form" EditContext="_editContext" OnValidSubmit="SaveAccount">
+                    <DataAnnotationsValidator/>
+                    <ValidationSummary class="text-danger"/>
+                    @if (_modalError is not null)
                     {
-                        <div class="form-text">@Localizer["AccountRoleSignInNotice"]</div>
+                        <div class="alert alert-danger" role="alert">@_modalError</div>
                     }
-                </div>
-            </EditForm>
-        </BodyTemplate>
-        <FooterTemplate>
-            <button type="button" class="btn btn-secondary" disabled="@_saving"
-                    @onclick="HideModal">@Localizer["Cancel"]</button>
-            <button type="submit" form="account-form" class="btn btn-primary"
-                    disabled="@_saving">@(_editingUserId is null ? Localizer["AddAccount"] : Localizer["Save"])</button>
-        </FooterTemplate>
-    </Modal>
+                    <div class="mb-3">
+                        <label for="account-name" class="form-label">@Localizer["Username"]</label>
+                        <InputText id="account-name" @bind-Value="_input.UserName" class="form-control" autocomplete="off"
+                                   disabled="@_saving"/>
+                        <ValidationMessage For="() => _input.UserName" class="text-danger"/>
+                    </div>
+                    <div class="mb-3">
+                        <label for="account-password" class="form-label">@Localizer["Password"]</label>
+                        <div class="input-group">
+                            <InputText id="account-password" type="password" @bind-Value="_input.Password" class="form-control"
+                                       autocomplete="new-password" disabled="@_saving"/>
+                            <PasswordVisibilityToggle InputId="account-password" Disabled="@_saving"/>
+                            <button type="button" class="btn btn-outline-secondary" disabled="@_saving"
+                                    @onclick="GeneratePassword">@Localizer["GeneratePassword"]</button>
+                        </div>
+                        <ValidationMessage For="() => _input.Password" class="text-danger"/>
+                    </div>
+                    <div>
+                        <label for="account-role" class="form-label">@Localizer["AccountRole"]</label>
+                        <InputSelect id="account-role" @bind-Value="_input.Role" class="form-select"
+                                     disabled="@_saving">
+                            @foreach (AccountRole role in Enum.GetValues<AccountRole>())
+                            {
+                                <option value="@role">@Localizer[role.ToString()]</option>
+                            }
+                        </InputSelect>
+                        <div class="form-text">@Localizer[$"{_input.Role}Description"]</div>
+                        @if (_editingUserId is not null)
+                        {
+                            <div class="form-text">@Localizer["AccountRoleSignInNotice"]</div>
+                        }
+                    </div>
+                </EditForm>
+            </BodyTemplate>
+            <FooterTemplate>
+                <button type="button" class="btn btn-secondary" disabled="@_saving"
+                        @onclick="HideModal">@Localizer["Cancel"]</button>
+                <button type="submit" form="account-form" class="btn btn-primary"
+                        disabled="@_saving">@(_editingUserId is null ? Localizer["AddAccount"] : Localizer["Save"])</button>
+            </FooterTemplate>
+        </Modal>
+    </ModalPortal>
 
     <div class="table-responsive">
         <table class="table table-striped align-middle">

@@ -2,7 +2,9 @@
 @inject AuthenticationStateProvider Authentication
 @inject PipeConnectionState ConnectionState
 @inject ILogger<ForceRestartServerButton> Logger
-<ConfirmDialog @ref="dialog" />
+<ModalPortal>
+    <ConfirmDialog @ref="dialog" />
+</ModalPortal>
 
 <button class="btn btn-danger" @onclick="ShowConfirmationAsync" disabled="@_busy">@Localizer["ForceRestart"]</button>
 

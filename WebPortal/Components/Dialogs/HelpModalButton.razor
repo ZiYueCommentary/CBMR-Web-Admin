@@ -2,14 +2,16 @@
     <span class="bi bi-question-circle" aria-hidden="true"></span>
 </button>
 
-<Modal @ref="_modal" Title="@Title">
-    <BodyTemplate>
-        <p class="mb-0">@Description</p>
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" @onclick="HideModal">@Localizer["Close"]</Button>
-    </FooterTemplate>
-</Modal>
+<ModalPortal>
+    <Modal @ref="_modal" Title="@Title">
+        <BodyTemplate>
+            <p class="mb-0">@Description</p>
+        </BodyTemplate>
+        <FooterTemplate>
+            <Button Color="ButtonColor.Secondary" @onclick="HideModal">@Localizer["Close"]</Button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = null!;
