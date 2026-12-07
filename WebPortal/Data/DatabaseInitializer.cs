@@ -35,6 +35,7 @@ public static class DatabaseInitializer
         await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreatePlayerSteamNotesSql);
         await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreatePlayerBehaviorEntriesSql);
         await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreateAuditLogsSql);
+        await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.CreatePortalSessionsSql);
         if (await dbContext.Database.SqlQueryRaw<int>(ApplicationDbContext.HasAuditLogsIpAddressSql).SingleAsync() == 0)
             await dbContext.Database.ExecuteSqlRawAsync(ApplicationDbContext.AddAuditLogsIpAddressSql);
         await IdentitySeeder.SeedAdminAsync(scope.ServiceProvider);

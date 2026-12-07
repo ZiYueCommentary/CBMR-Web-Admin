@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Net;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using CbmrWebAdmin.Shared;
@@ -19,6 +20,7 @@ using CbmrWebAdmin.WebPortal.Components.Account;
 using CbmrWebAdmin.WebPortal.Components;
 using CbmrWebAdmin.WebPortal.Data;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -38,12 +40,26 @@ public class Program
         });
         bool useStaticAssetEndpoints = ConfigureStaticWebAssets(builder);
         HttpsSettings httpsSettings = HttpsSettings.Apply(builder);
+        IPAddress[] knownProxies = (builder.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [])
+            .Select(IPAddress.Parse).ToArray();
 
         builder.Services.AddLocalization();
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
 
         builder.Services.AddCascadingAuthenticationState();
+        if (knownProxies.Length > 0)
+        {
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+                options.ForwardLimit = 1;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+                foreach (IPAddress proxy in knownProxies)
+                    options.KnownProxies.Add(proxy);
+            });
+        }
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -67,6 +83,8 @@ public class Program
 
         builder.Services.AddAuthentication(options => { options.DefaultScheme = IdentityConstants.ApplicationScheme; })
             .AddIdentityCookies();
+        builder.Services.AddSingleton<PortalSessions>();
+        builder.Services.ConfigureApplicationCookie(PortalSessions.ConfigureCookie);
 
         string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
                                   throw new InvalidOperationException(
@@ -108,6 +126,9 @@ public class Program
             app.MapStaticAssets();
         else
             app.UseStaticFiles();
+
+        if (knownProxies.Length > 0)
+            app.UseForwardedHeaders();
 
         app.UseRouting();
         app.UseRateLimiter();

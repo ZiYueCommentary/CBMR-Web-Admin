@@ -130,6 +130,10 @@ Enable HTTPS with a trusted certificate before exposing the portal outside the l
 - `CertificatePath`: a `.pfx`/`.p12` file, or a PEM certificate with its key in `CertificateKeyPath` (or in the same file). `CertificatePassword` unlocks a protected `.pfx` or an encrypted PEM key. Relative paths start from the portal folder. Leave it blank to use a self-signed certificate created in `Data/https-self-signed.pfx`; browsers warn about it until you trust it.
 - `Domain`: only answer requests for this host name (plus `localhost`), and use it as the self-signed certificate's name. Leave it blank to answer any host name or IP address.
 
+### Reverse Proxy
+
+If a reverse proxy is the portal's direct network peer, set `ReverseProxy:KnownProxies` in `appsettings.json` to its IP address or addresses. The list is empty by default. The portal uses one `X-Forwarded-For` hop from a configured proxy for login rate limiting and login audit addresses. Configure the proxy to supply the actual client address as the rightmost value, and do not list client IP addresses or proxies you do not control. This setting does not change the HTTP or HTTPS listeners.
+
 ### Force Restart
 
 Force Restart uses the executable path and process details reported by ServerBinding on Windows. The portal force-stops that process if it is still running, then starts the reported executable from its own folder, without extra arguments, like double-clicking it in Explorer. It can also start the executable while disconnected, as long as ServerBinding reported its launch details since the portal started. No launch settings are needed.

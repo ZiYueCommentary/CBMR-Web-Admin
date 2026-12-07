@@ -16,9 +16,11 @@ internal static class LogoutEndpointRouteBuilderExtensions
             ClaimsPrincipal user,
             HttpContext httpContext,
             [FromServices] SignInManager<ApplicationUser> signInManager,
+            [FromServices] PortalSessions sessions,
             [FromServices] AuditLogger auditLogger,
             [FromForm] string returnUrl) =>
         {
+            await sessions.RevokeAsync(user, httpContext.RequestAborted);
             await signInManager.SignOutAsync();
             if (user.Identity?.IsAuthenticated == true)
                 await auditLogger.WriteAsync(AuditActions.Logout, userName: user.Identity.Name, httpContext: httpContext);

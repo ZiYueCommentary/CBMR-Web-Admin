@@ -51,6 +51,7 @@ The portal retains staff accounts, administrative audit history, and player note
 
 - Follow the README to install CCB on a Windows CBMR server, then install both packages from the same release. The plugin needs the x86 .NET 10 Runtime and the portal needs the x64 ASP.NET Core 10 Runtime. The portal defaults to HTTP port 5000. Use trusted HTTPS before making it reachable outside the local machine, and restrict access to configuration and data.
 - The default initial Main Admin username is `admin`. Set the initial password at deployment or retrieve the generated password from the initial credentials file; it is not printed to the log. Protect the file and remove it after use. Back up settings and data before upgrading both packages together.
+- Signing out ends the current sign-in across tabs sharing it. Role or password changes and account deletions invalidate the affected account's existing sign-ins. Users signed in before the session-revocation upgrade must sign in again.
 - Building from source requires the .NET 10 SDK. From the repository root, run `dotnet build CBMR-Web-Admin.sln`; consult the README for the separate Windows publish commands and installation layout. The repo has a build workflow but no standalone test project. Opening the portal without a running CBMR server is not an end-to-end game test.
 - The binding processes vote database and pipe operations on a serialized background worker. The game thread handles HUD updates, chat announcements, and other game API calls.
 

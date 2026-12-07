@@ -8,7 +8,7 @@
 | Web · Home | Server status and version | Shows known server status and game plugin version. Warns about a version mismatch when detected. | All staff |
 | Web · Portal | Connection warning | Indicates when the portal is not connected to the game server. | Visitors and all staff |
 | Web · Portal | About | Opens the project's public repository from the portal. | Visitors and all staff |
-| Web · Account access | Sign in and out | Sign in with a staff account, optionally stay signed in, and sign out. The sign-in form can reveal or hide the password. | Staff account holders |
+| Web · Account access | Sign in and out | Sign in with a staff account, optionally stay signed in, and sign out across tabs sharing that sign-in. A role or password change, or account deletion, invalidates that account's existing sign-ins. The sign-in form can reveal or hide the password as you type. | Staff account holders |
 | Web · Account access | Access and error messages | Explains account lockout, access denial, or an application error when applicable. | Visitors and all staff |
 | Web · User Settings | Portal language and time zone | Click your username in the left sidebar to choose the portal interface language and the time zone used for time displays and inputs. Both use the browser's settings by default, and the time zone selector names the detected browser time zone. | All staff |
 | Web · Central Console | Server-wide broadcast | Sends a titled message to players through in-game chat. | All staff |

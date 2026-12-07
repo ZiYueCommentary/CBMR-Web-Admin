@@ -28,7 +28,7 @@ public sealed class PrimaryAdminClaimsPrincipalFactory(
         ClaimsIdentity identity = await base.GenerateClaimsAsync(user);
         if (user.IsPrimaryAdmin)
         {
-            identity.AddClaim(new Claim("primary-admin", "true"));
+            identity.AddClaim(new Claim(AdminPermissions.PrimaryAdminClaim, "true"));
         }
         else if (user.IsPatroller)
         {

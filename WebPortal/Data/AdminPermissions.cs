@@ -7,6 +7,7 @@ public static class AdminPermissions
     public const string FullModeration = "FullModeration";
     public const string Moderation = "Moderation";
     public const string DangerZone = "DangerZone";
+    internal const string PrimaryAdminClaim = "primary-admin";
     public const string PatrollerClaim = "patroller";
     public const string OperatorClaim = "operator";
 

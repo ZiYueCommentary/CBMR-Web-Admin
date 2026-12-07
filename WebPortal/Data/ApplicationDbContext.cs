@@ -38,6 +38,16 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public const string AddAuditLogsIpAddressSql = """ALTER TABLE "audit_logs" ADD COLUMN "ip_address" TEXT NULL""";
 
+    internal const string CreatePortalSessionsSql = """
+        CREATE TABLE IF NOT EXISTS "portal_sessions" (
+            "Id" TEXT NOT NULL PRIMARY KEY,
+            "UserId" TEXT NOT NULL REFERENCES "AspNetUsers" ("Id") ON DELETE CASCADE,
+            "ExpiresUtc" TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS "IX_portal_sessions_UserId" ON "portal_sessions" ("UserId");
+        CREATE INDEX IF NOT EXISTS "IX_portal_sessions_ExpiresUtc" ON "portal_sessions" ("ExpiresUtc");
+        """;
+
     public const string CreatePlayerSteamNotesSql = """
         CREATE TABLE IF NOT EXISTS "player_steam_notes" (
             "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -73,10 +83,19 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
     public DbSet<PlayerSteamNote> PlayerSteamNotes => Set<PlayerSteamNote>();
     public DbSet<PlayerBehaviorEntry> PlayerBehaviorEntries => Set<PlayerBehaviorEntry>();
+    internal DbSet<PortalSession> PortalSessions => Set<PortalSession>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<PortalSession>(entity =>
+        {
+            entity.ToTable("portal_sessions");
+            entity.HasKey(session => session.Id);
+            entity.HasOne(session => session.User).WithMany().HasForeignKey(session => session.UserId);
+            entity.HasIndex(session => session.ExpiresUtc);
+        });
 
         builder.Entity<AuditLogEntry>(entity =>
         {
