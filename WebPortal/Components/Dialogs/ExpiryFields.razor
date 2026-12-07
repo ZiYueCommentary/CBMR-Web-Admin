@@ -32,8 +32,8 @@
 else if (Value.Mode == ExpirySelection.Timing.EndTime)
 {
     <div class="d-flex gap-2 align-items-center mb-3">
-        <DateInput TValue="DateOnly?" @bind-Value:get="Value.Date" @bind-Value:set="SetDate" Disabled="Disabled" />
-        <TimeInput TValue="TimeOnly?" @bind-Value:get="Value.Time" @bind-Value:set="SetTime" Disabled="Disabled" />
+        <input class="form-control" type="date" @bind:get="Value.Date" @bind:set="SetDate" disabled="@Disabled" />
+        <input class="form-control" type="time" @bind:get="Value.Time" @bind:set="SetTime" disabled="@Disabled" />
     </div>
 }
 
