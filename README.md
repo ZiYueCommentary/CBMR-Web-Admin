@@ -130,7 +130,7 @@ Enable HTTPS with a trusted certificate before exposing the portal outside the l
 
 ### Force Restart
 
-Force Restart uses the executable path and process details reported by ServerBinding on Windows. The portal force-stops that process if it is still running, then starts the reported executable. It can also start the executable while disconnected, as long as ServerBinding reported its launch details since the portal started. No launch settings are needed.
+Force Restart uses the executable path and process details reported by ServerBinding on Windows. The portal force-stops that process if it is still running, then starts the reported executable from its own folder, without extra arguments, like double-clicking it in Explorer. It can also start the executable while disconnected, as long as ServerBinding reported its launch details since the portal started. No launch settings are needed.
 
 For a server managed by a service manager or watchdog, restart through that manager instead. A successful Force Restart means the new process started, not that the game server is ready to accept connections.
 

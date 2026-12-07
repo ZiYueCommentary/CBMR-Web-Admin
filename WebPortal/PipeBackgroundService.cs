@@ -149,8 +149,7 @@ internal sealed class PipeBackgroundService(
             return null;
         }
 
-        return new ServerRestartTarget(location.ProcessId, location.ProcessStartedAtUtc, location.Path,
-            location.WorkingDirectory, location.Arguments);
+        return new ServerRestartTarget(location.ProcessId, location.ProcessStartedAtUtc, location.Path);
     }
 
     private TimeSpan GetReconnectDelay()

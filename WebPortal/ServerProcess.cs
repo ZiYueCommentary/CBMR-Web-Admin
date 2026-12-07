@@ -21,8 +21,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace CbmrWebAdmin.WebPortal;
 
-internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAtUtc, string Path,
-    string? WorkingDirectory, string[]? Arguments);
+internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAtUtc, string Path);
 
 internal sealed class ServerProcessExitedException(int exitCode)
     : InvalidOperationException($"The server process exited during startup with code {exitCode}.")
@@ -80,6 +79,9 @@ internal static class ServerProcess
 
     public static async Task<string> ForceRestartAsync(ServerRestartTarget target)
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Force restart is supported on Windows only.");
+
         if (!RestartLock.Wait(0))
             throw new InvalidOperationException("A force restart is already in progress.");
 
@@ -88,19 +90,8 @@ internal static class ServerProcess
             string executable = target.Path;
             using Process? previous = OpenRunningProcess(target);
 
-            using FileStream executableFile = File.Open(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
-            string workingDirectory = target.WorkingDirectory ?? Path.GetDirectoryName(executable)!;
-            if (!Path.IsPathFullyQualified(workingDirectory) || !Directory.Exists(workingDirectory))
-                throw new InvalidOperationException("The server working directory does not exist.");
-
-            ProcessStartInfo startInfo = new(executable)
-            {
-                WorkingDirectory = workingDirectory,
-                UseShellExecute = false
-            };
-
-            foreach (string argument in target.Arguments ?? [])
-                startInfo.ArgumentList.Add(argument);
+            if (!File.Exists(executable))
+                throw new FileNotFoundException("The server executable does not exist.", executable);
 
             if (previous is not null)
             {
@@ -116,11 +107,9 @@ internal static class ServerProcess
                 await previous.WaitForExitAsync(timeout.Token);
             }
 
-            using Process started = Process.Start(startInfo)
-                                    ?? throw new InvalidOperationException("No server process was started.");
+            using SafeProcessHandle started = WindowsServerLauncher.Start(executable);
             await Task.Delay(TimeSpan.FromSeconds(2));
-            if (started.HasExited)
-                throw new ServerProcessExitedException(started.ExitCode);
+            WindowsServerLauncher.ThrowIfExited(started);
             return executable;
         }
         finally
