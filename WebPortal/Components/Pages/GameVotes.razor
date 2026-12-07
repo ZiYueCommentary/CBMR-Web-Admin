@@ -33,29 +33,31 @@ else
                 <div class="col-md-4">
                     <label for="kick-participation" class="form-label">@Localizer["GameVoteParticipation"]</label>
                     <div class="input-group">
-                        <input id="kick-participation" class="form-control" type="number" min="1" max="100" step="1" @bind="_settings.ParticipationPercent" required />
+                        <input id="kick-participation" class="form-control" type="number" min="1" max="100" step="1"
+                               @bind="_participationPercent" @bind:event="oninput" required />
                         <span class="input-group-text">%</span>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <label for="kick-approval" class="form-label">@Localizer["GameVoteApproval"]</label>
                     <div class="input-group">
-                        <input id="kick-approval" class="form-control" type="number" min="1" max="100" step="1" @bind="_settings.ApprovalPercent" required />
+                        <input id="kick-approval" class="form-control" type="number" min="1" max="100" step="1"
+                               @bind="_approvalPercent" @bind:event="oninput" required />
                         <span class="input-group-text">%</span>
                     </div>
                     <div class="form-text">@Localizer["GameVoteMajorityHint"]</div>
                 </div>
                 <div class="col-md-4">
                     <label for="kick-duration" class="form-label">@Localizer["GameVoteKickDuration"]</label>
-                    <input id="kick-duration" class="form-control" type="number" min="1" @bind="_settings.DurationSeconds" required />
+                    <input id="kick-duration" class="form-control" type="number" min="1" @bind="_durationSeconds" @bind:event="oninput" required />
                 </div>
                 <div class="col-md-4">
                     <label for="kick-cooldown" class="form-label">@Localizer["GameVoteCooldown"]</label>
-                    <input id="kick-cooldown" class="form-control" type="number" min="0" @bind="_settings.CooldownMinutes" required />
+                    <input id="kick-cooldown" class="form-control" type="number" min="0" @bind="_cooldownMinutes" @bind:event="oninput" required />
                 </div>
                 <div class="col-md-4">
                     <label for="kick-rejoin-ban" class="form-label">@Localizer["GameVoteRejoinBan"]</label>
-                    <input id="kick-rejoin-ban" class="form-control" type="number" min="1" @bind="_settings.RejoinBanMinutes" required />
+                    <input id="kick-rejoin-ban" class="form-control" type="number" min="1" @bind="_rejoinBanMinutes" @bind:event="oninput" required />
                 </div>
                 <div class="col-md-4">
                     <div class="form-label">@Localizer["GameVotePollDuration"]</div>
@@ -63,7 +65,7 @@ else
                 </div>
             </div>
             <div class="text-end mt-3">
-                <button class="btn btn-primary" type="submit" disabled="@(_busy || _error || !_settings.IsValid())">@Localizer["Save"]</button>
+                <button class="btn btn-primary" type="submit" disabled="@(_busy || _error || ValidSettings() is null)">@Localizer["Save"]</button>
             </div>
         </form>
     }
@@ -211,7 +213,11 @@ else
     private enum Tab { Active, Ended, Settings }
     private readonly CancellationTokenSource _stop = new();
     private GameVotePage? _data;
-    private GameVoteSettings _settings = new();
+    private int? _participationPercent;
+    private int? _approvalPercent;
+    private int? _durationSeconds;
+    private int? _cooldownMinutes;
+    private int? _rejoinBanMinutes;
     private Tab _tab;
     private Modal _details = null!;
     private Modal _confirm = null!;
@@ -266,7 +272,15 @@ else
 
     private void OpenSettings()
     {
-        if (_tab != Tab.Settings) _settings = _data!.Settings with { };
+        if (_tab != Tab.Settings)
+        {
+            var settings = _data!.Settings;
+            _participationPercent = settings.ParticipationPercent;
+            _approvalPercent = settings.ApprovalPercent;
+            _durationSeconds = settings.DurationSeconds;
+            _cooldownMinutes = settings.CooldownMinutes;
+            _rejoinBanMinutes = settings.RejoinBanMinutes;
+        }
         _tab = Tab.Settings;
     }
 
@@ -316,11 +330,26 @@ else
         await RefreshAsync();
     }
 
+    private GameVoteSettings? ValidSettings()
+    {
+        if (_participationPercent is not { } participation || _approvalPercent is not { } approval ||
+            _durationSeconds is not { } duration || _cooldownMinutes is not { } cooldown ||
+            _rejoinBanMinutes is not { } rejoinBan) return null;
+        var settings = new GameVoteSettings
+        {
+            ParticipationPercent = participation,
+            ApprovalPercent = approval,
+            DurationSeconds = duration,
+            CooldownMinutes = cooldown,
+            RejoinBanMinutes = rejoinBan
+        };
+        return settings.IsValid() ? settings : null;
+    }
+
     private async Task SaveSettingsAsync()
     {
-        if (_busy || _error || !_settings.IsValid()) return;
+        if (_busy || _error || ValidSettings() is not { } settings) return;
         _busy = true;
-        var settings = _settings with { };
         try
         {
             if (!await _confirmSettings.ShowAsync(

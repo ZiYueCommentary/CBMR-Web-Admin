@@ -34,8 +34,9 @@
                     <TimeInput TValue="TimeOnly?" @bind-Value="_time" Disabled="_sending" />
                 </div>
             }
-            <label class="form-label">@Localizer["ModerationReason"]</label>
-            <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending" Placeholder="@Localizer["ModerationReason"]" />
+            <label class="form-label" for="@_reasonInputId">@Localizer["ModerationReason"]</label>
+            <textarea id="@_reasonInputId" class="form-control" @bind="_reason" @bind:event="oninput" rows="3" disabled="@_sending"
+                      placeholder="@Localizer["ModerationReason"]"></textarea>
         </BodyTemplate>
         <FooterTemplate>
             <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="HideModal">@Localizer["Close"]</Button>
@@ -45,6 +46,7 @@
 </ModalPortal>
 
 @code {
+    private readonly string _reasonInputId = $"moderation-reason-{Guid.NewGuid():N}";
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }
 
     [Parameter] public long Id { get; set; }

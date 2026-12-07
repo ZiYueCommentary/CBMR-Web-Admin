@@ -38,8 +38,8 @@
                 </div>
             </div>
             <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["PermanentMute"]" Disabled="_sending" />
-            <TextAreaInput @bind-Value="_reason" Rows="3" Disabled="_sending"
-                           Placeholder="@Localizer["MuteReason"]"/>
+            <textarea class="form-control" @bind="_reason" @bind:event="oninput" rows="3" disabled="@_sending"
+                      placeholder="@Localizer["MuteReason"]" aria-label="@Localizer["MuteReason"]"></textarea>
         </BodyTemplate>
         <FooterTemplate>
             <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="OnHideModalClick">@Localizer["Close"]</Button>

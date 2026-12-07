@@ -31,7 +31,8 @@
                         <label class="form-check-label" for="@(_outcomeGroup + "-reject")">@Localizer["ReportRejected"]</label>
                     </div>
                 </fieldset>
-                <textarea class="form-control" rows="4" maxlength="2000" @bind="_reply" disabled="@_busy" aria-label="@Localizer["ReportReply"]"></textarea>
+                <textarea class="form-control" rows="4" maxlength="2000" @bind="_reply" @bind:event="oninput"
+                          disabled="@_busy" aria-label="@Localizer["ReportReply"]"></textarea>
                 @if (_failed) { <p class="text-danger">@Localizer["ReportReplyFailed"]</p> }
             }
         </BodyTemplate>
