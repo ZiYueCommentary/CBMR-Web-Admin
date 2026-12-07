@@ -64,7 +64,7 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
             throw new InvalidDataException("Poll not found.");
         return database.GameBallots.AsNoTracking().Where(ballot => ballot.VoteId == id)
             .OrderBy(ballot => ballot.PlayerName ?? ballot.SteamId).ThenBy(ballot => ballot.SteamId)
-            .Select(ballot => new GamePollVoter { Name = ballot.PlayerName ?? ballot.SteamId, Yes = ballot.Yes })
+            .Select(ballot => new GamePollVoter { Name = ballot.PlayerName, Yes = ballot.Yes, SteamId = ballot.SteamId })
             .ToList();
     }
 

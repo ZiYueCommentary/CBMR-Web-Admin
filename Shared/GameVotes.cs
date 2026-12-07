@@ -75,8 +75,9 @@ public sealed class GameVotePage
 [MessagePackObject]
 public sealed class GamePollVoter
 {
-    [Key(0)] public string Name { get; init; } = "";
+    [Key(0)] public string? Name { get; init; }
     [Key(1)] public bool Yes { get; init; }
+    [Key(2)] public string SteamId { get; init; } = "";
 }
 
 [MessagePackObject]

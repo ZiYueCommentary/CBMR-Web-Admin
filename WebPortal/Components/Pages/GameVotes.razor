@@ -203,10 +203,35 @@ else
             }
             else if (_voters is { } voters)
             {
-                <div class="row g-3">
-                    @VoterSection(voters.Where(voter => voter.Yes).ToList(), "GameVoteVotersFor")
-                    @VoterSection(voters.Where(voter => !voter.Yes).ToList(), "GameVoteVotersAgainst")
-                </div>
+                var forCount = voters.Count(voter => voter.Yes);
+                var visibleVoters = voters.Where(voter => voter.Yes == _showForVoters).ToList();
+                <ul class="nav nav-tabs mb-3">
+                    <li class="nav-item"><button type="button" class="nav-link @(_showForVoters ? "active" : "")" aria-pressed="@_showForVoters" @onclick="() => _showForVoters = true">@Localizer["GameVoteVotersFor", forCount]</button></li>
+                    <li class="nav-item"><button type="button" class="nav-link @(!_showForVoters ? "active" : "")" aria-pressed="@(!_showForVoters)" @onclick="() => _showForVoters = false">@Localizer["GameVoteVotersAgainst", voters.Count - forCount]</button></li>
+                </ul>
+                @if (visibleVoters.Count == 0)
+                {
+                    <p class="text-body-secondary mb-0">@Localizer["GameVoteVotersEmpty"]</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr><th scope="col">@Localizer["Name"]</th><th scope="col">@Localizer["SteamID"]</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var voter in visibleVoters)
+                                {
+                                    <tr>
+                                        <td class="text-break">@(string.IsNullOrWhiteSpace(voter.Name) ? "—" : voter.Name)</td>
+                                        <td>@voter.SteamId</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             }
             else
             {
@@ -256,6 +281,7 @@ else
     private List<GamePollVoter>? _voters;
     private int _voterRequest;
     private bool _showVoters;
+    private bool _showForVoters;
     private bool _votersError;
     private GameVoteRecord? _pending;
     private GameVoteAction _action;
@@ -334,6 +360,7 @@ else
     {
         if (_showVoters || _selected?.Kind != GameVoteKind.Poll) return;
         _showVoters = true;
+        _showForVoters = true;
         _voters = null;
         _votersError = false;
         await _details.HideAsync();
@@ -363,24 +390,6 @@ else
         _showVoters = false;
         if (!_disposed) await _details.ShowAsync();
     }
-
-    private RenderFragment VoterSection(List<GamePollVoter> voters, string titleKey) =>
-        @<section class="col-12 col-sm-6">
-            <h3 class="h6">@Localizer[titleKey, voters.Count]</h3>
-            @if (voters.Count == 0)
-            {
-                <span class="text-body-secondary">@Localizer["GameVoteVotersEmpty"]</span>
-            }
-            else
-            {
-                <ul class="mb-0 text-break">
-                    @foreach (var voter in voters)
-                    {
-                        <li>@voter.Name</li>
-                    }
-                </ul>
-            }
-        </section>;
 
     private async Task ConfirmAsync(GameVoteRecord vote, GameVoteAction action)
     {
