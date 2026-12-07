@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using System.IO.Pipes;
 using CCB.Abstractions;
 using CCB.Attributes;
 using CCB.Internal;
@@ -34,7 +33,7 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
     private PlayerSessionLog _playerSessionLog = null!;
     private CancellationTokenSource? _listenerCancellation;
     private Thread? _listenerThread;
-    private NamedPipeServerStream? _pipeServer;
+    private BindingConnectionListener? _connectionListener;
     private Task? _eventsTask;
     internal static readonly ChatEventPublisher ChatEvents = new();
     internal static readonly ServerChatList ServerChatList = new();
@@ -54,14 +53,15 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         _votes = new GameVoteStore(_config.DatabasePath, _moderationCache);
         _votes.Initialize();
 
-        string pipeName = PipeNames.Resolve(_config.PipeName);
+        BindingConnectionListener connections = new(_config);
+        _connectionListener = connections;
         _listenerCancellation = new CancellationTokenSource();
-        _eventsTask = ChatEvents.RunAsync(pipeName, logger, _listenerCancellation.Token);
+        _eventsTask = ChatEvents.RunAsync(connections, logger, _listenerCancellation.Token);
         _listenerThread = new Thread(() =>
-                ListenForConnectionsAsync(pipeName, _listenerCancellation.Token).GetAwaiter().GetResult())
+                ListenForConnectionsAsync(connections, _listenerCancellation.Token).GetAwaiter().GetResult())
         {
             IsBackground = true,
-            Name = "CbmrWebAdmin.ServerBinding pipe listener"
+            Name = "CbmrWebAdmin.ServerBinding command listener"
         };
         _listenerThread.Start();
         EventRegistry.PlayerChat += OnPlayerChat;
@@ -79,9 +79,9 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
     public void Unload()
     {
         _listenerCancellation?.Cancel();
-        _pipeServer?.Dispose();
         _listenerThread?.Join(TimeSpan.FromSeconds(5));
         _eventsTask?.GetAwaiter().GetResult();
+        _connectionListener?.Dispose();
         _listenerCancellation?.Dispose();
         EventRegistry.PlayerChat -= OnPlayerChat;
         EventRegistry.PlayerDialogAction -= OnReportDialogAction;
@@ -225,19 +225,17 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         });
     }
 
-    private async Task ListenForConnectionsAsync(string pipeName, CancellationToken cancellationToken)
+    private async Task ListenForConnectionsAsync(BindingConnectionListener connections, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            await using NamedPipeServerStream pipeServer = DeploymentAccountPipe.Create(pipeName);
-            _pipeServer = pipeServer;
-
             try
             {
-                await pipeServer.WaitForConnectionAsync(cancellationToken);
+                await using Stream connection = await connections.AcceptAsync(events: false, cancellationToken);
+                using CancellationTokenRegistration closeOnUnload = cancellationToken.Register(connection.Dispose);
                 logger.LogInformation("Server connected to Web Portal successfully.");
-                await Listener.StartListenAsync(logger, pipeServer, _config.DatabasePath, _playerLanguage, _moderationCache, this, cancellationToken);
-                logger.LogInformation("Web Portal disconnected; waiting for a new pipe connection.");
+                await Listener.StartListenAsync(logger, connection, _config.DatabasePath, _playerLanguage, _moderationCache, this, cancellationToken);
+                logger.LogInformation("Web Portal disconnected; waiting for a new command connection.");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -249,13 +247,14 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
             }
             catch (Exception exception)
             {
-                logger.LogWarning(exception, "Pipe connection was damaged; waiting for a new connection.");
-            }
-            finally
-            {
-                if (ReferenceEquals(_pipeServer, pipeServer))
+                logger.LogWarning(exception, "Command connection failed; waiting for a new connection.");
+                try
                 {
-                    _pipeServer = null;
+                    await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
                 }
             }
         }

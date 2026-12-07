@@ -207,7 +207,7 @@
     <value>强制重启服务器？</value>
   </data>
   <data name="ForceRestartDescription" xml:space="preserve">
-    <value>此操作会启动服务器；如果服务器正在运行，会先终止其进程。此操作不会通知玩家。</value>
+    <value>此操作会启动服务器；如果服务器正在运行，会先终止其进程。在 Wine 下，会终止服务器所在 Wine 前缀中的所有进程。此操作不会通知玩家。</value>
   </data>
   <data name="ForceRestartFailed" xml:space="preserve">
     <value>未能完成强制重启。详情请查看管理面板日志。</value>

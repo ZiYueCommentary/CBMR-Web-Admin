@@ -158,7 +158,7 @@ If you are server admin, please log in first.</value></data>
     <value>Force restart server?</value>
   </data>
   <data name="ForceRestartDescription" xml:space="preserve">
-    <value>This will start the server, stopping it first if it is running. Players will not be notified.</value>
+    <value>This will start the server, stopping it first if it is running. Under Wine, all processes in the server's Wine prefix will be stopped. Players will not be notified.</value>
   </data>
   <data name="ForceRestartFailed" xml:space="preserve">
     <value>Could not complete the force restart. Review the portal logs for details.</value>

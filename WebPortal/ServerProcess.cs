@@ -21,7 +21,12 @@ using Microsoft.Win32.SafeHandles;
 
 namespace CbmrWebAdmin.WebPortal;
 
-internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAtUtc, string Path);
+internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAtUtc, string Path, string? WinePrefix = null);
+
+internal interface IServerRestarter
+{
+    Task RestartAsync(ServerRestartTarget target);
+}
 
 internal sealed class ServerProcessExitedException(int exitCode)
     : InvalidOperationException($"The server process exited during startup with code {exitCode}.")
@@ -79,13 +84,28 @@ internal static class ServerProcess
 
     public static async Task<string> ForceRestartAsync(ServerRestartTarget target)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Force restart is supported on Windows only.");
+        IServerRestarter restarter = OperatingSystem.IsWindows() ? new WindowsServerRestarter()
+            : OperatingSystem.IsLinux() && target.WinePrefix is not null ? new WineServerRestarter()
+            : throw new PlatformNotSupportedException("Force restart requires a local Windows or Wine server.");
 
         if (!RestartLock.Wait(0))
             throw new InvalidOperationException("A force restart is already in progress.");
 
         try
+        {
+            await restarter.RestartAsync(target);
+            return target.Path;
+        }
+        finally
+        {
+            RestartLock.Release();
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private sealed class WindowsServerRestarter : IServerRestarter
+    {
+        public async Task RestartAsync(ServerRestartTarget target)
         {
             string executable = target.Path;
             using Process? previous = OpenRunningProcess(target);
@@ -110,11 +130,6 @@ internal static class ServerProcess
             using SafeProcessHandle started = WindowsServerLauncher.Start(executable);
             await Task.Delay(TimeSpan.FromSeconds(2));
             WindowsServerLauncher.ThrowIfExited(started);
-            return executable;
-        }
-        finally
-        {
-            RestartLock.Release();
         }
     }
 
