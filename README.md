@@ -24,6 +24,8 @@ Translation: https://weblate.ziyuesinicization.site/engage/cbmr-web-admin/
 - **Reach players as they join.** Publish announcements with an expiry date. Players see unread, unexpired announcements as in-game pop-ups on join.
 - **Share admin access without sharing an account.** The primary admin manages individual accounts. The audit log shows who performed admin actions, and the session log tracks player joins and departures.
 
+See the [feature table](docs/FEATURES.md) for a role-by-role reference and the [AI project prompt](docs/AI_PROMPT.md) for a reusable project brief. Update both when user-facing features or permissions change.
+
 ## Screenshots
 
 These screenshots show the actual web portal with fictional players, Steam IDs, reports, and announcements.
