@@ -94,10 +94,7 @@ else
                         @if (active) { <td class="text-break">@vote.Question</td> }
                         else { <td><span class="badge @ResultColor(vote.Result)">@ResultLabel(vote.Result)</span></td> }
                         <td style="min-width: 10rem">
-                            @if (active)
-                            {
-                                @VoteBar(vote)
-                            }
+                            @VoteBar(vote)
                             <small>@Localizer["GameVoteCounts", vote.Yes, vote.No]</small>
                             @if (active && vote.KickRules is { } rules)
                             {
@@ -159,8 +156,8 @@ else
                     @if (!string.IsNullOrEmpty(vote.Description)) { <dd>@vote.Description</dd> }
                     <dt>@Localizer["GameVoteInitiator"]</dt><dd>@vote.Initiator</dd>
                     @if (vote.TargetId is not null) { <dt>@Localizer["GameVoteTarget"]</dt><dd>@vote.TargetName (@vote.TargetId)</dd> }
-                    <dt>@Localizer["GameVoteStartedAt"]</dt><dd><BrowserTimestamp Utc="vote.StartedAtUtc" Format="g" /></dd>
-                    <dt>@Localizer["GameVoteDeadline"]</dt><dd><BrowserTimestamp Utc="vote.DeadlineUtc" Format="g" /></dd>
+                    <dt>@Localizer["GameVoteStartedAt"]</dt><dd><BrowserTimestamp Utc="vote.StartedAtUtc" Format="G" /></dd>
+                    <dt>@Localizer["GameVotePlannedDeadline"]</dt><dd><BrowserTimestamp Utc="vote.DeadlineUtc" Format="G" /></dd>
                     <dt>@Localizer["GameVoteResult"]</dt><dd>@ResultLabel(vote.Result)</dd>
                     <dt>@Localizer["GameVoteTotals"]</dt>
                     <dd>
@@ -173,8 +170,14 @@ else
                     }
                     @if (vote.EndedAtUtc is not null)
                     {
-                        <dt>@Localizer["GameVoteEndedAt"]</dt><dd><BrowserTimestamp Utc="vote.EndedAtUtc" Format="g" /></dd>
-                        <dt>@Localizer["GameVoteHandler"]</dt><dd>@(vote.HandledBy ?? Localizer["GameVoteAutomatic"].Value)</dd>
+                        <dt>@Localizer["GameVoteActualEnd"]</dt>
+                        <dd>
+                            <BrowserTimestamp Utc="vote.EndedAtUtc" Format="G" />
+                            @if (EndMethodLabel(vote) is { } endMethod)
+                            {
+                                <small class="d-block text-body-secondary">@endMethod</small>
+                            }
+                        </dd>
                     }
                 </dl>
             }
@@ -352,6 +355,16 @@ else
 
     private string TypeLabel(GameVoteRecord vote) => Localizer[vote.Kind == GameVoteKind.Kick ? "GameVoteKick" : "GameVotePoll"];
     private string ResultLabel(GameVoteResult result) => Localizer["GameVoteResult" + result];
+    private string? EndMethodLabel(GameVoteRecord vote) => (vote.Result, vote.HandledBy) switch
+    {
+        (GameVoteResult.Interrupted, _) => Localizer["GameVoteEndInterrupted"].Value,
+        (GameVoteResult.Passed or GameVoteResult.Failed or GameVoteResult.Ended, null) => Localizer["GameVoteEndExpired"].Value,
+        (GameVoteResult.Passed, { } admin) => Localizer["GameVoteEndForcePassed", admin].Value,
+        (GameVoteResult.Rejected, { } admin) => Localizer["GameVoteEndRejected", admin].Value,
+        (GameVoteResult.Ended, { } admin) => Localizer["GameVoteEndEarly", admin].Value,
+        _ => null
+    };
+
     private static string ResultColor(GameVoteResult result) => result switch
     {
         GameVoteResult.Passed => "text-bg-success",

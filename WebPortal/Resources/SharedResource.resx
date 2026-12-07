@@ -530,6 +530,13 @@ If you are server admin, please log in first.</value></data>
   <data name="GameVoteRemaining" xml:space="preserve"><value>Remaining</value></data>
   <data name="GameVoteEndedAt" xml:space="preserve"><value>Ended at</value></data>
   <data name="GameVoteStartedAt" xml:space="preserve"><value>Started at</value></data>
+  <data name="GameVotePlannedDeadline" xml:space="preserve"><value>Planned deadline</value></data>
+  <data name="GameVoteActualEnd" xml:space="preserve"><value>Actual end</value></data>
+  <data name="GameVoteEndExpired" xml:space="preserve"><value>Ended automatically at the deadline</value></data>
+  <data name="GameVoteEndInterrupted" xml:space="preserve"><value>Interrupted by the server</value></data>
+  <data name="GameVoteEndForcePassed" xml:space="preserve"><value>Manually force-passed by {0}</value></data>
+  <data name="GameVoteEndRejected" xml:space="preserve"><value>Manually rejected by {0}</value></data>
+  <data name="GameVoteEndEarly" xml:space="preserve"><value>Manually ended early by {0}</value></data>
   <data name="GameVoteHandler" xml:space="preserve"><value>Handled by</value></data>
   <data name="GameVoteServerWide" xml:space="preserve"><value>Entire server</value></data>
   <data name="GameVoteAutomatic" xml:space="preserve"><value>Automatic</value></data>
