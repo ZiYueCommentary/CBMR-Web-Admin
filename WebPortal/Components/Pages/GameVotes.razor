@@ -28,7 +28,7 @@ else
 
     if (_tab == Tab.Settings)
     {
-        <form class="border rounded p-3" @onsubmit="SaveSettingsAsync" @onsubmit:preventDefault>
+        <form @onsubmit="SaveSettingsAsync" @onsubmit:preventDefault>
             <div class="form-check">
                 <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_allowKickVotes" /> @Localizer["GameVoteAllowKickVotes"]</label>
             </div>
