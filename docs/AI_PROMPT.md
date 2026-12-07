@@ -45,7 +45,7 @@ A **normal restart** disconnects players with the supplied reason, then restarts
 
 ## 5. Records and history
 
-The portal retains staff accounts, administrative audit history, and player notes. The game server retains moderation records and muted chat or voice attempts, player session history, reports and reply status, warnings, announcements and readership, and vote history and settings. Back up both sets of data. Chat is different: the portal shows a rolling window of up to 50 recent player messages, not a permanent transcript. The audit page is read-only; do not describe the underlying records as tamper-proof.
+The portal retains staff accounts, administrative audit history, and player notes. The game server retains moderation records and muted chat or voice attempts, player session history, reports and reply status, warnings, announcements and readership, and vote history and settings. Rejoin bans from passed kick votes append `（玩家强制退场投票）` to the player's reason, including in the immediate kick message. Back up both sets of data. Chat is different: the portal shows a rolling window of up to 50 recent player messages, not a permanent transcript. The audit page is read-only; do not describe the underlying records as tamper-proof.
 
 ## 6. Deployment, builds, and verification
 

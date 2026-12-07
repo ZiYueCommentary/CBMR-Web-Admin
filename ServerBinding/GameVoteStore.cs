@@ -200,7 +200,7 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
             var duration = TimeSpan.FromMinutes(rules.RejoinBanMinutes);
             ban = new Ban
             {
-                SteamId = target, Reason = vote.Question, StartedAt = now, Duration = duration,
+                SteamId = target, Reason = FormatKickBanReason(vote.Question), StartedAt = now, Duration = duration,
                 ExpiresAt = now.Add(duration)
             };
             database.Bans.Add(ban);
@@ -213,6 +213,8 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         vote.HandledBy = admin;
         _active.Remove(vote.Id);
     }
+
+    internal static string FormatKickBanReason(string reason) => reason + "（玩家强制退场投票）";
 
     private static void ValidateAdmin(string name)
     {

@@ -429,7 +429,8 @@ public partial class EntryPoint
         {
             Player target = Player.List().FirstOrDefault(player => player.GetSteamID() == vote.TargetId);
             if (target != Player.Null)
-                target.Kick(9, VoteText("GameVoteKicked", vote.Question, vote.KickRules!.RejoinBanMinutes));
+                target.Kick(9, VoteText("GameVoteKicked", GameVoteStore.FormatKickBanReason(vote.Question),
+                    vote.KickRules!.RejoinBanMinutes));
         }
     }
 
