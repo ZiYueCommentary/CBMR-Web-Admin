@@ -38,7 +38,7 @@
 | Web · Game Votes | View opinion-poll voters | Opens separate For and Against tabs from the poll details, each with a vote count and a list of player names and SteamIDs. Old ballots without names show only their SteamIDs. | Full admins |
 | Web · Game Votes | Create a yes/no poll | Sets a question, optional description, and deadline, then starts without a second confirmation. Can announce the poll when it starts, show it to eligible players on join, or announce accepted ballots in chat (off by default). | Full admins |
 | Web · Game Votes | Resolve a vote early | Force-passes or rejects an active kick vote, or closes an active poll before its deadline. | Full admins |
-| Web · Game Votes | Configure kick voting | Sets the vote duration, initiation cooldown, participation and approval thresholds, temporary rejoin ban length, and whether new kick votes announce accepted ballots in chat (on by default). | Full admins |
+| Web · Game Votes | Configure kick voting | Sets the vote duration, initiation cooldown, participation and approval thresholds, temporary rejoin ban length, and whether new kick votes announce accepted ballots in chat (on by default). Saves settings without a second confirmation. | Full admins |
 | Web · Admin Notes | Steam account notes | Searches, creates, edits, and deletes notes that group known Steam accounts under a player. | Moderation staff |
 | Web · Admin Notes | Player behavior notes | Records and manages player behavior incidents, including the time and details. The SteamID is optional. | Moderation staff |
 | Web · Audit Log | Administrative audit | Reviews recorded administrative actions and sign-in events. The log supports filtering, sorting, and pagination. | Full admins |
