@@ -21,9 +21,9 @@ limitations under the License. *@
     <Modal @ref="_modal" Title="@Localizer[Announcement is null ? "NewAnnouncement" : "EditAnnouncement"]">
         <BodyTemplate>
             <label class="form-label" for="@(_inputId + "-title")">@Localizer["AnnouncementTitle"]</label>
-            <input id="@(_inputId + "-title")" class="form-control mb-3" maxlength="200" @bind="_title" disabled="@_busy" />
+            <input id="@(_inputId + "-title")" class="form-control mb-3" maxlength="200" @bind="_title" @bind:event="oninput" disabled="@_busy" />
             <label class="form-label" for="@(_inputId + "-content")">@Localizer["AnnouncementContent"]</label>
-            <textarea id="@(_inputId + "-content")" class="form-control mb-3" rows="6" maxlength="10000" @bind="_content" disabled="@_busy"></textarea>
+            <textarea id="@(_inputId + "-content")" class="form-control mb-3" rows="6" maxlength="10000" @bind="_content" @bind:event="oninput" disabled="@_busy"></textarea>
             <ExpiryFields @bind-Value="_expiry" PermanentLabel="@Localizer["AnnouncementNeverExpires"]" Disabled="_busy" />
             @if (Announcement is not null)
             {

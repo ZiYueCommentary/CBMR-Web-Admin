@@ -55,9 +55,13 @@ Time remaining: {1}</value></data>
   <data name="GameVoteKickBy" xml:space="preserve"><value>By {0}: {1}</value></data>
   <data name="GameVoteKickCounts" xml:space="preserve"><value>Yes {0} · No {1} · Voted {2}/{3} · Need {4} yes</value></data>
   <data name="GameVotePollCounts" xml:space="preserve"><value>For {0} · Against {1}</value></data>
-  <data name="GameVoteAgree" xml:space="preserve"><value>Agree</value></data>
-  <data name="GameVoteApprove" xml:space="preserve"><value>For</value></data>
-  <data name="GameVoteOppose" xml:space="preserve"><value>Against</value></data>
+  <data name="GameVoteBallotCommands" xml:space="preserve"><value>/vote yes · /vote no</value></data>
+  <data name="GameVoteNextPollCommand" xml:space="preserve"><value>Other polls: /polls</value></data>
+  <data name="GameVoteAlreadyVoted" xml:space="preserve"><value>Vote recorded</value></data>
+  <data name="GameVoteNotEligible" xml:space="preserve"><value>You cannot vote in this vote.</value></data>
+  <data name="GameVoteNoDisplayedVote" xml:space="preserve"><value>No active vote is displayed. Type /polls to browse polls.</value></data>
+  <data name="GameVoteBallotUnavailable" xml:space="preserve"><value>Vote not recorded: you already voted or the vote ended.</value></data>
+  <data name="GameVoteFinishing" xml:space="preserve"><value>Finalizing…</value></data>
   <data name="GameVoteResultPassed" xml:space="preserve"><value>Passed</value></data>
   <data name="GameVoteResultFailed" xml:space="preserve"><value>Did not pass</value></data>
   <data name="GameVoteResultRejected" xml:space="preserve"><value>Rejected</value></data>

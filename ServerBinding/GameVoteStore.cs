@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Collections.Immutable;
 using CbmrWebAdmin.ServerBinding.Data;
 using CbmrWebAdmin.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -22,13 +23,14 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
 {
     internal const int HistoryPageSize = 25;
     private readonly Dictionary<long, GameVote> _active = new();
-    private HashSet<string> _kickElectorate = [];
+    private ImmutableHashSet<string> _kickElectorate = ImmutableHashSet<string>.Empty;
     public IEnumerable<GameVote> Active => _active.Values;
     public GameVoteSettings Settings { get; private set; } = new();
 
     public void Initialize()
     {
         using var database = WebPortalDbContext.Create(path);
+        database.InitializeGameVotes();
         DateTime now = DateTime.UtcNow;
         database.GameVotes.Where(vote => vote.Result == GameVoteResult.Active && vote.Kind == GameVoteKind.Kick)
             .ExecuteUpdate(update => update.SetProperty(vote => vote.Result, GameVoteResult.Interrupted)
@@ -92,7 +94,7 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
     }
 
     public GameVote StartKick(string steamId, string name, string targetId, string targetName,
-        string reason, HashSet<string> electorate)
+        string reason, ImmutableHashSet<string> electorate)
     {
         DateTime now = DateTime.UtcNow;
         var vote = Add(new GameVote
@@ -109,16 +111,20 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         (vote.Kind == GameVoteKind.Poll || _kickElectorate.Contains(steamId)) &&
         !string.IsNullOrEmpty(steamId) && !vote.Ballots.Any(ballot => ballot.SteamId == steamId);
 
-    public bool Cast(long id, string steamId, bool yes)
+    public GameVoteView ToView(GameVote vote) => new(vote.ToRecord(),
+        vote.Ballots.Select(ballot => ballot.SteamId).ToImmutableHashSet(StringComparer.Ordinal),
+        vote.Kind == GameVoteKind.Kick ? _kickElectorate : null);
+
+    public GameVote? Cast(long id, string steamId, bool yes, DateTime receivedAtUtc)
     {
-        if (!_active.TryGetValue(id, out var vote) || vote.DeadlineUtc <= DateTime.UtcNow || !CanVote(vote, steamId))
-            return false;
+        if (!_active.TryGetValue(id, out var vote) || vote.DeadlineUtc <= receivedAtUtc || !CanVote(vote, steamId))
+            return null;
         using var database = WebPortalDbContext.Create(path);
         var ballot = new GameBallot { VoteId = id, SteamId = steamId, Yes = yes };
         database.GameBallots.Add(ballot);
         database.SaveChanges();
         vote.Ballots.Add(ballot);
-        return true;
+        return vote;
     }
 
     public GameVote Resolve(ResolveGameVoteRequest request, DateTime now)

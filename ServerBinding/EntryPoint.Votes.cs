@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Collections.Immutable;
 using CCB.Internal;
-using CbmrWebAdmin.ServerBinding.Data;
 using CbmrWebAdmin.Shared;
 using Microsoft.Extensions.Logging;
 
@@ -24,7 +24,10 @@ public partial class EntryPoint
     private const int KickPlayerDialog = 28405;
     private const int KickReasonDialog = 28406;
     private const int KickReasonLimit = 50;
-    private GameVoteStore _votes = null!;
+    private GameVoteWorker _voteWorker = null!;
+    private readonly SortedDictionary<long, GameVoteView> _activeVotes = new();
+    private GameVoteSettings? _voteSettings;
+    private bool _voteExpiryPending;
     private long _nextVoteUpdate;
     private readonly Dictionary<string, KickForm> _kickForms = new(StringComparer.Ordinal);
     private readonly Dictionary<string, VotePanel> _votePanels = new(StringComparer.Ordinal);
@@ -33,33 +36,40 @@ public partial class EntryPoint
     private sealed record KickTarget(string Id, string Name);
     private sealed record KickForm(Player Player, List<KickTarget> Targets, KickTarget? Target = null);
 
-    internal PipeEnvelope HandleVoteRequest(PipeEnvelope request)
+    private void InitializeGameVotes(GameVoteView[] votes, GameVoteSettings settings)
     {
+        foreach (var vote in votes) _activeVotes.Add(vote.Vote.Id, vote);
+        _voteSettings = settings;
+    }
+
+    internal Task<PipeEnvelope> HandleVoteRequestAsync(PipeEnvelope request, CancellationToken token)
+    {
+        var worker = _voteWorker;
         DateTime now = DateTime.UtcNow;
-        FinishExpiredVotes(now);
-        switch (request.MessageType)
+        return worker.RequestAsync(store =>
         {
-            case PipeMessageType.ListGameVotes:
-                return PipeEnvelope.CreateResponse(request, _votes.List(request.DeserializePayload<int>()));
-            case PipeMessageType.CreateGamePoll:
-                GameVote poll = _votes.CreatePoll(request.DeserializePayload<CreateGamePollRequest>());
-                if (poll.BroadcastOnStart)
-                    GlobalProperties.Chat.Send(VoteText("GameVotePollBroadcast", poll.Question));
-                foreach (Player player in Player.List())
-                {
-                    if (!_votePanels.ContainsKey(player.GetSteamID())) TryShowVotePanel(player, poll);
-                }
-                return PipeEnvelope.CreateResponse(request, poll.ToRecord());
-            case PipeMessageType.ResolveGameVote:
-                GameVote vote = _votes.Resolve(request.DeserializePayload<ResolveGameVoteRequest>(), now);
-                ApplyVoteResult(vote);
-                return PipeEnvelope.CreateResponse(request, vote.ToRecord());
-            case PipeMessageType.SaveGameVoteSettings:
-                _votes.SaveSettings(request.DeserializePayload<GameVoteSettings>());
-                return PipeEnvelope.CreateResponse(request);
-            default:
-                throw new InvalidDataException("Invalid game vote operation.");
-        }
+            FinishExpiredVotes(store, worker, now);
+            switch (request.MessageType)
+            {
+                case PipeMessageType.ListGameVotes:
+                    return PipeEnvelope.CreateResponse(request, store.List(request.DeserializePayload<int>()));
+                case PipeMessageType.CreateGamePoll:
+                    var poll = store.ToView(store.CreatePoll(request.DeserializePayload<CreateGamePollRequest>()));
+                    worker.Post(() => ShowStartedVote(poll));
+                    return PipeEnvelope.CreateResponse(request, poll.Vote);
+                case PipeMessageType.ResolveGameVote:
+                    var vote = store.Resolve(request.DeserializePayload<ResolveGameVoteRequest>(), now).ToRecord();
+                    worker.Post(() => ApplyVoteResult(vote));
+                    return PipeEnvelope.CreateResponse(request, vote);
+                case PipeMessageType.SaveGameVoteSettings:
+                    var settings = request.DeserializePayload<GameVoteSettings>();
+                    store.SaveSettings(settings);
+                    worker.Post(() => _voteSettings = settings);
+                    return PipeEnvelope.CreateResponse(request);
+                default:
+                    throw new InvalidDataException("Invalid game vote operation.");
+            }
+        }, token);
     }
 
     private string VoteText(string key, params object[] args) =>
@@ -68,35 +78,48 @@ public partial class EntryPoint
     private void VoteNotice(Player player, string key, params object[] args) =>
         GlobalProperties.Chat.SendPlayer(player, VoteText(key, args));
 
-    private static HashSet<string> OnlineVoters() => Player.List().Select(player => player.GetSteamID())
-        .Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
+    private static ImmutableHashSet<string> OnlineVoters() => Player.List().Select(player => player.GetSteamID())
+        .Where(id => !string.IsNullOrEmpty(id)).ToImmutableHashSet(StringComparer.Ordinal);
 
     private bool TryHandleVoteCommand(EventRegistry.PlayerChatEventArg args)
     {
         string command = args.Text.Trim();
         bool kick = command.Equals("/kick", StringComparison.OrdinalIgnoreCase);
         bool polls = command.Equals("/polls", StringComparison.OrdinalIgnoreCase);
-        if (!kick && !polls) return false;
+        bool? choice = command.Equals("/vote yes", StringComparison.OrdinalIgnoreCase) ? true :
+            command.Equals("/vote no", StringComparison.OrdinalIgnoreCase) ? false : null;
+        if (!kick && !polls && choice is null) return false;
         args.EventResult = false;
         try
         {
-            FinishExpiredVotes(DateTime.UtcNow);
-            string id = args.Player.GetSteamID();
+            var player = args.Player;
+            string id = player.GetSteamID();
+            if (choice is { } yes)
+            {
+                CastVote(player, id, yes);
+                return true;
+            }
             if (polls)
             {
-                if (_votePanels.GetValueOrDefault(id)?.Vote.Kind == GameVoteKind.Kick &&
-                    _votePanels[id].Vote.Result == GameVoteResult.Active) return true;
-                if (!ShowNextPoll(args.Player))
-                    VoteNotice(args.Player, "GameVoteNoPolls");
+                if (_votePanels.GetValueOrDefault(id)?.Vote is { Kind: GameVoteKind.Kick, Result: GameVoteResult.Active } vote &&
+                    vote.DeadlineUtc > DateTime.UtcNow) return true;
+                if (!ShowNextPoll(player))
+                    VoteNotice(player, "GameVoteNoPolls");
                 return true;
             }
             if (string.IsNullOrEmpty(id)) return true;
-            if (_votes.KickUnavailable(id) is { } unavailable)
+            var worker = _voteWorker;
+            DateTime now = DateTime.UtcNow;
+            SubmitVoteWork(player, id, store =>
             {
-                VoteNotice(args.Player, unavailable);
-                return true;
-            }
-            ShowKickTargets(args.Player);
+                FinishExpiredVotes(store, worker, now);
+                string? unavailable = store.KickUnavailable(id);
+                PostForVotePlayer(worker, player, id, () =>
+                {
+                    if (unavailable is not null) VoteNotice(player, unavailable);
+                    else if (!_kickForms.ContainsKey(id)) ShowKickTargets(player);
+                });
+            });
         }
         catch (Exception exception)
         {
@@ -104,6 +127,51 @@ public partial class EntryPoint
             VoteNotice(args.Player, "GameVoteFailed");
         }
         return true;
+    }
+
+    private void SubmitVoteWork(Player player, string id, Action<GameVoteStore> execute)
+    {
+        var worker = _voteWorker;
+        if (!worker.TryEnqueue(execute, exception =>
+            {
+                logger.LogError(exception, "Could not process the game vote.");
+                PostForVotePlayer(worker, player, id, () => VoteNotice(player, "GameVoteFailed"));
+            }))
+            VoteNotice(player, "GameVoteFailed");
+    }
+
+    private static void PostForVotePlayer(GameVoteWorker worker, Player player, string id, Action update) =>
+        worker.Post(() =>
+        {
+            if (Player.List().Any(online => online == player && online.GetSteamID() == id)) update();
+        });
+
+    private void CastVote(Player player, string id, bool yes)
+    {
+        DateTime now = DateTime.UtcNow;
+        if (_votePanels.GetValueOrDefault(id) is not { } panel || panel.Player != player ||
+            !_activeVotes.TryGetValue(panel.Vote.Id, out var active) || active.Vote.DeadlineUtc <= now)
+        {
+            VoteNotice(player, "GameVoteNoDisplayedVote");
+            return;
+        }
+        if (!active.CanVote(id))
+        {
+            VoteNotice(player, active.Voters.Contains(id) ? "GameVoteAlreadyVoted" : "GameVoteNotEligible");
+            return;
+        }
+        long voteId = active.Vote.Id;
+        var worker = _voteWorker;
+        SubmitVoteWork(player, id, store =>
+        {
+            if (store.Cast(voteId, id, yes, now) is not { } vote)
+            {
+                PostForVotePlayer(worker, player, id, () => VoteNotice(player, "GameVoteBallotUnavailable"));
+                return;
+            }
+            var view = store.ToView(vote);
+            worker.Post(() => _activeVotes[voteId] = view);
+        });
     }
 
     private void ShowKickTargets(Player player)
@@ -126,7 +194,7 @@ public partial class EntryPoint
     private void ShowKickReason(KickForm form)
     {
         int online = OnlineVoters().Count;
-        GameVoteSettings rules = _votes.Settings;
+        GameVoteSettings rules = _voteSettings!;
         int required = rules.RequiredParticipation(online);
         string approval = rules.ApprovalPercent == 50
             ? VoteText("GameVoteStrictMajority")
@@ -142,7 +210,7 @@ public partial class EntryPoint
     {
         if (args.Index is not (KickPlayerDialog or KickReasonDialog)) return;
         string id = args.Player.GetSteamID();
-        if (!_kickForms.TryGetValue(id, out KickForm? form) ||
+        if (!_kickForms.TryGetValue(id, out KickForm? form) || args.Player != form.Player ||
             (args.Index == KickPlayerDialog) != (form.Target is null)) return;
         try
         {
@@ -171,21 +239,28 @@ public partial class EntryPoint
                 return;
             }
             CloseKickForm(id);
-            FinishExpiredVotes(DateTime.UtcNow);
-            if (_votes.KickUnavailable(id) is { } unavailable)
-            {
-                VoteNotice(args.Player, unavailable);
-                return;
-            }
-            HashSet<string> electorate = OnlineVoters();
+            var player = args.Player;
+            string name = player.GetName();
+            var electorate = OnlineVoters();
             KickTarget target = form.Target!;
             if (!electorate.Contains(target.Id))
             {
                 VoteNotice(args.Player, "GameVoteNoTarget");
                 return;
             }
-            GameVote vote = _votes.StartKick(id, args.Player.GetName(), target.Id, target.Name, reason, electorate);
-            foreach (Player player in Player.List()) TryShowVotePanel(player, vote);
+            var worker = _voteWorker;
+            DateTime now = DateTime.UtcNow;
+            SubmitVoteWork(player, id, store =>
+            {
+                FinishExpiredVotes(store, worker, now);
+                if (store.KickUnavailable(id) is { } unavailable)
+                {
+                    PostForVotePlayer(worker, player, id, () => VoteNotice(player, unavailable));
+                    return;
+                }
+                var vote = store.ToView(store.StartKick(id, name, target.Id, target.Name, reason, electorate));
+                worker.Post(() => ShowStartedVote(vote));
+            });
         }
         catch (Exception exception)
         {
@@ -200,7 +275,21 @@ public partial class EntryPoint
         if (_kickForms.Remove(id, out KickForm? form)) form.Player.HideDialog();
     }
 
-    private void ShowVotePanel(Player player, GameVote vote)
+    private void ShowStartedVote(GameVoteView view)
+    {
+        GameVoteRecord vote = view.Vote;
+        _activeVotes.Add(vote.Id, view);
+        if (vote.BroadcastOnStart)
+            GlobalProperties.Chat.Send(VoteText("GameVotePollBroadcast", vote.Question));
+        if (vote.DeadlineUtc <= DateTime.UtcNow) return;
+        foreach (Player player in Player.List())
+        {
+            if (vote.Kind == GameVoteKind.Kick || !_votePanels.ContainsKey(player.GetSteamID()))
+                TryShowVotePanel(player, vote);
+        }
+    }
+
+    private void ShowVotePanel(Player player, GameVoteRecord vote)
     {
         string steamId = player.GetSteamID();
         RemoveVotePanel(steamId);
@@ -209,7 +298,7 @@ public partial class EntryPoint
         RenderVotePanel(steamId, panel, DateTime.UtcNow);
     }
 
-    private void TryShowVotePanel(Player player, GameVote vote)
+    private void TryShowVotePanel(Player player, GameVoteRecord vote)
     {
         try { ShowVotePanel(player, vote); }
         catch (Exception exception) { logger.LogError(exception, "Could not show vote {VoteId}.", vote.Id); }
@@ -219,19 +308,22 @@ public partial class EntryPoint
     {
         string steamId = player.GetSteamID();
         long current = _votePanels.GetValueOrDefault(steamId)?.Vote.Id ?? 0;
-        GameVote? next = _votes.Active.Where(vote => vote.Kind == GameVoteKind.Poll && _votes.CanVote(vote, steamId))
-            .OrderBy(vote => vote.Id <= current).ThenBy(vote => vote.Id).FirstOrDefault();
+        DateTime now = DateTime.UtcNow;
+        var polls = _activeVotes.Values.Where(view => view.Vote.Kind == GameVoteKind.Poll &&
+            view.Vote.DeadlineUtc > now && view.CanVote(steamId));
+        var next = polls.FirstOrDefault(view => view.Vote.Id > current) ?? polls.FirstOrDefault();
         if (next is null) return false;
-        ShowVotePanel(player, next);
+        ShowVotePanel(player, next.Vote);
         return true;
     }
 
     private void ShowJoinVote(Player player, string id)
     {
         if (_votePanels.ContainsKey(id)) return;
-        var vote = _votes.Active.Where(vote => vote.Kind == GameVoteKind.Kick ||
-                (vote.ShowOnJoin && _votes.CanVote(vote, id)))
-            .OrderBy(vote => vote.Kind).ThenBy(vote => vote.Id).FirstOrDefault();
+        DateTime now = DateTime.UtcNow;
+        var vote = _activeVotes.Values.Where(view => view.Vote.DeadlineUtc > now &&
+                (view.Vote.Kind == GameVoteKind.Kick || (view.Vote.ShowOnJoin && view.CanVote(id))))
+            .MinBy(view => view.Vote.Kind)?.Vote;
         if (vote is not null) ShowVotePanel(player, vote);
     }
 
@@ -240,41 +332,43 @@ public partial class EntryPoint
         if (_votePanels.Remove(id, out VotePanel? panel)) panel.Remove();
     }
 
-    private void OnVotePanelClick(EventRegistry.PlayerClickGuiEventArg args)
+    private void QueueVoteExpiry(DateTime now)
     {
-        string steamId = args.Player.GetSteamID();
-        if (!_votePanels.TryGetValue(steamId, out VotePanel? panel) || panel.Player != args.Player) return;
-        try
+        if (_voteExpiryPending || !_activeVotes.Values.Any(view => view.Vote.DeadlineUtc <= now)) return;
+        var worker = _voteWorker;
+        _voteExpiryPending = worker.TryEnqueue(store =>
         {
-            if (panel.IsNext(args.Element))
-                ShowNextPoll(args.Player);
-            else if (panel.GetChoice(args.Element) is { } choice && _votes.Cast(panel.Vote.Id, steamId, choice))
-                RenderVotePanel(steamId, panel, DateTime.UtcNow);
-        }
-        catch (Exception exception)
+            FinishExpiredVotes(store, worker, now);
+            worker.Post(() => _voteExpiryPending = false);
+        }, exception =>
         {
-            logger.LogError(exception, "Could not cast a game vote.");
-            VoteNotice(args.Player, "GameVoteFailed");
-        }
+            logger.LogError(exception, "Could not finish expired game votes.");
+            worker.Post(() => _voteExpiryPending = false);
+        });
     }
 
     private void UpdateGameVotes()
     {
+        for (int i = 0; i < 16 && _voteWorker.TryTakeUpdate(out var update); i++)
+        {
+            try { update(); }
+            catch (Exception exception) { logger.LogError(exception, "Could not apply a game vote update."); }
+        }
+        if (_voteSettings is null) return;
         long tick = Environment.TickCount64;
         if (tick < _nextVoteUpdate) return;
         _nextVoteUpdate = tick + 1000;
         try
         {
             DateTime now = DateTime.UtcNow;
-            FinishExpiredVotes(now);
+            QueueVoteExpiry(now);
             foreach (var (id, panel) in _votePanels.ToArray())
             {
                 if (panel.HideAtUtc <= now)
                 {
                     RemoveVotePanel(id);
-                    var poll = _votes.Active.Where(vote => vote.Kind == GameVoteKind.Poll &&
-                            vote.ShowOnJoin && _votes.CanVote(vote, id))
-                        .OrderBy(vote => vote.Id).FirstOrDefault();
+                    var poll = _activeVotes.Values.FirstOrDefault(view => view.Vote.Kind == GameVoteKind.Poll &&
+                        view.Vote.DeadlineUtc > now && view.Vote.ShowOnJoin && view.CanVote(id))?.Vote;
                     if (poll is not null) ShowVotePanel(panel.Player, poll);
                 }
                 else RenderVotePanel(id, panel, now);
@@ -296,30 +390,38 @@ public partial class EntryPoint
         }
     }
 
-    private void FinishExpiredVotes(DateTime now)
+    private void FinishExpiredVotes(GameVoteStore store, GameVoteWorker worker, DateTime now)
     {
-        foreach (GameVote vote in _votes.Expire(now)) ApplyVoteResult(vote);
+        foreach (var vote in store.Expire(now))
+        {
+            var result = vote.ToRecord();
+            worker.Post(() => ApplyVoteResult(result));
+        }
     }
 
-    private void ApplyVoteResult(GameVote vote)
+    private void ApplyVoteResult(GameVoteRecord vote)
     {
+        _activeVotes.Remove(vote.Id);
+        foreach (var (id, panel) in _votePanels)
+        {
+            if (panel.Vote.Id != vote.Id) continue;
+            panel.Vote = vote;
+            panel.HideAtUtc = DateTime.UtcNow.AddSeconds(3);
+        }
         if (vote.Result == GameVoteResult.Passed && vote.TargetId is not null)
         {
             Player target = Player.List().FirstOrDefault(player => player.GetSteamID() == vote.TargetId);
             if (target != Player.Null)
                 target.Kick(9, VoteText("GameVoteKicked", vote.Question, vote.KickRules!.RejoinBanMinutes));
         }
-        foreach (var panel in _votePanels.Values)
-        {
-            if (panel.Vote.Id == vote.Id) panel.HideAtUtc = DateTime.UtcNow.AddSeconds(3);
-        }
     }
 
     private void RenderVotePanel(string id, VotePanel panel, DateTime now)
     {
-        GameVote vote = panel.Vote;
-        int yes = vote.Ballots.Count(ballot => ballot.Yes);
-        int total = vote.Ballots.Count;
+        var view = _activeVotes.GetValueOrDefault(panel.Vote.Id);
+        GameVoteRecord vote = panel.Vote = view?.Vote ?? panel.Vote;
+        int yes = vote.Yes;
+        int total = vote.Yes + vote.No;
         bool kick = vote.Kind == GameVoteKind.Kick;
         string title = kick ? VoteText("GameVoteKickTitle", vote.TargetName!) : vote.Question;
         string subtitle = kick ? VoteText("GameVoteKickBy", vote.Initiator, vote.Question) : vote.Description ?? "";
@@ -331,12 +433,14 @@ public partial class EntryPoint
                 rules.RequiredApproval(Math.Max(total, rules.RequiredParticipation(vote.Eligible))))
             : VoteText("GameVotePollCounts", yes, total - yes);
         float size = Math.Max(1, kick ? vote.Eligible : total);
-        bool hasNext = !kick && _votes.Active.Any(other => other.Kind == GameVoteKind.Poll &&
-            other.Id != vote.Id && _votes.CanVote(other, id));
+        string instructions = !active || view is null ? "" :
+            vote.DeadlineUtc <= now ? VoteText("GameVoteFinishing") :
+            view.CanVote(id) ? VoteText("GameVoteBallotCommands") :
+            VoteText(view.Voters.Contains(id) ? "GameVoteAlreadyVoted" : "GameVoteNotEligible");
+        bool hasNext = active && !kick && _activeVotes.Values.Any(other => other.Vote.Kind == GameVoteKind.Poll &&
+            other.Vote.Id != vote.Id && other.Vote.DeadlineUtc > now && other.CanVote(id));
         panel.Render(title, subtitle, status, counts, yes / size, (total - yes) / size,
-            active && _votes.CanVote(vote, id),
-            VoteText(kick ? "GameVoteAgree" : "GameVoteApprove"), VoteText("GameVoteOppose"),
-            hasNext ? VoteText("ReportNext") : null, !active);
+            instructions, hasNext ? VoteText("GameVoteNextPollCommand") : "");
     }
 
     private string FormatVoteRemaining(TimeSpan remaining)

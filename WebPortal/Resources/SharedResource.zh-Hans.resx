@@ -796,6 +796,13 @@
   <data name="GameVoteRemaining" xml:space="preserve"><value>剩余</value></data>
   <data name="GameVoteEndedAt" xml:space="preserve"><value>结束时间</value></data>
   <data name="GameVoteStartedAt" xml:space="preserve"><value>发起时间</value></data>
+  <data name="GameVotePlannedDeadline" xml:space="preserve"><value>计划截止</value></data>
+  <data name="GameVoteActualEnd" xml:space="preserve"><value>实际结束</value></data>
+  <data name="GameVoteEndExpired" xml:space="preserve"><value>到期自动结束</value></data>
+  <data name="GameVoteEndInterrupted" xml:space="preserve"><value>服务器中断</value></data>
+  <data name="GameVoteEndForcePassed" xml:space="preserve"><value>由 {0} 手动强制通过</value></data>
+  <data name="GameVoteEndRejected" xml:space="preserve"><value>由 {0} 手动否决</value></data>
+  <data name="GameVoteEndEarly" xml:space="preserve"><value>由 {0} 手动提前结束</value></data>
   <data name="GameVoteHandler" xml:space="preserve"><value>处理人</value></data>
   <data name="GameVoteServerWide" xml:space="preserve"><value>全服</value></data>
   <data name="GameVoteAutomatic" xml:space="preserve"><value>自动</value></data>
