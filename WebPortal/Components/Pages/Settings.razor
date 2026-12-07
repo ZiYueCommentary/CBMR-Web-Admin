@@ -7,6 +7,7 @@
 @inject AuthenticationStateProvider Authentication
 @inject IServiceScopeFactory ScopeFactory
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>@Localizer["UserSettings"]</PageTitle>
 
@@ -28,7 +29,9 @@
         <div class="mb-3">
             <label for="portal-time-zone" class="form-label">@Localizer["PortalTimeZone"]</label>
             <InputSelect id="portal-time-zone" class="form-select" @bind-Value="_input.TimeZoneId" disabled="@_saving">
-                <option value="">@Localizer["UseBrowserTimeZone"]</option>
+                <option value="">@(_browserZone is { } zoneInfo
+                    ? Localizer["UseBrowserTimeZoneWithName", zoneInfo.DisplayName]
+                    : Localizer["UseBrowserTimeZone"])</option>
                 @foreach (TimeZoneInfo zone in TimeZones)
                 {
                     <option value="@zone.Id">@zone.DisplayName</option>
@@ -45,6 +48,7 @@
     [SupplyParameterFromQuery] private bool Saved { get; set; }
 
     private SettingsInput? _input;
+    private TimeZoneInfo? _browserZone;
     private string? _error;
     private bool _saving;
 
@@ -64,6 +68,21 @@
             Culture = AccountPreferences.SupportedCultures.Contains(user.PreferredCulture) ? user.PreferredCulture : null,
             TimeZoneId = TimeZones.Any(zone => zone.Id == user.PreferredTimeZoneId) ? user.PreferredTimeZoneId : null
         };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _browserZone = await BrowserTimeZone.ResolveAsync(JS);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (_browserZone is not null) StateHasChanged();
     }
 
     private async Task SaveAsync()

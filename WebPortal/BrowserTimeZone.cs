@@ -12,10 +12,27 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using Microsoft.JSInterop;
+
 namespace CbmrWebAdmin.WebPortal;
 
 public sealed class BrowserTimeZone(TimeZoneInfo zone)
 {
+    internal static async ValueTask<TimeZoneInfo?> ResolveAsync(IJSRuntime js)
+    {
+        try
+        {
+            string? id = await js.InvokeAsync<string?>("getBrowserTimeZone");
+            return !string.IsNullOrWhiteSpace(id) && TimeZoneInfo.TryFindSystemTimeZoneById(id, out TimeZoneInfo? browserZone)
+                ? browserZone
+                : null;
+        }
+        catch (Exception exception) when (exception is JSException or OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
     public (string Name, string Id, string Offset, bool IsDaylight) GetDisplayDetails()
     {
         DateTime now = DateTime.UtcNow;

@@ -11,7 +11,7 @@ Server owners and moderators use the web portal to manage a CBMR server without 
 | Page | What users can do | Access |
 | --- | --- | --- |
 | Home (`/`) | See the portal version and the time zone used by the portal. After signing in, see known plugin and server details, including version mismatch and server status when available. The portal also shows a banner when disconnected from the game server. | Public home; server details require sign-in |
-| User Settings (`/settings`) | Select your username in the left sidebar to set your account's portal language and time zone or use the browser defaults. | All signed-in roles |
+| User Settings (`/settings`) | Select your username in the left sidebar to set your account's portal language and time zone or use the browser defaults. The time zone selector shows the name of the detected browser time zone. | All signed-in roles |
 | Central Console (`/central-console`) | Send a server-wide chat broadcast, fix elevator access, or clear uncollected items. Depending on permissions, send a private notice or warning, take action against a player by SteamID, set the language for player-facing notices, or restart the server. | All signed-in roles; individual actions are restricted |
 | Players (`/players`) | See the online player count and each player's name and SteamID; kick, ban, or mute an online player. | Main Admin, Regular Admin, Patroller |
 | Banned Players (`/banned-players`) | Search, sort, and page through active, expired, and revoked bans. Edit or revoke active bans. | Main Admin and Regular Admin; Patrollers can only view and manage their own bans |

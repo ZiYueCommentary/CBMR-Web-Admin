@@ -10,7 +10,7 @@
 | Web · Portal | About | Opens the project's public repository from the portal. | Visitors and all staff |
 | Web · Account access | Sign in and out | Sign in with a staff account, optionally stay signed in, and sign out. The sign-in form can reveal or hide the password. | Staff account holders |
 | Web · Account access | Access and error messages | Explains account lockout, access denial, or an application error when applicable. | Visitors and all staff |
-| Web · User Settings | Portal language and time zone | Click your username in the left sidebar to choose the portal interface language and the time zone used for time displays and inputs. Both use the browser's settings by default. | All staff |
+| Web · User Settings | Portal language and time zone | Click your username in the left sidebar to choose the portal interface language and the time zone used for time displays and inputs. Both use the browser's settings by default, and the time zone selector names the detected browser time zone. | All staff |
 | Web · Central Console | Server-wide broadcast | Sends a titled message to players through in-game chat. | All staff |
 | Web · Central Console | Private player notice | Sends a titled chat message to one selected online player. | Moderation staff |
 | Web · Central Console | Player warning | Sends a warning to an online player. Full admins can also address a warning by SteamID without requiring the player to be online. | Moderation staff; SteamID entry for full admins only |

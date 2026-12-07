@@ -84,6 +84,8 @@
   </data>
   <data name="UseBrowserTimeZone" xml:space="preserve"><value>跟随浏览器时区</value>
   </data>
+  <data name="UseBrowserTimeZoneWithName" xml:space="preserve"><value>跟随浏览器时区（{0}）</value>
+  </data>
   <data name="UserSettingsSaved" xml:space="preserve"><value>用户设置已保存。</value>
   </data>
   <data name="Cancel" xml:space="preserve"><value>取消</value>
