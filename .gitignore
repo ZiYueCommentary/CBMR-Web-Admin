@@ -38,3 +38,5 @@ appsettings.local.json
 *.publishsettings
 secrets.json
 initial-admin-credentials.txt
+
+publish
