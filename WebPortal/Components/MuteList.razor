@@ -74,12 +74,12 @@ else if (_records is not null)
                         {
                             <td>
                                 <div class="d-flex gap-2">
+                                    <ModifyModerationModalButton Id="row.Id" SteamId="@row.SteamId" Reason="@row.Reason"
+                                        ExpiresAtUtc="row.ExpiresAtUtc" IsMute="true" Kind="row.Kind" Disabled="_busy" OnSaved="LoadAsync" />
                                     @if (Status == BanStatus.Active)
                                     {
                                         <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="() => RemoveAsync(row)">@Localizer["Unmute"]</button>
                                     }
-                                    <ModifyModerationModalButton Id="row.Id" SteamId="@row.SteamId" Reason="@row.Reason"
-                                        ExpiresAtUtc="row.ExpiresAtUtc" IsMute="true" Kind="row.Kind" Disabled="_busy" OnSaved="LoadAsync" />
                                 </div>
                             </td>
                         }

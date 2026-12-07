@@ -87,9 +87,9 @@
                 @if (Status == BanStatus.Active)
                 {
                     <td><div class="d-flex gap-2">
-                        <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="() => RemoveAsync(row)">@Localizer["Unban"]</button>
                         <ModifyModerationModalButton Id="row.Id" SteamId="@row.SteamId" Reason="@row.Reason"
                             ExpiresAtUtc="row.ExpiresAtUtc" StartedAtUtc="row.StartedAtUtc" Disabled="_busy" OnSaved="ReloadAsync" />
+                        <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="() => RemoveAsync(row)">@Localizer["Unban"]</button>
                     </div></td>
                 }
             </tr>
