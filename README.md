@@ -130,7 +130,7 @@ Enable HTTPS with a trusted certificate before exposing the portal outside the l
 
 ### Force Restart
 
-Force Restart verifies the Windows game server through its command pipe. Run the portal and server under the same Windows account and with the same elevation. After the portal verifies the running server once, it can launch the same executable while disconnected. The portal remembers the launch information only until it exits; no launch settings are needed.
+Force Restart uses the executable path and process details reported by ServerBinding on Windows. The portal force-stops that process if it is still running, then starts the reported executable. It can also start the executable while disconnected, as long as ServerBinding reported its launch details since the portal started. No launch settings are needed.
 
 For a server managed by a service manager or watchdog, restart through that manager instead. A successful Force Restart means the new process started, not that the game server is ready to accept connections.
 

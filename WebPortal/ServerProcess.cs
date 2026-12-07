@@ -21,7 +21,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace CbmrWebAdmin.WebPortal;
 
-internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAt, string Path,
+internal sealed record ServerRestartTarget(int ProcessId, DateTime StartedAtUtc, string Path,
     string? WorkingDirectory, string[]? Arguments);
 
 internal sealed class ServerProcessExitedException(int exitCode)
@@ -78,31 +78,15 @@ internal static class ServerProcess
         }
     }
 
-    [SupportedOSPlatform("windows")]
-    public static ServerRestartTarget GetRestartTarget(Process process, string path, string? workingDirectory,
-        string[]? arguments)
-    {
-        string executable = Path.GetFullPath(ReadWindowsImagePath(process.SafeHandle));
-        if (!Path.IsPathFullyQualified(path) || !PathComparer.Equals(executable, Path.GetFullPath(path)))
-            throw new InvalidOperationException("The pipe peer executable does not match the server's reported path.");
-
-        return new ServerRestartTarget(process.Id, process.StartTime, executable, workingDirectory, arguments);
-    }
-
-    public static async Task<string> ForceRestartAsync(ServerRestartTarget? target)
+    public static async Task<string> ForceRestartAsync(ServerRestartTarget target)
     {
         if (!RestartLock.Wait(0))
             throw new InvalidOperationException("A force restart is already in progress.");
 
         try
         {
-            if (target is null)
-                throw new InvalidOperationException("The portal has not verified a server process to restart.");
-
             string executable = target.Path;
             using Process? previous = OpenRunningProcess(target);
-            if (previous is null && IsRunning(executable))
-                throw new InvalidOperationException("The executable is already running in an unverified server process.");
 
             using FileStream executableFile = File.Open(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
             string workingDirectory = target.WorkingDirectory ?? Path.GetDirectoryName(executable)!;
@@ -147,6 +131,9 @@ internal static class ServerProcess
 
     private static Process? OpenRunningProcess(ServerRestartTarget target)
     {
+        if (target.ProcessId == Environment.ProcessId)
+            throw new InvalidOperationException("The portal cannot force stop itself.");
+
         Process process;
         try
         {
@@ -157,17 +144,14 @@ internal static class ServerProcess
             return null;
         }
 
-        bool verified = false;
+        bool keepOpen = false;
         try
         {
             if (process.HasExited) return null;
-            SafeProcessHandle handle = process.SafeHandle;
-            if (process.HasExited || process.StartTime != target.StartedAt) return null;
-            if (!OperatingSystem.IsWindows() ||
-                !PathComparer.Equals(Path.GetFullPath(ReadWindowsImagePath(handle)), target.Path))
-                throw new InvalidOperationException("The server process does not match the reported executable.");
+            _ = process.SafeHandle;
+            if (process.HasExited || process.StartTime.ToUniversalTime() != target.StartedAtUtc) return null;
 
-            verified = true;
+            keepOpen = true;
             return process;
         }
         catch (Exception exception) when ((exception is InvalidOperationException or Win32Exception) &&
@@ -177,7 +161,7 @@ internal static class ServerProcess
         }
         finally
         {
-            if (!verified) process.Dispose();
+            if (!keepOpen) process.Dispose();
         }
     }
 

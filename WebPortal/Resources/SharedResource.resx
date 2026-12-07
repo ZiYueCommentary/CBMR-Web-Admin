@@ -164,7 +164,7 @@ If you are server admin, please log in first.</value></data>
     <value>Could not complete the force restart. Review the portal logs for details.</value>
   </data>
   <data name="ForceRestartNoTarget" xml:space="preserve">
-    <value>The portal has no verified server to launch. Start the server manually once while the portal is running, under the same Windows account and elevation.</value>
+    <value>The portal has not received the server executable path and process details. Start the server with the matching ServerBinding version while the portal is running.</value>
   </data>
   <data name="ForceRestartWindowsError" xml:space="preserve">
     <value>Could not complete the force restart (Windows error {0}). Review the portal logs for details.</value>

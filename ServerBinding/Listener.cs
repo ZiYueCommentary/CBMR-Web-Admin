@@ -54,7 +54,7 @@ public static partial class Listener
 
                 response = request.MessageType switch
                 {
-                    PipeMessageType.WhereAreYou => HandleWhereAreYou(request, pipeServer),
+                    PipeMessageType.WhereAreYou => HandleWhereAreYou(request),
                     PipeMessageType.Heartbeat => PipeEnvelope.CreateResponse(request),
                     PipeMessageType.ListReports => await HandleListReportsAsync(request, databasePath, cancellationToken),
                     PipeMessageType.CountUnhandledReports => await HandleCountUnhandledReportsAsync(request, databasePath, cancellationToken),
@@ -144,16 +144,17 @@ public static partial class Listener
         return PipeEnvelope.CreateResponse(request);
     }
 
-    private static PipeEnvelope HandleWhereAreYou(PipeEnvelope request, NamedPipeServerStream pipe)
+    private static PipeEnvelope HandleWhereAreYou(PipeEnvelope request)
     {
         using Process server = Process.GetCurrentProcess();
-        using Process? portal = OperatingSystem.IsWindows() ? WindowsPipePeer.TryOpenTrustedProcess(pipe) : null;
         ServerLocation location = new()
         {
             Path = server.MainModule!.FileName,
             Version = AssemblyVersion.GetVersion(typeof(Listener).Assembly),
-            WorkingDirectory = portal is null ? null : Environment.CurrentDirectory,
-            Arguments = portal is null ? null : Environment.GetCommandLineArgs().Skip(1).ToArray()
+            WorkingDirectory = Environment.CurrentDirectory,
+            Arguments = Environment.GetCommandLineArgs().Skip(1).ToArray(),
+            ProcessId = server.Id,
+            ProcessStartedAtUtc = server.StartTime.ToUniversalTime()
         };
         return PipeEnvelope.CreateResponse(request, location);
     }

@@ -12,8 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IO.Pipes;
 using CbmrWebAdmin.Shared;
 
@@ -32,7 +30,6 @@ internal sealed class PipeBackgroundService(
     {
         TimeSpan reconnectDelay = GetReconnectDelay();
         string pipeName = PipeNames.Resolve(configuration["PipeName"]);
-        ServerRestartTarget? lastVerifiedTarget = null;
 
         while (true)
         {
@@ -47,9 +44,7 @@ internal sealed class PipeBackgroundService(
                 {
                     timeout.CancelAfter(PipeGateway.RequestTimeout);
                     await pipe.ConnectAsync(timeout.Token);
-                    ServerRestartTarget? target = await RequestServerLocationAsync(pipe, timeout.Token);
-                    connectionState.RestartTarget = target;
-                    if (target is not null) lastVerifiedTarget = target;
+                    connectionState.RestartTarget = await RequestServerLocationAsync(pipe, timeout.Token);
                     queue.MarkConnected();
                     connectionState.IsConnected = true;
                 }
@@ -68,7 +63,6 @@ internal sealed class PipeBackgroundService(
                 connectionState.IsConnected = false;
                 queue.MarkDisconnected();
                 pipe.Dispose();
-                connectionState.RestartTarget = lastVerifiedTarget;
             }
 
             try
@@ -148,26 +142,15 @@ internal sealed class PipeBackgroundService(
 
         if (!OperatingSystem.IsWindows()) return null;
 
-        using Process? server = WindowsPipePeer.TryOpenTrustedProcess(pipe);
-        if (server is null)
+        if (string.IsNullOrWhiteSpace(location.Path) || !Path.IsPathFullyQualified(location.Path) ||
+            location.ProcessId <= 0 || location.ProcessStartedAtUtc == default)
         {
-            logger.LogWarning("Could not verify the pipe peer for force restart. The portal and server must run under the same Windows account and elevation.");
+            logger.LogWarning("The binding did not report the executable path or process details needed for force restart.");
             return null;
         }
 
-        try
-        {
-            ServerRestartTarget target = ServerProcess.GetRestartTarget(server, location.Path,
-                location.WorkingDirectory, location.Arguments);
-            logger.LogDebug("Verified server launch information for force restart.");
-            return target;
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception
-            or ArgumentException or IOException)
-        {
-            logger.LogWarning(exception, "Could not verify the executable of the server pipe peer for force restart.");
-            return null;
-        }
+        return new ServerRestartTarget(location.ProcessId, location.ProcessStartedAtUtc, location.Path,
+            location.WorkingDirectory, location.Arguments);
     }
 
     private TimeSpan GetReconnectDelay()

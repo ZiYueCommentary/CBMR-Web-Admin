@@ -213,7 +213,7 @@
     <value>未能完成强制重启。详情请查看管理面板日志。</value>
   </data>
   <data name="ForceRestartNoTarget" xml:space="preserve">
-    <value>管理面板没有可启动的已验证服务器。请保持管理面板运行，并在同一 Windows 账户和权限级别下手动启动一次服务器。</value>
+    <value>管理面板尚未收到服务器程序路径和进程信息。请保持管理面板运行，并启动使用相同版本 ServerBinding 的服务器。</value>
   </data>
   <data name="ForceRestartWindowsError" xml:space="preserve">
     <value>未能完成强制重启（Windows 错误 {0}）。详情请查看管理面板日志。</value>

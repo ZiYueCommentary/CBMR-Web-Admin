@@ -23,4 +23,6 @@ public class ServerLocation
     [Key(1)] public string Version { get; set; } = string.Empty;
     [Key(2)] public string? WorkingDirectory { get; set; }
     [Key(3)] public string[]? Arguments { get; set; }
+    [Key(4)] public int ProcessId { get; set; }
+    [Key(5)] public DateTime ProcessStartedAtUtc { get; set; }
 }
