@@ -18,7 +18,7 @@ limitations under the License. *@
 
 <button class="btn btn-primary" disabled="@(_busy || TimeZone is null || Announcement?.Expired == true)" @onclick="ShowAsync">@Localizer[Announcement is null ? "NewAnnouncement" : "EditAnnouncement"]</button>
 <ModalPortal>
-    <Modal @ref="_modal" Title="@Localizer[Announcement is null ? "NewAnnouncement" : "EditAnnouncement"]">
+    <Modal @ref="_modal" Title="@Localizer[Announcement is null ? "NewAnnouncement" : "EditAnnouncement"]" data-skip-modal-callbacks="true">
         <BodyTemplate>
             <label class="form-label" for="@(_inputId + "-title")">@Localizer["AnnouncementTitle"]</label>
             <input id="@(_inputId + "-title")" class="form-control mb-3" maxlength="200" @bind="_title" @bind:event="oninput" disabled="@_busy" />
