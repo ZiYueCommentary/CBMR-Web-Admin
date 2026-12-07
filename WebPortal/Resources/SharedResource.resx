@@ -550,9 +550,6 @@ If you are server admin, please log in first.</value></data>
   <data name="GameVoteDetails" xml:space="preserve"><value>Details</value></data>
   <data name="GameVoteConfirm" xml:space="preserve"><value>Confirm “{0}” for vote #{1}?</value></data>
   <data name="GameVoteConfirmSettings" xml:space="preserve"><value>Save these kick vote settings?</value></data>
-  <data name="GameVoteConfirmPoll" xml:space="preserve"><value>Start the poll “{0}”?</value></data>
-  <data name="GameVoteBackToPoll" xml:space="preserve"><value>Back to editing</value></data>
-  <data name="GameVoteConfirmCreate" xml:space="preserve"><value>Confirm and start</value></data>
   <data name="GameVoteNoActive" xml:space="preserve"><value>No active votes.</value></data>
   <data name="GameVoteNoHistory" xml:space="preserve"><value>No ended votes.</value></data>
   <data name="GameVoteResultActive" xml:space="preserve"><value>Active</value></data>
