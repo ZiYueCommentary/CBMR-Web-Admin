@@ -41,7 +41,6 @@
   <data name="PortalTimeZone" xml:space="preserve"><value>Time zone</value></data>
   <data name="UseBrowserTimeZone" xml:space="preserve"><value>Use browser time zone</value></data>
   <data name="UserSettingsSaved" xml:space="preserve"><value>User settings saved.</value></data>
-  <data name="ReportNotificationSettings" xml:space="preserve"><value>Report notifications</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="PasswordRequired" xml:space="preserve"><value>A password is required for a new account.</value></data>
   <data name="GeneratePassword" xml:space="preserve"><value>Generate password</value></data>

@@ -2,6 +2,10 @@
 @inject ServerEvents Events
 @inject IJSRuntime JS
 
+<button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" aria-pressed="@_enabled" disabled="@(!_interactive || _changing)" @onclick="ToggleAsync">
+    @Localizer[_enabled ? "DisableReportNotifications" : "EnableReportNotifications"]
+</button>
+
 <div class="toast-container position-fixed bottom-0 end-0 p-3 overflow-auto" aria-live="polite" aria-relevant="additions">
     @foreach (var toast in _toasts)
     {
@@ -19,6 +23,8 @@
 </div>
 @code {
     private readonly List<ReportToast> _toasts = [];
+    private bool _enabled = true;
+    private bool _changing;
     private bool _disposed;
     private bool _interactive;
     private bool _initialChecked;
@@ -27,15 +33,35 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
+        try
+        {
+            _enabled = await JS.InvokeAsync<bool>("reportNotifications.isEnabled");
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
         _interactive = true;
+        StateHasChanged();
         await CheckPendingAsync();
+    }
+    private async Task ToggleAsync()
+    {
+        if (_changing) return;
+        _changing = true;
+        try
+        {
+            _enabled = !_enabled;
+            await JS.InvokeVoidAsync("reportNotifications.setEnabled", _enabled);
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+        finally { _changing = false; }
     }
     private async Task ShowAsync(string title, string body)
     {
-        if (!_interactive || _disposed) return;
+        if (!_interactive || !_enabled || _disposed) return;
         try
         {
-            if (!await JS.InvokeAsync<bool>("reportNotifications.isEnabled") || _disposed) return;
+            if (!await JS.InvokeAsync<bool>("reportNotifications.isEnabled") || !_enabled || _disposed) return;
             _toasts.Add(new ReportToast(title, body));
             StateHasChanged();
             await JS.InvokeVoidAsync("reportNotifications.playSound");

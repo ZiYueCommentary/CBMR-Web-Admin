@@ -39,13 +39,6 @@
     </EditForm>
 }
 
-<AuthorizeView Policy="@AdminPermissions.Moderation">
-    <section class="mt-4">
-        <h2>@Localizer["ReportNotificationSettings"]</h2>
-        <ReportNotificationToggle />
-    </section>
-</AuthorizeView>
-
 @code {
     private static IReadOnlyList<TimeZoneInfo> TimeZones => TimeZoneInfo.GetSystemTimeZones();
 

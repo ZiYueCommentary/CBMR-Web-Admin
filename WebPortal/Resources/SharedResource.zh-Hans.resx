@@ -86,8 +86,6 @@
   </data>
   <data name="UserSettingsSaved" xml:space="preserve"><value>用户设置已保存。</value>
   </data>
-  <data name="ReportNotificationSettings" xml:space="preserve"><value>举报通知</value>
-  </data>
   <data name="Cancel" xml:space="preserve"><value>取消</value>
   </data>
   <data name="PasswordRequired" xml:space="preserve"><value>新账户必须设置密码。</value>

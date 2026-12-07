@@ -3,7 +3,6 @@
 @using CbmrWebAdmin.WebPortal.Data
 
 <Toasts class="p-3" AutoHide="true" Delay="4000" Placement="ToastsPlacement.TopRight" />
-<AuthorizeView Policy="@AdminPermissions.Moderation"><ReportNotifications /></AuthorizeView>
 
 <div class="page">
     <div class="sidebar">
@@ -12,6 +11,7 @@
 
     <main>
         <div class="top-row px-4">
+            <AuthorizeView Policy="@AdminPermissions.Moderation"><ReportNotifications /></AuthorizeView>
             <a href="https://github.com/ZiYueCommentary/CBMR-Web-Admin/" target="_blank">@Localizer["About"]</a>
         </div>
 
