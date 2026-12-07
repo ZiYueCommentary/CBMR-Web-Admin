@@ -809,6 +809,12 @@
   <data name="GameVoteKick" xml:space="preserve"><value>踢人</value></data>
   <data name="GameVotePoll" xml:space="preserve"><value>意见征集</value></data>
   <data name="GameVoteCounts" xml:space="preserve"><value>赞成 {0} · 反对 {1}</value></data>
+  <data name="GameVoteViewVoters" xml:space="preserve"><value>查看投票人</value></data>
+  <data name="GameVoteVoters" xml:space="preserve"><value>投票人</value></data>
+  <data name="GameVoteVotersFor" xml:space="preserve"><value>赞成（{0}）</value></data>
+  <data name="GameVoteVotersAgainst" xml:space="preserve"><value>反对（{0}）</value></data>
+  <data name="GameVoteVotersEmpty" xml:space="preserve"><value>暂无投票人</value></data>
+  <data name="GameVoteVotersLoadFailed" xml:space="preserve"><value>无法加载投票人名单。</value></data>
   <data name="GameVoteQuorum" xml:space="preserve"><value>已投 {0} / 需 {1}</value></data>
   <data name="GameVoteForcePass" xml:space="preserve"><value>强制通过</value></data>
   <data name="GameVoteReject" xml:space="preserve"><value>否决</value></data>

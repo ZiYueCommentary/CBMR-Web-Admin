@@ -174,7 +174,13 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
     {
         using DbCommand command = Database.GetDbConnection().CreateCommand();
         command.Transaction = transaction.GetDbTransaction();
-        command.CommandText = table == "bans" ? """PRAGMA table_info("bans")""" : """PRAGMA table_info("mutes")""";
+        command.CommandText = table switch
+        {
+            "bans" => """PRAGMA table_info("bans")""",
+            "mutes" => """PRAGMA table_info("mutes")""",
+            "game_ballots" => """PRAGMA table_info("game_ballots")""",
+            _ => throw new ArgumentOutOfRangeException(nameof(table))
+        };
         using DbDataReader reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -357,6 +363,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             );
             CREATE TABLE IF NOT EXISTS "game_ballots" (
                 "VoteId" INTEGER NOT NULL, "SteamId" TEXT NOT NULL, "Yes" INTEGER NOT NULL,
+                "PlayerName" TEXT NULL,
                 PRIMARY KEY ("VoteId", "SteamId"),
                 FOREIGN KEY ("VoteId") REFERENCES "game_votes" ("Id") ON DELETE CASCADE
             );
@@ -366,6 +373,8 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             CREATE INDEX IF NOT EXISTS "IX_game_votes_Result_Id" ON "game_votes" ("Result", "Id");
             CREATE INDEX IF NOT EXISTS "IX_game_votes_InitiatorId_Id" ON "game_votes" ("InitiatorId", "Id");
             """);
+        if (!HasColumn(transaction, "game_ballots", "PlayerName"))
+            Database.ExecuteSqlRaw("""ALTER TABLE "game_ballots" ADD COLUMN "PlayerName" TEXT NULL""");
         transaction.Commit();
     }
 

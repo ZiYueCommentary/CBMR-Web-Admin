@@ -56,6 +56,7 @@ internal sealed class GameBallot
 {
     public long VoteId { get; set; }
     public string SteamId { get; set; } = "";
+    public string? PlayerName { get; set; }
     public bool Yes { get; set; }
 }
 

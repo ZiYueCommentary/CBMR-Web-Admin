@@ -73,6 +73,13 @@ public sealed class GameVotePage
 }
 
 [MessagePackObject]
+public sealed class GamePollVoter
+{
+    [Key(0)] public string Name { get; init; } = "";
+    [Key(1)] public bool Yes { get; init; }
+}
+
+[MessagePackObject]
 public sealed class CreateGamePollRequest
 {
     [Key(0)] public string Question { get; init; } = "";

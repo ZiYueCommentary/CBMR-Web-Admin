@@ -53,6 +53,8 @@ public partial class EntryPoint
             {
                 case PipeMessageType.ListGameVotes:
                     return PipeEnvelope.CreateResponse(request, store.List(request.DeserializePayload<int>()));
+                case PipeMessageType.ListGamePollVoters:
+                    return PipeEnvelope.CreateResponse(request, store.ListPollVoters(request.DeserializePayload<long>()));
                 case PipeMessageType.CreateGamePoll:
                     var poll = store.ToView(store.CreatePoll(request.DeserializePayload<CreateGamePollRequest>()));
                     worker.Post(() => ShowStartedVote(poll));
@@ -161,16 +163,23 @@ public partial class EntryPoint
             return;
         }
         long voteId = active.Vote.Id;
+        string voterName = player.GetName().ReplaceLineEndings(" ");
+        if (string.IsNullOrWhiteSpace(voterName)) voterName = id;
         var worker = _voteWorker;
         SubmitVoteWork(player, id, store =>
         {
-            if (store.Cast(voteId, id, yes, now) is not { } vote)
+            if (store.Cast(voteId, id, voterName, yes, now) is not { } vote)
             {
                 PostForVotePlayer(worker, player, id, () => VoteNotice(player, "GameVoteBallotUnavailable"));
                 return;
             }
             var view = store.ToView(vote);
-            worker.Post(() => _activeVotes[voteId] = view);
+            worker.Post(() =>
+            {
+                _activeVotes[voteId] = view;
+                GlobalProperties.Chat.Send(VoteText(yes ? "GameVotePublicYes" : "GameVotePublicNo",
+                    voterName.Replace('&', '＆')));
+            });
         });
     }
 

@@ -148,7 +148,7 @@ else
 }
 
 <ModalPortal>
-    <Modal @ref="_details" Title="@Localizer["GameVoteDetails"]">
+    <Modal @ref="_details" Title="@Localizer["GameVoteDetails"]" OnHidden="ShowVotersAfterDetailsHiddenAsync">
         <BodyTemplate>
             @if (_selected is { } vote)
             {
@@ -185,7 +185,36 @@ else
             }
         </BodyTemplate>
         <FooterTemplate>
+            @if (_selected?.Kind == GameVoteKind.Poll)
+            {
+                <button type="button" class="btn btn-primary" disabled="@_showVoters" @onclick="OpenVotersAsync">@Localizer["GameVoteViewVoters"]</button>
+            }
             <button type="button" class="btn btn-secondary" @onclick="() => _details.HideAsync()">@Localizer["Close"]</button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
+
+<ModalPortal>
+    <Modal @ref="_votersModal" Title="@Localizer["GameVoteVoters"]" OnHidden="ReturnToDetailsAsync" IsScrollable="true">
+        <BodyTemplate>
+            @if (_votersError)
+            {
+                <p class="text-danger mb-0">@Localizer["GameVoteVotersLoadFailed"]</p>
+            }
+            else if (_voters is { } voters)
+            {
+                <div class="row g-3">
+                    @VoterSection(voters.Where(voter => voter.Yes).ToList(), "GameVoteVotersFor")
+                    @VoterSection(voters.Where(voter => !voter.Yes).ToList(), "GameVoteVotersAgainst")
+                </div>
+            }
+            else
+            {
+                <p class="mb-0" role="status">@Localizer["Loading"]</p>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button type="button" class="btn btn-secondary" @onclick="() => _votersModal.HideAsync()">@Localizer["Close"]</button>
         </FooterTemplate>
     </Modal>
 </ModalPortal>
@@ -220,9 +249,14 @@ else
     private int? _rejoinBanMinutes;
     private Tab _tab;
     private Modal _details = null!;
+    private Modal _votersModal = null!;
     private Modal _confirm = null!;
     private ConfirmDialog _confirmSettings = null!;
     private GameVoteRecord? _selected;
+    private List<GamePollVoter>? _voters;
+    private int _voterRequest;
+    private bool _showVoters;
+    private bool _votersError;
     private GameVoteRecord? _pending;
     private GameVoteAction _action;
     private int _historyPage;
@@ -295,6 +329,58 @@ else
         _selected = vote;
         await _details.ShowAsync();
     }
+
+    private async Task OpenVotersAsync()
+    {
+        if (_showVoters || _selected?.Kind != GameVoteKind.Poll) return;
+        _showVoters = true;
+        _voters = null;
+        _votersError = false;
+        await _details.HideAsync();
+    }
+
+    private async Task ShowVotersAfterDetailsHiddenAsync()
+    {
+        if (!_showVoters || _disposed || _selected is not { Kind: GameVoteKind.Poll } poll) return;
+        int request = ++_voterRequest;
+        await _votersModal.ShowAsync();
+        try
+        {
+            var voters = await ServerBinding.SendAsync<long, List<GamePollVoter>>(PipeMessageType.ListGamePollVoters,
+                poll.Id, _stop.Token);
+            if (!_disposed && request == _voterRequest) _voters = voters;
+        }
+        catch (OperationCanceledException) when (_disposed) { }
+        catch
+        {
+            if (!_disposed && request == _voterRequest) _votersError = true;
+        }
+    }
+
+    private async Task ReturnToDetailsAsync()
+    {
+        ++_voterRequest;
+        _showVoters = false;
+        if (!_disposed) await _details.ShowAsync();
+    }
+
+    private RenderFragment VoterSection(List<GamePollVoter> voters, string titleKey) =>
+        @<section class="col-12 col-sm-6">
+            <h3 class="h6">@Localizer[titleKey, voters.Count]</h3>
+            @if (voters.Count == 0)
+            {
+                <span class="text-body-secondary">@Localizer["GameVoteVotersEmpty"]</span>
+            }
+            else
+            {
+                <ul class="mb-0 text-break">
+                    @foreach (var voter in voters)
+                    {
+                        <li>@voter.Name</li>
+                    }
+                </ul>
+            }
+        </section>;
 
     private async Task ConfirmAsync(GameVoteRecord vote, GameVoteAction action)
     {

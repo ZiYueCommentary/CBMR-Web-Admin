@@ -543,6 +543,12 @@ If you are server admin, please log in first.</value></data>
   <data name="GameVoteKick" xml:space="preserve"><value>Kick</value></data>
   <data name="GameVotePoll" xml:space="preserve"><value>Poll</value></data>
   <data name="GameVoteCounts" xml:space="preserve"><value>For {0} · Against {1}</value></data>
+  <data name="GameVoteViewVoters" xml:space="preserve"><value>View voters</value></data>
+  <data name="GameVoteVoters" xml:space="preserve"><value>Poll voters</value></data>
+  <data name="GameVoteVotersFor" xml:space="preserve"><value>For ({0})</value></data>
+  <data name="GameVoteVotersAgainst" xml:space="preserve"><value>Against ({0})</value></data>
+  <data name="GameVoteVotersEmpty" xml:space="preserve"><value>No voters</value></data>
+  <data name="GameVoteVotersLoadFailed" xml:space="preserve"><value>Could not load the voter list.</value></data>
   <data name="GameVoteQuorum" xml:space="preserve"><value>Voted {0} / need {1}</value></data>
   <data name="GameVoteForcePass" xml:space="preserve"><value>Force pass</value></data>
   <data name="GameVoteReject" xml:space="preserve"><value>Reject</value></data>

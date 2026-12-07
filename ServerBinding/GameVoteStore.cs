@@ -57,6 +57,17 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         };
     }
 
+    public List<GamePollVoter> ListPollVoters(long id)
+    {
+        using var database = WebPortalDbContext.Create(path);
+        if (!database.GameVotes.Any(vote => vote.Id == id && vote.Kind == GameVoteKind.Poll))
+            throw new InvalidDataException("Poll not found.");
+        return database.GameBallots.AsNoTracking().Where(ballot => ballot.VoteId == id)
+            .OrderBy(ballot => ballot.PlayerName ?? ballot.SteamId).ThenBy(ballot => ballot.SteamId)
+            .Select(ballot => new GamePollVoter { Name = ballot.PlayerName ?? ballot.SteamId, Yes = ballot.Yes })
+            .ToList();
+    }
+
     public void SaveSettings(GameVoteSettings settings)
     {
         if (!settings.IsValid()) throw new InvalidDataException("Invalid kick vote settings.");
@@ -115,12 +126,16 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         vote.Ballots.Select(ballot => ballot.SteamId).ToImmutableHashSet(StringComparer.Ordinal),
         vote.Kind == GameVoteKind.Kick ? _kickElectorate : null);
 
-    public GameVote? Cast(long id, string steamId, bool yes, DateTime receivedAtUtc)
+    public GameVote? Cast(long id, string steamId, string playerName, bool yes, DateTime receivedAtUtc)
     {
         if (!_active.TryGetValue(id, out var vote) || vote.DeadlineUtc <= receivedAtUtc || !CanVote(vote, steamId))
             return null;
         using var database = WebPortalDbContext.Create(path);
-        var ballot = new GameBallot { VoteId = id, SteamId = steamId, Yes = yes };
+        var ballot = new GameBallot
+        {
+            VoteId = id, SteamId = steamId, Yes = yes,
+            PlayerName = vote.Kind == GameVoteKind.Poll && !string.IsNullOrWhiteSpace(playerName) ? playerName : null
+        };
         database.GameBallots.Add(ballot);
         database.SaveChanges();
         vote.Ballots.Add(ballot);
