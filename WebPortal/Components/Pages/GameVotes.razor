@@ -29,46 +29,49 @@ else
     if (_tab == Tab.Settings)
     {
         <form class="border rounded p-3" @onsubmit="SaveSettingsAsync" @onsubmit:preventDefault>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label for="kick-participation" class="form-label">@Localizer["GameVoteParticipation"]</label>
-                    <div class="input-group">
-                        <input id="kick-participation" class="form-control" type="number" min="1" max="100" step="1"
-                               @bind="_participationPercent" @bind:event="oninput" required />
-                        <span class="input-group-text">%</span>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <label for="kick-approval" class="form-label">@Localizer["GameVoteApproval"]</label>
-                    <div class="input-group">
-                        <input id="kick-approval" class="form-control" type="number" min="1" max="100" step="1"
-                               @bind="_approvalPercent" @bind:event="oninput" required />
-                        <span class="input-group-text">%</span>
-                    </div>
-                    <div class="form-text">@Localizer["GameVoteMajorityHint"]</div>
-                </div>
-                <div class="col-md-4">
-                    <label for="kick-duration" class="form-label">@Localizer["GameVoteKickDuration"]</label>
-                    <input id="kick-duration" class="form-control" type="number" min="1" @bind="_durationSeconds" @bind:event="oninput" required />
-                </div>
-                <div class="col-md-4">
-                    <label for="kick-cooldown" class="form-label">@Localizer["GameVoteCooldown"]</label>
-                    <input id="kick-cooldown" class="form-control" type="number" min="0" @bind="_cooldownMinutes" @bind:event="oninput" required />
-                </div>
-                <div class="col-md-4">
-                    <label for="kick-rejoin-ban" class="form-label">@Localizer["GameVoteRejoinBan"]</label>
-                    <input id="kick-rejoin-ban" class="form-control" type="number" min="1" @bind="_rejoinBanMinutes" @bind:event="oninput" required />
-                </div>
-                <div class="col-md-4">
-                    <div class="form-label">@Localizer["GameVotePollDuration"]</div>
-                    <p class="mb-0">@Localizer["GameVotePollDurationHint"]</p>
-                </div>
-            </div>
-            <div class="form-check mt-3">
+            <div class="form-check">
                 <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_allowKickVotes" /> @Localizer["GameVoteAllowKickVotes"]</label>
             </div>
-            <div class="form-check">
-                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_publicKickBallots" /> @Localizer["GameVotePublicKickBallots"]</label>
+            <fieldset class="border rounded p-3 mt-3" disabled="@(!_allowKickVotes)">
+                <legend class="float-none w-auto px-2 mb-0 fs-6 fw-semibold">@Localizer["GameVoteKickSettings"]</legend>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="kick-participation" class="form-label">@Localizer["GameVoteParticipation"]</label>
+                        <div class="input-group">
+                            <input id="kick-participation" class="form-control" type="number" min="1" max="100" step="1"
+                                   @bind="_participationPercent" @bind:event="oninput" required />
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="kick-approval" class="form-label">@Localizer["GameVoteApproval"]</label>
+                        <div class="input-group">
+                            <input id="kick-approval" class="form-control" type="number" min="1" max="100" step="1"
+                                   @bind="_approvalPercent" @bind:event="oninput" required />
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <div class="form-text">@Localizer["GameVoteMajorityHint"]</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="kick-duration" class="form-label">@Localizer["GameVoteKickDuration"]</label>
+                        <input id="kick-duration" class="form-control" type="number" min="1" @bind="_durationSeconds" @bind:event="oninput" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="kick-cooldown" class="form-label">@Localizer["GameVoteCooldown"]</label>
+                        <input id="kick-cooldown" class="form-control" type="number" min="0" @bind="_cooldownMinutes" @bind:event="oninput" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="kick-rejoin-ban" class="form-label">@Localizer["GameVoteRejoinBan"]</label>
+                        <input id="kick-rejoin-ban" class="form-control" type="number" min="1" @bind="_rejoinBanMinutes" @bind:event="oninput" required />
+                    </div>
+                </div>
+                <div class="form-check mt-3">
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_publicKickBallots" /> @Localizer["GameVotePublicKickBallots"]</label>
+                </div>
+            </fieldset>
+            <div class="mt-3">
+                <div class="form-label">@Localizer["GameVotePollDuration"]</div>
+                <p class="mb-0">@Localizer["GameVotePollDurationHint"]</p>
             </div>
             <div class="text-end mt-3">
                 <button class="btn btn-primary" type="submit" disabled="@(_busy || _error || ValidSettings() is null)">@Localizer["Save"]</button>

@@ -801,6 +801,7 @@
   <data name="GameVotePublicBallots" xml:space="preserve"><value>公开唱票</value></data>
   <data name="GameVotePublicKickBallots" xml:space="preserve"><value>踢人投票公开唱票</value></data>
   <data name="GameVoteAllowKickVotes" xml:space="preserve"><value>允许发起踢人投票</value></data>
+  <data name="GameVoteKickSettings" xml:space="preserve"><value>强制退场</value></data>
   <data name="GameVoteInvalidDeadline" xml:space="preserve"><value>请选择未来的截止时间。</value></data>
   <data name="GameVoteLoadFailed" xml:space="preserve"><value>无法从服务器加载游戏投票。</value></data>
   <data name="GameVoteOperationFailed" xml:space="preserve"><value>投票操作失败，请检查投票是否仍在进行、服务器是否已连接。</value></data>
