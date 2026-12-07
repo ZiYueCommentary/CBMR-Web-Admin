@@ -13,11 +13,11 @@
 // limitations under the License.
 
 using CCB.Internal;
-using CbmrWebAdmin.ServerBinding.Data;
+using CbmrWebAdmin.Shared;
 
 namespace CbmrWebAdmin.ServerBinding;
 
-internal sealed class VotePanel(Player player, GameVote vote)
+internal sealed class VotePanel(Player player, GameVoteRecord vote)
 {
     private readonly List<GUIElement> _elements = [];
     private int _width;
@@ -28,22 +28,20 @@ internal sealed class VotePanel(Player player, GameVote vote)
     private GUIElement _counts;
     private GUIElement _yesBar;
     private GUIElement _noBar;
-    private GUIElement _yesButton;
-    private GUIElement _noButton;
-    private GUIElement _nextButton;
-    private GUIElement _nextLabel;
+    private GUIElement _instructions;
+    private GUIElement _pollHint;
+    private string? _lastCountdown;
+    private string? _lastCounts;
+    private string? _lastInstructions;
+    private string? _lastPollHint;
+    private (float Yes, float No)? _lastBars;
 
     public Player Player { get; } = player;
-    public GameVote Vote { get; } = vote;
+    public GameVoteRecord Vote { get; set; } = vote;
     public DateTime? HideAtUtc { get; set; }
 
-    public bool? GetChoice(GUIElement element) =>
-        element == GUIElement.Null ? null : element == _yesButton ? true : element == _noButton ? false : null;
-
-    public bool IsNext(GUIElement element) => element != GUIElement.Null && element == _nextButton;
-
     public void Render(string title, string subtitle, string countdown, string counts, float yes, float no,
-        bool canVote, string yesLabel, string noLabel, string? nextLabel, bool ended)
+        string instructions, string pollHint)
     {
         Player.GetScreenSize(out int width, out int height);
         if (width <= 0 || height <= 0) return;
@@ -65,32 +63,18 @@ internal sealed class VotePanel(Player player, GameVote vote)
             _yesBar = Rect(_left + 12, 89, _barWidth, 8, (50, 150, 86));
             _noBar = Rect(_left + 12, 89, _barWidth, 8, (193, 59, 50));
             _counts = Text("", _left + 12, 101);
-            float buttonWidth = (_barWidth - 16) / 3;
-            _yesButton = Rect(_left + 12, 128, buttonWidth, 29, (50, 150, 86));
-            Text(Clip(yesLabel, (int)buttonWidth / 9), _left + 19, 134);
-            _noButton = Rect(_left + 20 + buttonWidth, 128, buttonWidth, 29, (193, 59, 50));
-            Text(Clip(noLabel, (int)buttonWidth / 9), _left + 27 + buttonWidth, 134);
-            _nextButton = Rect(_left + 28 + buttonWidth * 2, 128, buttonWidth, 29, (71, 77, 86));
-            _nextLabel = Text("", _left + 35 + buttonWidth * 2, 134);
+            _instructions = Text("", _left + 12, 123, (210, 218, 226));
+            _pollHint = Text("", _left + 12, 143, (210, 218, 226));
         }
-        _countdown.SetText(countdown);
-        _counts.SetText(Clip(counts, (int)_barWidth / 8));
-        SetBar(_yesBar, 0, yes);
-        SetBar(_noBar, yes, no);
-        SetButton(_yesButton, canVote, (50, 150, 86));
-        SetButton(_noButton, canVote, (193, 59, 50));
-        if (nextLabel is not null && !ended)
+        UpdateText(_countdown, countdown, ref _lastCountdown);
+        UpdateText(_counts, Clip(counts, (int)_barWidth / 8), ref _lastCounts);
+        UpdateText(_instructions, instructions, ref _lastInstructions);
+        UpdateText(_pollHint, pollHint, ref _lastPollHint);
+        if (_lastBars != (yes, no))
         {
-            _nextLabel.SetText(Clip(nextLabel, (int)(_barWidth - 16) / 27));
-            _nextLabel.Show();
-            _nextButton.Show();
-            _nextButton.SetSelectable(true);
-        }
-        else
-        {
-            _nextButton.SetSelectable(false);
-            _nextButton.Hide();
-            _nextLabel.Hide();
+            SetBar(_yesBar, 0, yes);
+            SetBar(_noBar, yes, no);
+            _lastBars = (yes, no);
         }
     }
 
@@ -101,22 +85,23 @@ internal sealed class VotePanel(Player player, GameVote vote)
             bar.Hide();
             return;
         }
-        bar.SetPosition(_left + 12 + offset * _barWidth, 89);
-        bar.SetScale(size * _barWidth, 8);
+        bar.SetPosition((_left + 12 + offset * _barWidth) / _width, 89f / _height);
+        bar.SetScale(size * _barWidth / _width, 8f / _height);
         bar.Show();
     }
 
-    private static void SetButton(GUIElement button, bool enabled, (int R, int G, int B) color)
+    private static void UpdateText(GUIElement element, string text, ref string? previous)
     {
-        button.SetSelectable(enabled);
-        if (!enabled) color = (80, 83, 87);
-        button.SetColor(color.R, color.G, color.B);
+        if (text == previous) return;
+        element.SetText(text);
+        previous = text;
     }
 
     private GUIElement Rect(float x, float y, float width, float height, (int R, int G, int B) color, float opacity = 1)
     {
-        var element = GlobalProperties.Graphics.CreateRect(Player, x, y, width, height);
+        var element = GlobalProperties.Graphics.CreateRect(Player, x / _width, y / _height, width / _width, height / _height);
         _elements.Add(element);
+        element.SetSelectable(false);
         element.SetColor(color.R, color.G, color.B);
         if (opacity < 1) element.SetOpacity(opacity, 0);
         return element;
@@ -124,8 +109,9 @@ internal sealed class VotePanel(Player player, GameVote vote)
 
     private GUIElement Text(string text, float x, float y, (int R, int G, int B)? color = null)
     {
-        var element = GlobalProperties.Graphics.CreateText(Player, 0, text, x, y);
+        var element = GlobalProperties.Graphics.CreateText(Player, 0, text, x / _width, y / _height);
         _elements.Add(element);
+        element.SetSelectable(false);
         var rgb = color ?? (255, 255, 255);
         element.SetColor(rgb.R, rgb.G, rgb.B);
         return element;
@@ -145,6 +131,7 @@ internal sealed class VotePanel(Player player, GameVote vote)
         foreach (var element in _elements)
             if (element != GUIElement.Null) element.Remove();
         _elements.Clear();
-        _yesButton = _noButton = _nextButton = GUIElement.Null;
+        _lastCountdown = _lastCounts = _lastInstructions = _lastPollHint = null;
+        _lastBars = null;
     }
 }

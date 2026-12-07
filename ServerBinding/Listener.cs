@@ -66,11 +66,7 @@ public static partial class Listener
                     PipeMessageType.ReplyReport => await HandleReplyReportAsync(request, databasePath, playerLanguage, cancellationToken),
                     PipeMessageType.WarnPlayer => await HandleWarnPlayerAsync(request, databasePath, playerLanguage, cancellationToken),
                     PipeMessageType.ListGameVotes or PipeMessageType.CreateGamePoll or PipeMessageType.ResolveGameVote or
-                        PipeMessageType.SaveGameVoteSettings => await MainThreadContext.RunOnMainThreadAsync(token =>
-                        {
-                            token.ThrowIfCancellationRequested();
-                            return Task.FromResult(entryPoint.HandleVoteRequest(request));
-                        }, cancellationToken),
+                        PipeMessageType.SaveGameVoteSettings => await entryPoint.HandleVoteRequestAsync(request, cancellationToken),
                     PipeMessageType.FixElevator => HandleFixElevator(request),
                     PipeMessageType.Players => HandlePlayers(request),
                     PipeMessageType.KickPlayer => HandleKickPlayer(request),

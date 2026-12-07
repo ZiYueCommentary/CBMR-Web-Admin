@@ -55,9 +55,13 @@
   <data name="GameVoteKickBy" xml:space="preserve"><value>发起人 {0} · 理由：{1}</value></data>
   <data name="GameVoteKickCounts" xml:space="preserve"><value>赞成 {0} · 反对 {1} · 已投 {2}/需 {3} · 需 {4} 赞成</value></data>
   <data name="GameVotePollCounts" xml:space="preserve"><value>赞成 {0} · 反对 {1}</value></data>
-  <data name="GameVoteAgree" xml:space="preserve"><value>同意</value></data>
-  <data name="GameVoteApprove" xml:space="preserve"><value>赞成</value></data>
-  <data name="GameVoteOppose" xml:space="preserve"><value>反对</value></data>
+  <data name="GameVoteBallotCommands" xml:space="preserve"><value>赞成 /vote yes · 反对 /vote no</value></data>
+  <data name="GameVoteNextPollCommand" xml:space="preserve"><value>其他意见征集：/polls</value></data>
+  <data name="GameVoteAlreadyVoted" xml:space="preserve"><value>已投票</value></data>
+  <data name="GameVoteNotEligible" xml:space="preserve"><value>你不能参与此投票</value></data>
+  <data name="GameVoteNoDisplayedVote" xml:space="preserve"><value>当前没有显示可投票的项目；输入 /polls 查看意见征集。</value></data>
+  <data name="GameVoteBallotUnavailable" xml:space="preserve"><value>未记录此票：你已投票，或投票已结束。</value></data>
+  <data name="GameVoteFinishing" xml:space="preserve"><value>正在结算…</value></data>
   <data name="GameVoteResultPassed" xml:space="preserve"><value>已通过</value></data>
   <data name="GameVoteResultFailed" xml:space="preserve"><value>未通过</value></data>
   <data name="GameVoteResultRejected" xml:space="preserve"><value>已否决</value></data>

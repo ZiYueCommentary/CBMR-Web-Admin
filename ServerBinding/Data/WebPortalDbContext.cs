@@ -42,24 +42,6 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
         Database.EnsureCreated();
         using IDbContextTransaction transaction = Database.BeginTransaction();
         Database.ExecuteSqlRaw("""
-            CREATE TABLE IF NOT EXISTS "game_votes" (
-                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Kind" INTEGER NOT NULL,
-                "TargetId" TEXT NULL, "TargetName" TEXT NULL, "InitiatorId" TEXT NULL,
-                "Initiator" TEXT NOT NULL, "Question" TEXT NOT NULL, "Description" TEXT NULL,
-                "StartedAtUtc" TEXT NOT NULL, "DeadlineUtc" TEXT NOT NULL, "EndedAtUtc" TEXT NULL,
-                "Eligible" INTEGER NOT NULL, "Result" INTEGER NOT NULL, "HandledBy" TEXT NULL,
-                "KickRules" TEXT NULL, "BroadcastOnStart" INTEGER NOT NULL, "ShowOnJoin" INTEGER NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS "game_ballots" (
-                "VoteId" INTEGER NOT NULL, "SteamId" TEXT NOT NULL, "Yes" INTEGER NOT NULL,
-                PRIMARY KEY ("VoteId", "SteamId"),
-                FOREIGN KEY ("VoteId") REFERENCES "game_votes" ("Id") ON DELETE CASCADE
-            );
-            CREATE TABLE IF NOT EXISTS "game_vote_settings" (
-                "Id" INTEGER NOT NULL PRIMARY KEY, "Settings" TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS "IX_game_votes_Result_Id" ON "game_votes" ("Result", "Id");
-            CREATE INDEX IF NOT EXISTS "IX_game_votes_InitiatorId_Id" ON "game_votes" ("InitiatorId", "Id");
             CREATE TABLE IF NOT EXISTS "announcements" (
                 "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
                 "Title" TEXT NOT NULL, "Content" TEXT NOT NULL,
@@ -360,6 +342,32 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
         Mutes.AsNoTracking().Where(mute => mute.RevokedAt == null && mute.ExpiresAt != null && mute.ExpiresAt <= utcNow);
 
     public IQueryable<Mute> RevokedMutes() => Mutes.AsNoTracking().Where(mute => mute.RevokedAt != null);
+
+    internal void InitializeGameVotes()
+    {
+        using var transaction = Database.BeginTransaction();
+        Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "game_votes" (
+                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Kind" INTEGER NOT NULL,
+                "TargetId" TEXT NULL, "TargetName" TEXT NULL, "InitiatorId" TEXT NULL,
+                "Initiator" TEXT NOT NULL, "Question" TEXT NOT NULL, "Description" TEXT NULL,
+                "StartedAtUtc" TEXT NOT NULL, "DeadlineUtc" TEXT NOT NULL, "EndedAtUtc" TEXT NULL,
+                "Eligible" INTEGER NOT NULL, "Result" INTEGER NOT NULL, "HandledBy" TEXT NULL,
+                "KickRules" TEXT NULL, "BroadcastOnStart" INTEGER NOT NULL, "ShowOnJoin" INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS "game_ballots" (
+                "VoteId" INTEGER NOT NULL, "SteamId" TEXT NOT NULL, "Yes" INTEGER NOT NULL,
+                PRIMARY KEY ("VoteId", "SteamId"),
+                FOREIGN KEY ("VoteId") REFERENCES "game_votes" ("Id") ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS "game_vote_settings" (
+                "Id" INTEGER NOT NULL PRIMARY KEY, "Settings" TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "IX_game_votes_Result_Id" ON "game_votes" ("Result", "Id");
+            CREATE INDEX IF NOT EXISTS "IX_game_votes_InitiatorId_Id" ON "game_votes" ("InitiatorId", "Id");
+            """);
+        transaction.Commit();
+    }
 
     public static WebPortalDbContext Create(string databasePath)
     {

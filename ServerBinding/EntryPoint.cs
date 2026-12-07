@@ -51,11 +51,10 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         }
         _muteAttemptLog = new MuteAttemptLog(_config.DatabasePath, logger);
         _playerSessionLog = new PlayerSessionLog(_config.DatabasePath, logger);
-        _votes = new GameVoteStore(_config.DatabasePath, _moderationCache);
-        _votes.Initialize();
-
         string pipeName = PipeNames.Resolve(_config.PipeName);
         _listenerCancellation = new CancellationTokenSource();
+        _voteWorker = new GameVoteWorker(_config.DatabasePath, _moderationCache, logger, _listenerCancellation.Token,
+            InitializeGameVotes);
         _eventsTask = ChatEvents.RunAsync(pipeName, logger, _listenerCancellation.Token);
         _listenerThread = new Thread(() =>
                 ListenForConnectionsAsync(pipeName, _listenerCancellation.Token).GetAwaiter().GetResult())
@@ -68,7 +67,6 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         EventRegistry.PlayerDialogAction += OnReportDialogAction;
         EventRegistry.PlayerDialogAction += OnAnnouncementDialogAction;
         EventRegistry.PlayerDialogAction += OnKickDialogAction;
-        EventRegistry.PlayerClickGui += OnVotePanelClick;
         EventRegistry.ServerUpdate += UpdateGameVotes;
         EventRegistry.PlayerVoice += OnPlayerVoice;
         EventRegistry.IncomingConnection += OnConnectionInComing;
@@ -87,10 +85,12 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         EventRegistry.PlayerDialogAction -= OnReportDialogAction;
         EventRegistry.PlayerDialogAction -= OnAnnouncementDialogAction;
         EventRegistry.PlayerDialogAction -= OnKickDialogAction;
-        EventRegistry.PlayerClickGui -= OnVotePanelClick;
         EventRegistry.ServerUpdate -= UpdateGameVotes;
         foreach (string id in _votePanels.Keys.ToList()) RemoveVotePanel(id);
         foreach (string id in _kickForms.Keys.ToList()) CloseKickForm(id);
+        _activeVotes.Clear();
+        _voteSettings = null;
+        _voteExpiryPending = false;
         _pendingVoteJoins.Clear();
         _announcementQueues.Clear();
         foreach (string steamId in _reportForms.Keys.ToList()) CloseReportForm(steamId);
