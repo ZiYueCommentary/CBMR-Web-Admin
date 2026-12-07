@@ -36,9 +36,9 @@
 | Web · Announcements | Announcement readership | Shows which players have been shown an announcement. It does not certify that they read it. | Full admins |
 | Web · Game Votes | Active and past votes | Shows votes in progress, historical results, and vote details. | Full admins |
 | Web · Game Votes | View opinion-poll voters | Opens separate For and Against tabs from the poll details, each with a vote count and a list of player names and SteamIDs. Old ballots without names show only their SteamIDs. | Full admins |
-| Web · Game Votes | Create a yes/no poll | Sets a question, optional description, and deadline, then starts without a second confirmation. Can announce the poll when it starts or show it to eligible players on join. | Full admins |
+| Web · Game Votes | Create a yes/no poll | Sets a question, optional description, and deadline, then starts without a second confirmation. Can announce the poll when it starts, show it to eligible players on join, or announce accepted ballots in chat (off by default). | Full admins |
 | Web · Game Votes | Resolve a vote early | Force-passes or rejects an active kick vote, or closes an active poll before its deadline. | Full admins |
-| Web · Game Votes | Configure kick voting | Sets the vote duration, initiation cooldown, participation and approval thresholds, and temporary rejoin ban length. | Full admins |
+| Web · Game Votes | Configure kick voting | Sets the vote duration, initiation cooldown, participation and approval thresholds, temporary rejoin ban length, and whether new kick votes announce accepted ballots in chat (on by default). | Full admins |
 | Web · Admin Notes | Steam account notes | Searches, creates, edits, and deletes notes that group known Steam accounts under a player. | Moderation staff |
 | Web · Admin Notes | Player behavior notes | Records and manages player behavior incidents, including the time and details. The SteamID is optional. | Moderation staff |
 | Web · Audit Log | Administrative audit | Reviews recorded administrative actions and sign-in events. The log supports filtering, sorting, and pagination. | Full admins |
@@ -55,5 +55,5 @@
 | Game · Voting | Start a kick vote | Uses `/kick` to select an online target and enter a reason. Only one kick vote can run at once, with a cooldown per initiator. | Eligible players |
 | Game · Voting | Find an available poll | Uses `/polls` to see an available poll. Players can also see a poll on joining if the admin enabled that option. | Eligible players |
 | Game · Voting | Cast a ballot | Uses `/vote yes` or `/vote no` to vote on the item shown in the top-left HUD without taking over the mouse. Voting commands remain available while text-muted. A background worker records each eligible player's ballot once without blocking the game thread on the database. | Eligible players |
-| Game · Voting | Public ballot announcements | Game chat shows the player's name and choice after each accepted kick or opinion ballot. Rejected and duplicate ballots are not announced. | Online players |
+| Game · Voting | Public ballot announcements | Only when enabled for that vote, game chat shows the player's name and choice after each accepted ballot. The HUD and any poll start broadcast warn players before voting. The portal details show whether this is enabled. Rejected and duplicate ballots are not announced. | Online players |
 | Game · Voting | Kick-vote outcome | A successful vote removes the target if they are still online and temporarily prevents them from rejoining. Poll results do not punish players. | Players participating in the vote and its target |

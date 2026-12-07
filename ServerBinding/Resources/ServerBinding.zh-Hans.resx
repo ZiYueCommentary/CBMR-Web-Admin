@@ -63,6 +63,8 @@
   <data name="GameVoteBallotUnavailable" xml:space="preserve"><value>未记录此票：你已投票，或投票已结束。</value></data>
   <data name="GameVoteFinishing" xml:space="preserve"><value>正在结算…</value></data>
   <data name="GameVotePublicYes" xml:space="preserve"><value>玩家 {0} 投了赞成。</value></data>
+  <data name="GameVotePublicBallotsHint" xml:space="preserve"><value>公开唱票：你的选择会在聊天栏公开</value></data>
+  <data name="GameVotePublicPollBroadcast" xml:space="preserve"><value>新意见征集：{0}（输入 /polls 查看；你的选择会在聊天栏公开）</value></data>
   <data name="GameVotePublicNo" xml:space="preserve"><value>玩家 {0} 投了反对。</value></data>
   <data name="GameVoteResultPassed" xml:space="preserve"><value>已通过</value></data>
   <data name="GameVoteResultFailed" xml:space="preserve"><value>未通过</value></data>

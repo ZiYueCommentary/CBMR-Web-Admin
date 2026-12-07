@@ -64,6 +64,9 @@ else
                     <p class="mb-0">@Localizer["GameVotePollDurationHint"]</p>
                 </div>
             </div>
+            <div class="form-check mt-3">
+                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_publicKickBallots" /> @Localizer["GameVotePublicKickBallots"]</label>
+            </div>
             <div class="text-end mt-3">
                 <button class="btn btn-primary" type="submit" disabled="@(_busy || _error || ValidSettings() is null)">@Localizer["Save"]</button>
             </div>
@@ -161,6 +164,7 @@ else
                     <dt>@Localizer["GameVoteStartedAt"]</dt><dd><BrowserTimestamp Utc="vote.StartedAtUtc" Format="G" /></dd>
                     <dt>@Localizer["GameVotePlannedDeadline"]</dt><dd><BrowserTimestamp Utc="vote.DeadlineUtc" Format="G" /></dd>
                     <dt>@Localizer["GameVoteResult"]</dt><dd>@ResultLabel(vote.Result)</dd>
+                    <dt>@Localizer["GameVotePublicBallots"]</dt><dd>@Localizer[vote.PublicBallots ? "Yes" : "No"]</dd>
                     <dt>@Localizer["GameVoteTotals"]</dt>
                     <dd>
                         @VoteBar(vote)
@@ -269,6 +273,7 @@ else
     private GameVotePage? _data;
     private int? _participationPercent;
     private int? _approvalPercent;
+    private bool _publicKickBallots;
     private int? _durationSeconds;
     private int? _cooldownMinutes;
     private int? _rejoinBanMinutes;
@@ -337,6 +342,7 @@ else
             var settings = _data!.Settings;
             _participationPercent = settings.ParticipationPercent;
             _approvalPercent = settings.ApprovalPercent;
+            _publicKickBallots = settings.PublicBallots;
             _durationSeconds = settings.DurationSeconds;
             _cooldownMinutes = settings.CooldownMinutes;
             _rejoinBanMinutes = settings.RejoinBanMinutes;
@@ -434,6 +440,7 @@ else
         {
             ParticipationPercent = participation,
             ApprovalPercent = approval,
+            PublicBallots = _publicKickBallots,
             DurationSeconds = duration,
             CooldownMinutes = cooldown,
             RejoinBanMinutes = rejoinBan
@@ -461,7 +468,7 @@ else
             var admin = await AdminNameAsync();
             await ServerBinding.SendAsync(PipeMessageType.SaveGameVoteSettings, settings, _stop.Token);
             await AuditLogger.WriteAsync(AuditActions.SaveGameVoteSettings, details:
-                $"{settings.ParticipationPercent}%; {settings.ApprovalPercent}%; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min",
+                $"{settings.ParticipationPercent}%; {settings.ApprovalPercent}%; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min; public ballots: {settings.PublicBallots}",
                 userName: admin);
             ToastService.Notify(new(ToastType.Success, Localizer["GameVoteSettingsSaved"]));
         }

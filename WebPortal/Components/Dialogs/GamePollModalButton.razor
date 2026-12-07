@@ -22,6 +22,9 @@
             <div class="form-check">
                 <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_showOnJoin" disabled="@_busy" /> @Localizer["GameVoteShowOnJoin"]</label>
             </div>
+            <div class="form-check">
+                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_publicBallots" disabled="@_busy" /> @Localizer["GameVotePublicBallots"]</label>
+            </div>
             @if (_error is not null) { <p class="text-danger mt-2 mb-0">@_error</p> }
         </BodyTemplate>
         <FooterTemplate>
@@ -45,6 +48,7 @@
     private string? _error;
     private bool _broadcast;
     private bool _showOnJoin;
+    private bool _publicBallots;
     private bool _busy;
 
     private async Task ShowAsync()
@@ -52,6 +56,7 @@
         _question = _description = "";
         _expiry = new() { Amount = 3, Unit = ExpirySelection.DurationUnit.Days };
         _broadcast = _showOnJoin = true;
+        _publicBallots = false;
         _error = null;
         await _modal.ShowAsync();
     }
@@ -82,7 +87,8 @@
             var request = new CreateGamePollRequest
             {
                 Question = _question, Description = _description, DeadlineUtc = deadline,
-                AdminName = user.Identity?.Name ?? "?", BroadcastOnStart = _broadcast, ShowOnJoin = _showOnJoin
+                AdminName = user.Identity?.Name ?? "?", BroadcastOnStart = _broadcast, ShowOnJoin = _showOnJoin,
+                PublicBallots = _publicBallots
             };
             var poll = await ServerBinding.SendAsync<CreateGamePollRequest, GameVoteRecord>(PipeMessageType.CreateGamePoll, request);
             await AuditLogger.WriteAsync(AuditActions.CreateGamePoll, $"#{poll.Id}", poll.Question, request.AdminName);

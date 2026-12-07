@@ -91,7 +91,7 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
             Question = input.Question.Trim().ReplaceLineEndings(" "),
             Description = input.Description?.Trim().ReplaceLineEndings(" "),
             StartedAtUtc = now, DeadlineUtc = input.DeadlineUtc,
-            BroadcastOnStart = input.BroadcastOnStart, ShowOnJoin = input.ShowOnJoin
+            BroadcastOnStart = input.BroadcastOnStart, ShowOnJoin = input.ShowOnJoin, PublicBallots = input.PublicBallots
         });
     }
 
@@ -112,7 +112,8 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         {
             Kind = GameVoteKind.Kick, InitiatorId = steamId, Initiator = name, TargetId = targetId,
             TargetName = targetName, Question = reason, Eligible = electorate.Count,
-            StartedAtUtc = now, DeadlineUtc = now.AddSeconds(Settings.DurationSeconds), KickRules = Settings
+            StartedAtUtc = now, DeadlineUtc = now.AddSeconds(Settings.DurationSeconds), KickRules = Settings,
+            PublicBallots = Settings.PublicBallots
         });
         _kickElectorate = electorate;
         return vote;

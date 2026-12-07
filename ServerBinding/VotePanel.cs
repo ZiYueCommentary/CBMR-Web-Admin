@@ -41,7 +41,7 @@ internal sealed class VotePanel(Player player, GameVoteRecord vote)
     public DateTime? HideAtUtc { get; set; }
 
     public void Render(string title, string subtitle, string countdown, string counts, float yes, float no,
-        string instructions, string pollHint)
+        string instructions, string pollHint, string publicBallotsHint)
     {
         Player.GetScreenSize(out int width, out int height);
         if (width <= 0 || height <= 0) return;
@@ -53,8 +53,9 @@ internal sealed class VotePanel(Player player, GameVoteRecord vote)
             if (panelWidth < 160) return;
             _barWidth = panelWidth - 24;
             int columns = panelWidth / 10;
-            Rect(Left, 18, panelWidth, 151, (185, 145, 60));
-            Rect(Left + 1, 19, panelWidth - 2, 149, (22, 24, 27), .93f);
+            int panelHeight = publicBallotsHint.Length == 0 ? 151 : 171;
+            Rect(Left, 18, panelWidth, panelHeight, (185, 145, 60));
+            Rect(Left + 1, 19, panelWidth - 2, panelHeight - 2, (22, 24, 27), .93f);
             Text(Clip(title, columns), Left + 12, 26);
             _countdown = Text("", Left + 12, 46, (252, 195, 65));
             Text(Clip(subtitle, columns), Left + 12, 66);
@@ -64,6 +65,7 @@ internal sealed class VotePanel(Player player, GameVoteRecord vote)
             _counts = Text("", Left + 12, 101);
             _instructions = Text("", Left + 12, 123, (210, 218, 226));
             _pollHint = Text("", Left + 12, 143, (210, 218, 226));
+            if (publicBallotsHint.Length != 0) Text(publicBallotsHint, Left + 12, 163, (252, 195, 65));
         }
         UpdateText(_countdown, countdown, ref _lastCountdown);
         UpdateText(_counts, Clip(counts, (int)_barWidth / 8), ref _lastCounts);

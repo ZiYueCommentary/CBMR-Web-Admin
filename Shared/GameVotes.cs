@@ -28,6 +28,7 @@ public sealed record GameVoteSettings
     [Key(6)] public int RejoinBanMinutes { get; set; } = 10;
     [Key(7)] public int ParticipationPercent { get; set; } = 33;
     [Key(8)] public int ApprovalPercent { get; set; } = 50;
+    [Key(9)] public bool PublicBallots { get; set; } = true;
 
     public bool IsValid() => ParticipationPercent is >= 1 and <= 100 && ApprovalPercent is >= 1 and <= 100 &&
         DurationSeconds > 0 && CooldownMinutes >= 0 && RejoinBanMinutes > 0;
@@ -61,6 +62,7 @@ public sealed class GameVoteRecord
     [Key(15)] public GameVoteSettings? KickRules { get; init; }
     [Key(16)] public bool BroadcastOnStart { get; init; }
     [Key(17)] public bool ShowOnJoin { get; init; }
+    [Key(18)] public bool PublicBallots { get; init; }
 }
 
 [MessagePackObject]
@@ -89,6 +91,7 @@ public sealed class CreateGamePollRequest
     [Key(3)] public string AdminName { get; init; } = "";
     [Key(4)] public bool BroadcastOnStart { get; init; }
     [Key(5)] public bool ShowOnJoin { get; init; }
+    [Key(6)] public bool PublicBallots { get; init; }
 }
 
 [MessagePackObject]

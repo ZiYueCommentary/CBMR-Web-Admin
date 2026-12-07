@@ -37,6 +37,7 @@ internal sealed class GameVote
     public GameVoteSettings? KickRules { get; set; }
     public bool BroadcastOnStart { get; set; }
     public bool ShowOnJoin { get; set; }
+    public bool PublicBallots { get; set; }
     public List<GameBallot> Ballots { get; set; } = [];
 
     public GameVoteRecord ToRecord() => new()
@@ -47,7 +48,8 @@ internal sealed class GameVote
         DeadlineUtc = DateTime.SpecifyKind(DeadlineUtc, DateTimeKind.Utc),
         EndedAtUtc = EndedAtUtc is { } ended ? DateTime.SpecifyKind(ended, DateTimeKind.Utc) : null,
         Yes = Ballots.Count(ballot => ballot.Yes), No = Ballots.Count(ballot => !ballot.Yes),
-        HandledBy = HandledBy, KickRules = KickRules, BroadcastOnStart = BroadcastOnStart, ShowOnJoin = ShowOnJoin
+        HandledBy = HandledBy, KickRules = KickRules, BroadcastOnStart = BroadcastOnStart, ShowOnJoin = ShowOnJoin,
+        PublicBallots = PublicBallots
     };
 }
 

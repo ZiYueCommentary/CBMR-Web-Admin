@@ -179,6 +179,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             "bans" => """PRAGMA table_info("bans")""",
             "mutes" => """PRAGMA table_info("mutes")""",
             "game_ballots" => """PRAGMA table_info("game_ballots")""",
+            "game_votes" => """PRAGMA table_info("game_votes")""",
             _ => throw new ArgumentOutOfRangeException(nameof(table))
         };
         using DbDataReader reader = command.ExecuteReader();
@@ -359,7 +360,8 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                 "Initiator" TEXT NOT NULL, "Question" TEXT NOT NULL, "Description" TEXT NULL,
                 "StartedAtUtc" TEXT NOT NULL, "DeadlineUtc" TEXT NOT NULL, "EndedAtUtc" TEXT NULL,
                 "Eligible" INTEGER NOT NULL, "Result" INTEGER NOT NULL, "HandledBy" TEXT NULL,
-                "KickRules" TEXT NULL, "BroadcastOnStart" INTEGER NOT NULL, "ShowOnJoin" INTEGER NOT NULL
+                "KickRules" TEXT NULL, "BroadcastOnStart" INTEGER NOT NULL, "ShowOnJoin" INTEGER NOT NULL,
+                "PublicBallots" INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS "game_ballots" (
                 "VoteId" INTEGER NOT NULL, "SteamId" TEXT NOT NULL, "Yes" INTEGER NOT NULL,
@@ -375,6 +377,8 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
             """);
         if (!HasColumn(transaction, "game_ballots", "PlayerName"))
             Database.ExecuteSqlRaw("""ALTER TABLE "game_ballots" ADD COLUMN "PlayerName" TEXT NULL""");
+        if (!HasColumn(transaction, "game_votes", "PublicBallots"))
+            Database.ExecuteSqlRaw("""ALTER TABLE "game_votes" ADD COLUMN "PublicBallots" INTEGER NOT NULL DEFAULT 0""");
         transaction.Commit();
     }
 

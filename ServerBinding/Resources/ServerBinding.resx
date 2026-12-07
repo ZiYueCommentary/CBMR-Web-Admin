@@ -63,6 +63,8 @@ Time remaining: {1}</value></data>
   <data name="GameVoteBallotUnavailable" xml:space="preserve"><value>Vote not recorded: you already voted or the vote ended.</value></data>
   <data name="GameVoteFinishing" xml:space="preserve"><value>Finalizing…</value></data>
   <data name="GameVotePublicYes" xml:space="preserve"><value>Player {0} voted in favor.</value></data>
+  <data name="GameVotePublicBallotsHint" xml:space="preserve"><value>Your vote appears in chat</value></data>
+  <data name="GameVotePublicPollBroadcast" xml:space="preserve"><value>New poll: {0} (type /polls to open; your choice is shown in chat)</value></data>
   <data name="GameVotePublicNo" xml:space="preserve"><value>Player {0} voted against.</value></data>
   <data name="GameVoteResultPassed" xml:space="preserve"><value>Passed</value></data>
   <data name="GameVoteResultFailed" xml:space="preserve"><value>Did not pass</value></data>

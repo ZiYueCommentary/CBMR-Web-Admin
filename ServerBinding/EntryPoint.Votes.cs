@@ -177,8 +177,9 @@ public partial class EntryPoint
             worker.Post(() =>
             {
                 _activeVotes[voteId] = view;
-                GlobalProperties.Chat.Send(VoteText(yes ? "GameVotePublicYes" : "GameVotePublicNo",
-                    voterName.Replace('&', '＆')));
+                if (view.Vote.PublicBallots)
+                    GlobalProperties.Chat.Send(VoteText(yes ? "GameVotePublicYes" : "GameVotePublicNo",
+                        voterName.Replace('&', '＆')));
             });
         });
     }
@@ -208,10 +209,11 @@ public partial class EntryPoint
         string approval = rules.ApprovalPercent == 50
             ? VoteText("GameVoteStrictMajority")
             : VoteText(rules.ApprovalPercent < 50 ? "GameVoteApprovalWithMajority" : "GameVoteApprovalPercent", rules.ApprovalPercent);
+        string conditions = VoteText("GameVoteConditions", rules.ParticipationPercent,
+            required, online, approval, rules.RequiredApproval(required));
+        if (rules.PublicBallots) conditions += "\n" + VoteText("GameVotePublicBallotsHint");
         form.Player.ShowDialog(InputDialogType, KickReasonDialog,
-            VoteText("GameVoteReasonTitle", form.Target!.Name.ReplaceLineEndings(" ")),
-            VoteText("GameVoteConditions", rules.ParticipationPercent,
-                required, online, approval, rules.RequiredApproval(required)),
+            VoteText("GameVoteReasonTitle", form.Target!.Name.ReplaceLineEndings(" ")), conditions,
             VoteText("GameVoteStart"), VoteText("GameVoteBack"));
     }
 
@@ -289,7 +291,7 @@ public partial class EntryPoint
         GameVoteRecord vote = view.Vote;
         _activeVotes.Add(vote.Id, view);
         if (vote.BroadcastOnStart)
-            GlobalProperties.Chat.Send(VoteText("GameVotePollBroadcast", vote.Question));
+            GlobalProperties.Chat.Send(VoteText(vote.PublicBallots ? "GameVotePublicPollBroadcast" : "GameVotePollBroadcast", vote.Question));
         if (vote.DeadlineUtc <= DateTime.UtcNow) return;
         foreach (Player player in Player.List())
         {
@@ -449,7 +451,8 @@ public partial class EntryPoint
         bool hasNext = active && !kick && _activeVotes.Values.Any(other => other.Vote.Kind == GameVoteKind.Poll &&
             other.Vote.Id != vote.Id && other.Vote.DeadlineUtc > now && other.CanVote(id));
         panel.Render(title, subtitle, status, counts, yes / size, (total - yes) / size,
-            instructions, hasNext ? VoteText("GameVoteNextPollCommand") : "");
+            instructions, hasNext ? VoteText("GameVoteNextPollCommand") : "",
+            vote.PublicBallots ? VoteText("GameVotePublicBallotsHint") : "");
     }
 
     private string FormatVoteRemaining(TimeSpan remaining)
