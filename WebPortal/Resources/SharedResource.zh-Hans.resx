@@ -425,6 +425,8 @@
   <data name="AuditActionBroadcast" xml:space="preserve"><value>发送广播</value>
   </data>
   <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>发送私聊公告</value></data>
+  <data name="AuditActionCreateAnnouncement" xml:space="preserve"><value>新建公告</value></data>
+  <data name="AuditActionUpdateAnnouncement" xml:space="preserve"><value>修改公告</value></data>
   <data name="AuditActionKickPlayer" xml:space="preserve"><value>踢出玩家</value>
   </data>
   <data name="AuditActionBanPlayer" xml:space="preserve"><value>封禁玩家</value>

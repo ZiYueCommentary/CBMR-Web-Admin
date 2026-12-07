@@ -58,4 +58,43 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AuditAction" xml:space="preserve"><value>Ação</value></data>
+  <data name="AuditActionCreateAnnouncement" xml:space="preserve"><value>Anúncio criado</value></data>
+  <data name="AuditActionUpdateAnnouncement" xml:space="preserve"><value>Anúncio atualizado</value></data>
+  <data name="AuditActionCreateGamePoll" xml:space="preserve"><value>Enquete iniciada</value></data>
+  <data name="AuditActionForcePassGameVote" xml:space="preserve"><value>Aprovação da votação de expulsão forçada</value></data>
+  <data name="AuditActionRejectGameVote" xml:space="preserve"><value>Votação de expulsão rejeitada</value></data>
+  <data name="AuditActionEndGamePoll" xml:space="preserve"><value>Enquete encerrada antecipadamente</value></data>
+  <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>Configurações da votação de expulsão salvas</value></data>
+  <data name="AuditActionReplyReport" xml:space="preserve"><value>Denúncia respondida</value></data>
+  <data name="AuditActionReviewReport" xml:space="preserve"><value>Denúncia reavaliada</value></data>
+  <data name="AuditActionLogin" xml:space="preserve"><value>Login realizado</value></data>
+  <data name="AuditActionLoginFailed" xml:space="preserve"><value>Falha no login</value></data>
+  <data name="AuditActionLockedOut" xml:space="preserve"><value>Conta bloqueada</value></data>
+  <data name="AuditActionLogout" xml:space="preserve"><value>Logout realizado</value></data>
+  <data name="AuditActionFixElevator" xml:space="preserve"><value>Elevador reparado</value></data>
+  <data name="AuditActionClearItems" xml:space="preserve"><value>Itens removidos</value></data>
+  <data name="AuditActionBroadcast" xml:space="preserve"><value>Mensagem geral enviada</value></data>
+  <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>Aviso privado enviado</value></data>
+  <data name="AuditActionKickPlayer" xml:space="preserve"><value>Jogador expulso</value></data>
+  <data name="AuditActionBanPlayer" xml:space="preserve"><value>Jogador banido</value></data>
+  <data name="AuditActionWarnPlayer" xml:space="preserve"><value>Jogador advertido</value></data>
+  <data name="AuditActionUnbanPlayer" xml:space="preserve"><value>Banimento do jogador revogado</value></data>
+  <data name="AuditActionUnmutePlayer" xml:space="preserve"><value>Silenciamento do jogador revogado</value></data>
+  <data name="AuditActionModifyBan" xml:space="preserve"><value>Banimento alterado</value></data>
+  <data name="AuditActionModifyMute" xml:space="preserve"><value>Silenciamento alterado</value></data>
+  <data name="AuditActionMuteVoice" xml:space="preserve"><value>Chat de voz silenciado</value></data>
+  <data name="AuditActionMuteChat" xml:space="preserve"><value>Chat de texto silenciado</value></data>
+  <data name="AuditActionRestartServer" xml:space="preserve"><value>Servidor reiniciado</value></data>
+  <data name="AuditActionForceRestartServer" xml:space="preserve"><value>Reinicialização do servidor forçada</value></data>
+  <data name="AuditActionSetPlayerLanguage" xml:space="preserve"><value>Idioma dos avisos aos jogadores alterado</value></data>
+  <data name="AuditActionCreateAccount" xml:space="preserve"><value>Conta criada</value></data>
+  <data name="AuditActionUpdateAccount" xml:space="preserve"><value>Conta atualizada</value></data>
+  <data name="AuditActionDeleteAccount" xml:space="preserve"><value>Conta excluída</value></data>
+  <data name="AuditActionCreatePlayerSteamNote" xml:space="preserve"><value>Registro da conta Steam criado</value></data>
+  <data name="AuditActionUpdatePlayerSteamNote" xml:space="preserve"><value>Registro da conta Steam atualizado</value></data>
+  <data name="AuditActionDeletePlayerSteamNote" xml:space="preserve"><value>Registro da conta Steam excluído</value></data>
+  <data name="AuditActionCreatePlayerBehaviorEntry" xml:space="preserve"><value>Registro de comportamento do jogador criado</value></data>
+  <data name="AuditActionUpdatePlayerBehaviorEntry" xml:space="preserve"><value>Registro de comportamento do jogador atualizado</value></data>
+  <data name="AuditActionDeletePlayerBehaviorEntry" xml:space="preserve"><value>Registro de comportamento do jogador excluído</value></data>
 </root>

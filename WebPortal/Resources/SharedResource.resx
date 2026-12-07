@@ -308,6 +308,8 @@ If you are server admin, please log in first.</value></data>
   <data name="AuditActionClearItems" xml:space="preserve"><value>Cleared items</value></data>
   <data name="AuditActionBroadcast" xml:space="preserve"><value>Sent broadcast</value></data>
   <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>Sent private announcement</value></data>
+  <data name="AuditActionCreateAnnouncement" xml:space="preserve"><value>Created announcement</value></data>
+  <data name="AuditActionUpdateAnnouncement" xml:space="preserve"><value>Updated announcement</value></data>
   <data name="AuditActionKickPlayer" xml:space="preserve"><value>Kicked player</value></data>
   <data name="AuditActionBanPlayer" xml:space="preserve"><value>Banned player</value></data>
   <data name="AuditActionWarnPlayer" xml:space="preserve"><value>Warned player</value></data>

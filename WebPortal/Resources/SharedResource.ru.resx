@@ -58,4 +58,43 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AuditAction" xml:space="preserve"><value>Действие</value></data>
+  <data name="AuditActionCreateAnnouncement" xml:space="preserve"><value>Объявление создано</value></data>
+  <data name="AuditActionUpdateAnnouncement" xml:space="preserve"><value>Объявление обновлено</value></data>
+  <data name="AuditActionCreateGamePoll" xml:space="preserve"><value>Опрос начат</value></data>
+  <data name="AuditActionForcePassGameVote" xml:space="preserve"><value>Решение об исключении игрока принято принудительно</value></data>
+  <data name="AuditActionRejectGameVote" xml:space="preserve"><value>Голосование об исключении игрока отклонено</value></data>
+  <data name="AuditActionEndGamePoll" xml:space="preserve"><value>Опрос завершён досрочно</value></data>
+  <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>Настройки голосования об исключении игрока сохранены</value></data>
+  <data name="AuditActionReplyReport" xml:space="preserve"><value>Отправлен ответ на жалобу</value></data>
+  <data name="AuditActionReviewReport" xml:space="preserve"><value>Жалоба рассмотрена повторно</value></data>
+  <data name="AuditActionLogin" xml:space="preserve"><value>Вход выполнен</value></data>
+  <data name="AuditActionLoginFailed" xml:space="preserve"><value>Неудачная попытка входа</value></data>
+  <data name="AuditActionLockedOut" xml:space="preserve"><value>Учётная запись заблокирована</value></data>
+  <data name="AuditActionLogout" xml:space="preserve"><value>Выход выполнен</value></data>
+  <data name="AuditActionFixElevator" xml:space="preserve"><value>Лифт отремонтирован</value></data>
+  <data name="AuditActionClearItems" xml:space="preserve"><value>Предметы убраны</value></data>
+  <data name="AuditActionBroadcast" xml:space="preserve"><value>Общее сообщение отправлено</value></data>
+  <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>Личное объявление отправлено</value></data>
+  <data name="AuditActionKickPlayer" xml:space="preserve"><value>Игрок исключён</value></data>
+  <data name="AuditActionBanPlayer" xml:space="preserve"><value>Игрок заблокирован</value></data>
+  <data name="AuditActionWarnPlayer" xml:space="preserve"><value>Игроку вынесено предупреждение</value></data>
+  <data name="AuditActionUnbanPlayer" xml:space="preserve"><value>Блокировка игрока снята</value></data>
+  <data name="AuditActionUnmutePlayer" xml:space="preserve"><value>Запрет на общение для игрока снят</value></data>
+  <data name="AuditActionModifyBan" xml:space="preserve"><value>Блокировка изменена</value></data>
+  <data name="AuditActionModifyMute" xml:space="preserve"><value>Запрет на общение изменён</value></data>
+  <data name="AuditActionMuteVoice" xml:space="preserve"><value>Голосовой чат отключён</value></data>
+  <data name="AuditActionMuteChat" xml:space="preserve"><value>Текстовый чат отключён</value></data>
+  <data name="AuditActionRestartServer" xml:space="preserve"><value>Сервер перезапущен</value></data>
+  <data name="AuditActionForceRestartServer" xml:space="preserve"><value>Сервер перезапущен принудительно</value></data>
+  <data name="AuditActionSetPlayerLanguage" xml:space="preserve"><value>Язык уведомлений для игроков изменён</value></data>
+  <data name="AuditActionCreateAccount" xml:space="preserve"><value>Учётная запись создана</value></data>
+  <data name="AuditActionUpdateAccount" xml:space="preserve"><value>Учётная запись обновлена</value></data>
+  <data name="AuditActionDeleteAccount" xml:space="preserve"><value>Учётная запись удалена</value></data>
+  <data name="AuditActionCreatePlayerSteamNote" xml:space="preserve"><value>Запись об аккаунте Steam создана</value></data>
+  <data name="AuditActionUpdatePlayerSteamNote" xml:space="preserve"><value>Запись об аккаунте Steam обновлена</value></data>
+  <data name="AuditActionDeletePlayerSteamNote" xml:space="preserve"><value>Запись об аккаунте Steam удалена</value></data>
+  <data name="AuditActionCreatePlayerBehaviorEntry" xml:space="preserve"><value>Запись о поведении игрока создана</value></data>
+  <data name="AuditActionUpdatePlayerBehaviorEntry" xml:space="preserve"><value>Запись о поведении игрока обновлена</value></data>
+  <data name="AuditActionDeletePlayerBehaviorEntry" xml:space="preserve"><value>Запись о поведении игрока удалена</value></data>
 </root>

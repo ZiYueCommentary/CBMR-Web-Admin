@@ -382,6 +382,66 @@
   <data name="AuditActionBroadcast" xml:space="preserve">
     <value>Wysłano ogłoszenie</value>
   </data>
+  <data name="AuditActionCreateAnnouncement" xml:space="preserve">
+    <value>Utworzono ogłoszenie</value>
+  </data>
+  <data name="AuditActionUpdateAnnouncement" xml:space="preserve">
+    <value>Zaktualizowano ogłoszenie</value>
+  </data>
+  <data name="AuditActionCreateGamePoll" xml:space="preserve">
+    <value>Rozpoczęto ankietę</value>
+  </data>
+  <data name="AuditActionForcePassGameVote" xml:space="preserve">
+    <value>Wymuszono przyjęcie głosowania za wyrzuceniem</value>
+  </data>
+  <data name="AuditActionRejectGameVote" xml:space="preserve">
+    <value>Odrzucono głosowanie za wyrzuceniem</value>
+  </data>
+  <data name="AuditActionEndGamePoll" xml:space="preserve">
+    <value>Zakończono ankietę przed czasem</value>
+  </data>
+  <data name="AuditActionSaveGameVoteSettings" xml:space="preserve">
+    <value>Zapisano ustawienia głosowania za wyrzuceniem</value>
+  </data>
+  <data name="AuditActionReviewReport" xml:space="preserve">
+    <value>Ponownie rozpatrzono zgłoszenie</value>
+  </data>
+  <data name="AuditActionLoginFailed" xml:space="preserve">
+    <value>Nieudane logowanie</value>
+  </data>
+  <data name="AuditActionPrivateAnnouncement" xml:space="preserve">
+    <value>Wysłano prywatne ogłoszenie</value>
+  </data>
+  <data name="AuditActionWarnPlayer" xml:space="preserve">
+    <value>Ostrzeżono gracza</value>
+  </data>
+  <data name="AuditActionRestartServer" xml:space="preserve">
+    <value>Uruchomiono ponownie serwer</value>
+  </data>
+  <data name="AuditActionForceRestartServer" xml:space="preserve">
+    <value>Wymuszono ponowne uruchomienie serwera</value>
+  </data>
+  <data name="AuditActionSetPlayerLanguage" xml:space="preserve">
+    <value>Zmieniono język komunikatów dla graczy</value>
+  </data>
+  <data name="AuditActionCreatePlayerSteamNote" xml:space="preserve">
+    <value>Utworzono wpis o koncie Steam</value>
+  </data>
+  <data name="AuditActionUpdatePlayerSteamNote" xml:space="preserve">
+    <value>Zaktualizowano wpis o koncie Steam</value>
+  </data>
+  <data name="AuditActionDeletePlayerSteamNote" xml:space="preserve">
+    <value>Usunięto wpis o koncie Steam</value>
+  </data>
+  <data name="AuditActionCreatePlayerBehaviorEntry" xml:space="preserve">
+    <value>Utworzono wpis o zachowaniu gracza</value>
+  </data>
+  <data name="AuditActionUpdatePlayerBehaviorEntry" xml:space="preserve">
+    <value>Zaktualizowano wpis o zachowaniu gracza</value>
+  </data>
+  <data name="AuditActionDeletePlayerBehaviorEntry" xml:space="preserve">
+    <value>Usunięto wpis o zachowaniu gracza</value>
+  </data>
   <data name="AuditActionKickPlayer" xml:space="preserve">
     <value>Wyrzucono gracza</value>
   </data>

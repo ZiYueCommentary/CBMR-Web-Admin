@@ -58,4 +58,43 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AuditAction" xml:space="preserve"><value>Akce</value></data>
+  <data name="AuditActionCreateAnnouncement" xml:space="preserve"><value>Vytvořeno oznámení</value></data>
+  <data name="AuditActionUpdateAnnouncement" xml:space="preserve"><value>Upraveno oznámení</value></data>
+  <data name="AuditActionCreateGamePoll" xml:space="preserve"><value>Spuštěna anketa</value></data>
+  <data name="AuditActionForcePassGameVote" xml:space="preserve"><value>Vynuceno schválení hlasování o vyhození</value></data>
+  <data name="AuditActionRejectGameVote" xml:space="preserve"><value>Zamítnuto hlasování o vyhození</value></data>
+  <data name="AuditActionEndGamePoll" xml:space="preserve"><value>Anketa předčasně ukončena</value></data>
+  <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>Uloženo nastavení hlasování o vyhození</value></data>
+  <data name="AuditActionReplyReport" xml:space="preserve"><value>Odpovězeno na hlášení</value></data>
+  <data name="AuditActionReviewReport" xml:space="preserve"><value>Hlášení znovu přezkoumáno</value></data>
+  <data name="AuditActionLogin" xml:space="preserve"><value>Přihlášení</value></data>
+  <data name="AuditActionLoginFailed" xml:space="preserve"><value>Neúspěšné přihlášení</value></data>
+  <data name="AuditActionLockedOut" xml:space="preserve"><value>Účet uzamčen</value></data>
+  <data name="AuditActionLogout" xml:space="preserve"><value>Odhlášení</value></data>
+  <data name="AuditActionFixElevator" xml:space="preserve"><value>Opravena výtahová kabina</value></data>
+  <data name="AuditActionClearItems" xml:space="preserve"><value>Odstraněny předměty</value></data>
+  <data name="AuditActionBroadcast" xml:space="preserve"><value>Odesláno hromadné oznámení</value></data>
+  <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>Odesláno soukromé oznámení</value></data>
+  <data name="AuditActionKickPlayer" xml:space="preserve"><value>Hráč vyhozen</value></data>
+  <data name="AuditActionBanPlayer" xml:space="preserve"><value>Hráč zablokován</value></data>
+  <data name="AuditActionWarnPlayer" xml:space="preserve"><value>Hráč varován</value></data>
+  <data name="AuditActionUnbanPlayer" xml:space="preserve"><value>Zrušen zákaz hráče</value></data>
+  <data name="AuditActionUnmutePlayer" xml:space="preserve"><value>Zrušeno ztišení hráče</value></data>
+  <data name="AuditActionModifyBan" xml:space="preserve"><value>Upraven zákaz</value></data>
+  <data name="AuditActionModifyMute" xml:space="preserve"><value>Upraveno ztišení</value></data>
+  <data name="AuditActionMuteVoice" xml:space="preserve"><value>Ztišen hlasový chat</value></data>
+  <data name="AuditActionMuteChat" xml:space="preserve"><value>Ztišen textový chat</value></data>
+  <data name="AuditActionRestartServer" xml:space="preserve"><value>Server restartován</value></data>
+  <data name="AuditActionForceRestartServer" xml:space="preserve"><value>Vynucen restart serveru</value></data>
+  <data name="AuditActionSetPlayerLanguage" xml:space="preserve"><value>Změněn jazyk oznámení pro hráče</value></data>
+  <data name="AuditActionCreateAccount" xml:space="preserve"><value>Vytvořen účet</value></data>
+  <data name="AuditActionUpdateAccount" xml:space="preserve"><value>Upraven účet</value></data>
+  <data name="AuditActionDeleteAccount" xml:space="preserve"><value>Odstraněn účet</value></data>
+  <data name="AuditActionCreatePlayerSteamNote" xml:space="preserve"><value>Vytvořen záznam o účtu Steam</value></data>
+  <data name="AuditActionUpdatePlayerSteamNote" xml:space="preserve"><value>Upraven záznam o účtu Steam</value></data>
+  <data name="AuditActionDeletePlayerSteamNote" xml:space="preserve"><value>Odstraněn záznam o účtu Steam</value></data>
+  <data name="AuditActionCreatePlayerBehaviorEntry" xml:space="preserve"><value>Vytvořen záznam o chování hráče</value></data>
+  <data name="AuditActionUpdatePlayerBehaviorEntry" xml:space="preserve"><value>Upraven záznam o chování hráče</value></data>
+  <data name="AuditActionDeletePlayerBehaviorEntry" xml:space="preserve"><value>Odstraněn záznam o chování hráče</value></data>
 </root>
