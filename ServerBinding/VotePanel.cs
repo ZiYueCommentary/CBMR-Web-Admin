@@ -19,10 +19,10 @@ namespace CbmrWebAdmin.ServerBinding;
 
 internal sealed class VotePanel(Player player, GameVoteRecord vote)
 {
+    private const int Left = 12;
     private readonly List<GUIElement> _elements = [];
     private int _width;
     private int _height;
-    private int _left;
     private float _barWidth;
     private GUIElement _countdown;
     private GUIElement _counts;
@@ -51,20 +51,19 @@ internal sealed class VotePanel(Player player, GameVoteRecord vote)
             (_width, _height) = (width, height);
             int panelWidth = Math.Min(460, width / 2 - 12);
             if (panelWidth < 160) return;
-            _left = width - panelWidth - 12;
             _barWidth = panelWidth - 24;
             int columns = panelWidth / 10;
-            Rect(_left, 18, panelWidth, 151, (185, 145, 60));
-            Rect(_left + 1, 19, panelWidth - 2, 149, (22, 24, 27), .93f);
-            Text(Clip(title, columns), _left + 12, 26);
-            _countdown = Text("", _left + 12, 46, (252, 195, 65));
-            Text(Clip(subtitle, columns), _left + 12, 66);
-            Rect(_left + 12, 89, _barWidth, 8, (76, 80, 84));
-            _yesBar = Rect(_left + 12, 89, _barWidth, 8, (50, 150, 86));
-            _noBar = Rect(_left + 12, 89, _barWidth, 8, (193, 59, 50));
-            _counts = Text("", _left + 12, 101);
-            _instructions = Text("", _left + 12, 123, (210, 218, 226));
-            _pollHint = Text("", _left + 12, 143, (210, 218, 226));
+            Rect(Left, 18, panelWidth, 151, (185, 145, 60));
+            Rect(Left + 1, 19, panelWidth - 2, 149, (22, 24, 27), .93f);
+            Text(Clip(title, columns), Left + 12, 26);
+            _countdown = Text("", Left + 12, 46, (252, 195, 65));
+            Text(Clip(subtitle, columns), Left + 12, 66);
+            Rect(Left + 12, 89, _barWidth, 8, (76, 80, 84));
+            _yesBar = Rect(Left + 12, 89, _barWidth, 8, (50, 150, 86));
+            _noBar = Rect(Left + 12, 89, _barWidth, 8, (193, 59, 50));
+            _counts = Text("", Left + 12, 101);
+            _instructions = Text("", Left + 12, 123, (210, 218, 226));
+            _pollHint = Text("", Left + 12, 143, (210, 218, 226));
         }
         UpdateText(_countdown, countdown, ref _lastCountdown);
         UpdateText(_counts, Clip(counts, (int)_barWidth / 8), ref _lastCounts);
@@ -85,7 +84,7 @@ internal sealed class VotePanel(Player player, GameVoteRecord vote)
             bar.Hide();
             return;
         }
-        bar.SetPosition((_left + 12 + offset * _barWidth) / _width, 89f / _height);
+        bar.SetPosition((Left + 12 + offset * _barWidth) / _width, 89f / _height);
         bar.SetScale(size * _barWidth / _width, 8f / _height);
         bar.Show();
     }
