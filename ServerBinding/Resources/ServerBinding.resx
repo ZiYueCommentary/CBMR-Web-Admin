@@ -37,6 +37,7 @@ Time remaining: {1}</value></data>
   <data name="ReportInvalidContent" xml:space="preserve"><value>Please enter a report of 1–2000 characters.</value></data>
   <data name="AnnouncementOK" xml:space="preserve"><value>OK</value></data>
   <data name="GameVoteKickActive" xml:space="preserve"><value>A kick vote is already active.</value></data>
+  <data name="GameVoteKickDisabled" xml:space="preserve"><value>This server has disabled starting kick votes.</value></data>
   <data name="GameVoteKickCooldown" xml:space="preserve"><value>Wait for your kick vote cooldown before starting another vote.</value></data>
   <data name="GameVoteNoTarget" xml:space="preserve"><value>There is no online player available to kick.</value></data>
   <data name="GameVoteNoPolls" xml:space="preserve"><value>There are no active polls you haven't voted in.</value></data>

@@ -225,6 +225,12 @@ public partial class EntryPoint
             (args.Index == KickPlayerDialog) != (form.Target is null)) return;
         try
         {
+            if (_voteSettings is { AllowKickVotes: false })
+            {
+                CloseKickForm(id);
+                VoteNotice(args.Player, "GameVoteKickDisabled");
+                return;
+            }
             if (args.Index == KickPlayerDialog)
             {
                 if (!args.Response || args.Selecteditem < 0 || args.Selecteditem >= form.Targets.Count)

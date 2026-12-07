@@ -29,6 +29,7 @@ public sealed record GameVoteSettings
     [Key(7)] public int ParticipationPercent { get; set; } = 33;
     [Key(8)] public int ApprovalPercent { get; set; } = 50;
     [Key(9)] public bool PublicBallots { get; set; } = true;
+    [Key(10)] public bool AllowKickVotes { get; set; } = true;
 
     public bool IsValid() => ParticipationPercent is >= 1 and <= 100 && ApprovalPercent is >= 1 and <= 100 &&
         DurationSeconds > 0 && CooldownMinutes >= 0 && RejoinBanMinutes > 0;

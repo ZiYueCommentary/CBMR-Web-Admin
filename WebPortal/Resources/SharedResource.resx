@@ -527,6 +527,7 @@ If you are server admin, please log in first.</value></data>
   <data name="GameVoteShowOnJoin" xml:space="preserve"><value>Show the panel to players who join without having voted</value></data>
   <data name="GameVotePublicBallots" xml:space="preserve"><value>Public ballot announcements</value></data>
   <data name="GameVotePublicKickBallots" xml:space="preserve"><value>Announce kick ballots in public chat</value></data>
+  <data name="GameVoteAllowKickVotes" xml:space="preserve"><value>Allow players to start kick votes</value></data>
   <data name="GameVoteInvalidDeadline" xml:space="preserve"><value>Choose a future deadline.</value></data>
   <data name="GameVoteLoadFailed" xml:space="preserve"><value>Could not load game votes from the server.</value></data>
   <data name="GameVoteOperationFailed" xml:space="preserve"><value>Could not complete the vote operation. Check that the vote is still active and the server is connected.</value></data>

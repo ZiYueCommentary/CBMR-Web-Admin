@@ -97,6 +97,7 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
 
     public string? KickUnavailable(string steamId)
     {
+        if (!Settings.AllowKickVotes) return "GameVoteKickDisabled";
         if (Active.Any(vote => vote.Kind == GameVoteKind.Kick)) return "GameVoteKickActive";
         using var database = WebPortalDbContext.Create(path);
         DateTime cutoff = DateTime.UtcNow.AddMinutes(-Settings.CooldownMinutes);

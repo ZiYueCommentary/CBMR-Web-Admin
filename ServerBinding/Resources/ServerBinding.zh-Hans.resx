@@ -37,6 +37,7 @@
   <data name="ReportInvalidContent" xml:space="preserve"><value>请输入1至2000字的举报内容。</value></data>
   <data name="AnnouncementOK" xml:space="preserve"><value>确定</value></data>
   <data name="GameVoteKickActive" xml:space="preserve"><value>已有进行中的踢人投票。</value></data>
+  <data name="GameVoteKickDisabled" xml:space="preserve"><value>服务器已关闭踢人投票。</value></data>
   <data name="GameVoteKickCooldown" xml:space="preserve"><value>请等待踢人投票冷却结束。</value></data>
   <data name="GameVoteNoTarget" xml:space="preserve"><value>没有可踢出的在线玩家。</value></data>
   <data name="GameVoteNoPolls" xml:space="preserve"><value>没有尚未投票的进行中意见征集。</value></data>

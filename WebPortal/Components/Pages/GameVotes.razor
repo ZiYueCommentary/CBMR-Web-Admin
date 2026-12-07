@@ -65,6 +65,9 @@ else
                 </div>
             </div>
             <div class="form-check mt-3">
+                <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_allowKickVotes" /> @Localizer["GameVoteAllowKickVotes"]</label>
+            </div>
+            <div class="form-check">
                 <label class="form-check-label"><input type="checkbox" class="form-check-input" @bind="_publicKickBallots" /> @Localizer["GameVotePublicKickBallots"]</label>
             </div>
             <div class="text-end mt-3">
@@ -269,6 +272,7 @@ else
     private GameVotePage? _data;
     private int? _participationPercent;
     private int? _approvalPercent;
+    private bool _allowKickVotes;
     private bool _publicKickBallots;
     private int? _durationSeconds;
     private int? _cooldownMinutes;
@@ -337,6 +341,7 @@ else
             var settings = _data!.Settings;
             _participationPercent = settings.ParticipationPercent;
             _approvalPercent = settings.ApprovalPercent;
+            _allowKickVotes = settings.AllowKickVotes;
             _publicKickBallots = settings.PublicBallots;
             _durationSeconds = settings.DurationSeconds;
             _cooldownMinutes = settings.CooldownMinutes;
@@ -435,6 +440,7 @@ else
         {
             ParticipationPercent = participation,
             ApprovalPercent = approval,
+            AllowKickVotes = _allowKickVotes,
             PublicBallots = _publicKickBallots,
             DurationSeconds = duration,
             CooldownMinutes = cooldown,
@@ -452,7 +458,7 @@ else
             var admin = await AdminNameAsync();
             await ServerBinding.SendAsync(PipeMessageType.SaveGameVoteSettings, settings, _stop.Token);
             await AuditLogger.WriteAsync(AuditActions.SaveGameVoteSettings, details:
-                $"{settings.ParticipationPercent}%; {settings.ApprovalPercent}%; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min; public ballots: {settings.PublicBallots}",
+                $"{settings.ParticipationPercent}%; {settings.ApprovalPercent}%; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min; public ballots: {settings.PublicBallots}; allow kick votes: {settings.AllowKickVotes}",
                 userName: admin);
             ToastService.Notify(new(ToastType.Success, Localizer["GameVoteSettingsSaved"]));
         }
