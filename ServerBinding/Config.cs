@@ -24,6 +24,8 @@ public record Config(string? PipeName)
     public const ConfigFileType Type = ConfigFileType.Json;
 
     public string DatabasePath { get; init; } = "Data/webportal.db";
+    public string BindingTransport { get; init; } = "NamedPipe";
+    public BindingTcpSettings? BindingTcp { get; init; }
 
     public static Config Default { get; } = new Config(PipeNames.Default);
 }

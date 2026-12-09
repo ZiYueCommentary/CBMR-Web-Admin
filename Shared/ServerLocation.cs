@@ -25,4 +25,7 @@ public class ServerLocation
     [Key(3)] public string[]? Arguments { get; set; }
     [Key(4)] public int ProcessId { get; set; }
     [Key(5)] public DateTime ProcessStartedAtUtc { get; set; }
+    [Key(6)] public string? WineVersion { get; set; }
+    [Key(7)] public string? WinePrefix { get; set; }
+    [Key(8)] public string? UnixPath { get; set; }
 }

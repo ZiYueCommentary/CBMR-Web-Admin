@@ -13,7 +13,6 @@
 // limitations under the License.
 
 using System.Diagnostics;
-using System.IO.Pipes;
 using CbmrWebAdmin.ServerBinding.Data;
 using CbmrWebAdmin.Shared;
 using CbmrWebAdmin.Shared.Requests;
@@ -27,7 +26,7 @@ public static partial class Listener
 {
     internal static async Task StartListenAsync(
         ILogger<Metadata> logger,
-        NamedPipeServerStream pipeServer,
+        Stream pipeServer,
         string databasePath,
         PlayerLanguageSettings playerLanguage,
         ModerationCache moderationCache,
@@ -153,6 +152,12 @@ public static partial class Listener
             ProcessId = server.Id,
             ProcessStartedAtUtc = server.StartTime.ToUniversalTime()
         };
+        if (WineEnvironment.GetVersion() is { } wineVersion)
+        {
+            location.WineVersion = wineVersion;
+            location.WinePrefix = WineEnvironment.GetPrefix();
+            location.UnixPath = WineEnvironment.GetUnixPath(location.Path);
+        }
         return PipeEnvelope.CreateResponse(request, location);
     }
 
