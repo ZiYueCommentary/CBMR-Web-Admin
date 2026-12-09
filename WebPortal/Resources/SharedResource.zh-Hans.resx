@@ -844,6 +844,13 @@
   <data name="GameVoteConfirm" xml:space="preserve"><value>确定对投票 #{1} 执行“{0}”吗？</value></data>
   <data name="GameVoteNoActive" xml:space="preserve"><value>没有进行中的投票。</value></data>
   <data name="GameVoteNoHistory" xml:space="preserve"><value>没有已结束的投票。</value></data>
+  <data name="GameVoteNoMatchingHistory" xml:space="preserve"><value>没有匹配的已结束投票。</value></data>
+  <data name="GameVoteAllTypes" xml:space="preserve"><value>全部类型</value></data>
+  <data name="GameVoteAllResults" xml:space="preserve"><value>全部结果</value></data>
+  <data name="GameVoteSearch" xml:space="preserve"><value>搜索</value></data>
+  <data name="GameVoteSearchPlaceholder" xml:space="preserve"><value>编号、对象、发起人、理由或处理人</value></data>
+  <data name="GameVoteResetFilters" xml:space="preserve"><value>重置</value></data>
+  <data name="GameVotePages" xml:space="preserve"><value>已结束投票分页</value></data>
   <data name="GameVoteResultActive" xml:space="preserve"><value>进行中</value></data>
   <data name="GameVoteResultPassed" xml:space="preserve"><value>已通过</value></data>
   <data name="GameVoteResultFailed" xml:space="preserve"><value>未通过</value></data>

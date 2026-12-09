@@ -52,7 +52,7 @@ public partial class EntryPoint
             switch (request.MessageType)
             {
                 case PipeMessageType.ListGameVotes:
-                    return PipeEnvelope.CreateResponse(request, store.List(request.DeserializePayload<int>()));
+                    return PipeEnvelope.CreateResponse(request, store.List(request.DeserializePayload<GameVoteListRequest>()));
                 case PipeMessageType.ListGamePollVoters:
                     return PipeEnvelope.CreateResponse(request, store.ListPollVoters(request.DeserializePayload<long>()));
                 case PipeMessageType.CreateGamePoll:

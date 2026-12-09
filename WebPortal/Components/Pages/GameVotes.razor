@@ -8,7 +8,7 @@
 <PageTitle>@Localizer["GameVotes"]</PageTitle>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="mb-0">@Localizer["GameVotes"]</h1>
-    <GamePollModalButton Disabled="@(_data is null || _error)" OnCreated="RefreshAsync" />
+    <GamePollModalButton Disabled="@(_data is null || _error)" OnCreated="() => RefreshAsync(queueIfBusy: true)" />
 </div>
 @if (_error)
 {
@@ -82,6 +82,61 @@ else
     {
         bool active = _tab == Tab.Active;
         var votes = active ? _data.Active : _data.Ended;
+        @if (!active)
+        {
+            <TableFilterForm OnSubmit="ApplyFilterAsync" SubmitText="@Localizer["AuditApply"]" SubmitDisabled="@(_loading || _error)">
+                <Fields>
+                    <div class="col">
+                        <label for="vote-kind" class="form-label">@Localizer["GameVoteType"]</label>
+                        <select id="vote-kind" class="form-select" @bind="_kindFilter">
+                            <option value="">@Localizer["GameVoteAllTypes"]</option>
+                            <option value="@GameVoteKind.Kick">@Localizer["GameVoteKickBadge"]</option>
+                            <option value="@GameVoteKind.Poll">@Localizer["GameVotePoll"]</option>
+                        </select>
+                    </div>
+                    <div class="col">
+                        <label for="vote-result" class="form-label">@Localizer["GameVoteResult"]</label>
+                        <select id="vote-result" class="form-select" @bind="_resultFilter">
+                            <option value="">@Localizer["GameVoteAllResults"]</option>
+                            <option value="@GameVoteResult.Passed">@Localizer["GameVoteResultPassed"]</option>
+                            <option value="@GameVoteResult.Failed">@Localizer["GameVoteResultFailed"]</option>
+                            <option value="@GameVoteResult.Rejected">@Localizer["GameVoteResultRejected"]</option>
+                            <option value="@GameVoteResult.Ended">@Localizer["GameVoteResultEnded"]</option>
+                            <option value="@GameVoteResult.Interrupted">@Localizer["GameVoteResultInterrupted"]</option>
+                        </select>
+                    </div>
+                    <div class="col">
+                        <label for="vote-search" class="form-label">@Localizer["GameVoteSearch"]</label>
+                        <input id="vote-search" class="form-control" type="search" placeholder="@Localizer["GameVoteSearchPlaceholder"]" @bind="_searchFilter" />
+                    </div>
+                    <div class="col">
+                        <label for="vote-from" class="form-label">@Localizer["AuditFrom"]</label>
+                        <input id="vote-from" class="form-control" type="datetime-local" @bind="_fromFilter" disabled="@(TimeZone is null)" />
+                    </div>
+                    <div class="col">
+                        <label for="vote-to" class="form-label">@Localizer["AuditTo"]</label>
+                        <input id="vote-to" class="form-control" type="datetime-local" @bind="_toFilter" disabled="@(TimeZone is null)" />
+                    </div>
+                    <div class="col">
+                        <label for="vote-page-size" class="form-label">@Localizer["AuditPageSize"]</label>
+                        <select id="vote-page-size" class="form-select" @bind="_pageSizeFilter">
+                            @foreach (int size in new[] { 10, 25, 50, 100 })
+                            {
+                                <option value="@size">@size</option>
+                            }
+                        </select>
+                    </div>
+                </Fields>
+                <SecondaryActions>
+                    <button type="button" class="btn btn-outline-secondary" disabled="@(_loading || _error || !HasAnyFilter)" @onclick="ResetFiltersAsync">@Localizer["GameVoteResetFilters"]</button>
+                </SecondaryActions>
+            </TableFilterForm>
+            @if (_filterError is not null)
+            {
+                <div class="alert alert-danger" role="alert">@Localizer[_filterError]</div>
+            }
+            <p aria-live="polite">@Localizer["AuditTotal", _data.EndedTotalCount]</p>
+        }
         <div class="table-responsive">
             <table class="table table-bordered align-middle">
                 <thead><tr>
@@ -140,18 +195,22 @@ else
                 }
                 @if (votes.Count == 0)
                 {
-                    <tr><td colspan="@(active ? 8 : 9)" class="text-center text-body-secondary py-3">@Localizer[active ? "GameVoteNoActive" : "GameVoteNoHistory"]</td></tr>
+                    <tr><td colspan="@(active ? 8 : 9)" class="text-center text-body-secondary py-3">@Localizer[active ? "GameVoteNoActive" : HasAppliedFilter ? "GameVoteNoMatchingHistory" : "GameVoteNoHistory"]</td></tr>
                 }
                 </tbody>
             </table>
         </div>
-        @if (!active && (_historyPage > 0 || _data.HasMoreHistory))
+        @if (!active)
         {
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-outline-secondary" disabled="@(_historyPage == 0 || _loading || _error)" @onclick="() => SetHistoryPageAsync(-1)">@Localizer["AuditPrevious"]</button>
-                <span>@(_historyPage + 1)</span>
-                <button type="button" class="btn btn-outline-secondary" disabled="@(!_data.HasMoreHistory || _loading || _error)" @onclick="() => SetHistoryPageAsync(1)">@Localizer["AuditNext"]</button>
-            </div>
+            <nav aria-label="@Localizer["GameVotePages"]" class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-secondary" disabled="@(_loading || _error || _historyPage <= 1)" @onclick="() => GoToHistoryPageAsync(_historyPage - 1)">@Localizer["AuditPrevious"]</button>
+                @for (int number = Math.Max(1, _historyPage - 2); number <= Math.Min(EndedPageCount, _historyPage + 2); number++)
+                {
+                    int page = number;
+                    <button type="button" class="btn @(page == _historyPage ? "btn-primary" : "btn-outline-primary")" aria-current="@(page == _historyPage ? "page" : null)" disabled="@(_loading || _error)" @onclick="() => GoToHistoryPageAsync(page)">@(page)</button>
+                }
+                <button type="button" class="btn btn-secondary" disabled="@(_loading || _error || _historyPage >= EndedPageCount)" @onclick="() => GoToHistoryPageAsync(_historyPage + 1)">@Localizer["AuditNext"]</button>
+            </nav>
         }
     }
 }
@@ -270,6 +329,7 @@ else
 </ModalPortal>
 
 @code {
+    [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }
     private enum Tab { Active, Ended, Settings }
     private readonly CancellationTokenSource _stop = new();
     private GameVotePage? _data;
@@ -292,11 +352,23 @@ else
     private bool _votersError;
     private GameVoteRecord? _pending;
     private GameVoteAction _action;
-    private int _historyPage;
+    private GameVoteKind? _kindFilter, _appliedKind;
+    private GameVoteResult? _resultFilter, _appliedResult;
+    private string _searchFilter = "", _appliedSearch = "";
+    private DateTime? _fromFilter, _toFilter, _appliedFromUtc, _appliedToUtc;
+    private int _historyPage = 1, _pageSizeFilter = 25, _appliedPageSize = 25;
+    private string? _filterError;
     private bool _busy;
     private bool _loading;
+    private bool _refreshQueued;
     private bool _error;
     private bool _disposed;
+    private int EndedPageCount => Math.Max(1, (int)Math.Ceiling((double)(_data?.EndedTotalCount ?? 0) / _appliedPageSize));
+    private bool HasAppliedFilter => _appliedKind.HasValue || _appliedResult.HasValue ||
+        _appliedSearch.Length > 0 || _appliedFromUtc.HasValue || _appliedToUtc.HasValue;
+    private bool HasAnyFilter => HasAppliedFilter || _kindFilter.HasValue || _resultFilter.HasValue ||
+        !string.IsNullOrWhiteSpace(_searchFilter) || _fromFilter.HasValue || _toFilter.HasValue ||
+        _pageSizeFilter != 25 || _appliedPageSize != 25;
 
     protected override Task OnInitializedAsync() => RefreshAsync();
 
@@ -321,20 +393,75 @@ else
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
     }
 
-    private async Task RefreshAsync()
+    private async Task RefreshAsync(bool queueIfBusy = false)
     {
-        if (_disposed || _loading) return;
+        if (_disposed) return;
+        if (_loading)
+        {
+            if (queueIfBusy) _refreshQueued = true;
+            return;
+        }
         _loading = true;
         try
         {
-            var data = await ServerBinding.SendAsync<int, GameVotePage>(PipeMessageType.ListGameVotes, _historyPage, _stop.Token);
-            if (_disposed) return;
-            _data = data;
-            _error = false;
+            do
+            {
+                _refreshQueued = false;
+                var request = new GameVoteListRequest
+                {
+                    Offset = (_historyPage - 1) * _appliedPageSize,
+                    PageSize = _appliedPageSize,
+                    Kind = _appliedKind,
+                    Result = _appliedResult,
+                    Search = _appliedSearch,
+                    FromUtc = _appliedFromUtc,
+                    ToUtc = _appliedToUtc
+                };
+                var data = await ServerBinding.SendAsync<GameVoteListRequest, GameVotePage>(
+                    PipeMessageType.ListGameVotes, request, _stop.Token);
+                if (_disposed) return;
+                _data = data;
+                _historyPage = Math.Clamp(_historyPage, 1, EndedPageCount);
+                _error = false;
+            }
+            while (_refreshQueued && !_disposed);
         }
         catch (OperationCanceledException) when (_disposed) { }
         catch { _error = true; }
         finally { _loading = false; }
+    }
+
+    private async Task ApplyFilterAsync()
+    {
+        DateTime? from = _fromFilter.HasValue ? TimeZone?.ToUtc(_fromFilter.Value) : null;
+        DateTime? to = _toFilter.HasValue ? TimeZone?.ToUtc(_toFilter.Value) : null;
+        if ((_fromFilter.HasValue && !from.HasValue) || (_toFilter.HasValue && !to.HasValue) ||
+            (from.HasValue && to.HasValue && from > to))
+        {
+            _filterError = "AuditInvalidRange";
+            return;
+        }
+        _filterError = null;
+        _appliedFromUtc = from;
+        _appliedToUtc = to;
+        _appliedKind = _kindFilter;
+        _appliedResult = _resultFilter;
+        _appliedSearch = _searchFilter.Trim();
+        _appliedPageSize = _pageSizeFilter;
+        _historyPage = 1;
+        await RefreshAsync(queueIfBusy: true);
+    }
+
+    private async Task ResetFiltersAsync()
+    {
+        _filterError = null;
+        _kindFilter = _appliedKind = null;
+        _resultFilter = _appliedResult = null;
+        _searchFilter = _appliedSearch = "";
+        _fromFilter = _toFilter = _appliedFromUtc = _appliedToUtc = null;
+        _pageSizeFilter = _appliedPageSize = 25;
+        _historyPage = 1;
+        await RefreshAsync(queueIfBusy: true);
     }
 
     private void OpenSettings()
@@ -353,10 +480,10 @@ else
         _tab = Tab.Settings;
     }
 
-    private async Task SetHistoryPageAsync(int offset)
+    private async Task GoToHistoryPageAsync(int page)
     {
-        _historyPage += offset;
-        await RefreshAsync();
+        _historyPage = Math.Clamp(page, 1, EndedPageCount);
+        await RefreshAsync(queueIfBusy: true);
     }
 
     private async Task ShowDetailsAsync(GameVoteRecord vote)
@@ -431,7 +558,7 @@ else
         catch (OperationCanceledException) when (_disposed) { }
         catch { ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
         finally { _busy = false; }
-        await RefreshAsync();
+        await RefreshAsync(queueIfBusy: true);
     }
 
     private GameVoteSettings? ValidSettings()
@@ -468,7 +595,7 @@ else
         catch (OperationCanceledException) when (_disposed) { }
         catch { ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
         finally { _busy = false; }
-        await RefreshAsync();
+        await RefreshAsync(queueIfBusy: true);
     }
 
     private async Task<string> AdminNameAsync()

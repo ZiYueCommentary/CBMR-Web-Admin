@@ -67,12 +67,25 @@ public sealed class GameVoteRecord
 }
 
 [MessagePackObject]
+public sealed class GameVoteListRequest
+{
+    [Key(0)] public int Offset { get; init; }
+    [Key(1)] public int PageSize { get; init; } = 25;
+    [Key(2)] public GameVoteKind? Kind { get; init; }
+    [Key(3)] public GameVoteResult? Result { get; init; }
+    [Key(4)] public string? Search { get; init; }
+    [Key(5)] public DateTime? FromUtc { get; init; }
+    [Key(6)] public DateTime? ToUtc { get; init; }
+}
+
+[MessagePackObject]
 public sealed class GameVotePage
 {
     [Key(0)] public List<GameVoteRecord> Active { get; init; } = [];
     [Key(1)] public List<GameVoteRecord> Ended { get; init; } = [];
     [Key(2)] public GameVoteSettings Settings { get; init; } = new();
     [Key(3)] public bool HasMoreHistory { get; init; }
+    [Key(4)] public int EndedTotalCount { get; init; }
 }
 
 [MessagePackObject]

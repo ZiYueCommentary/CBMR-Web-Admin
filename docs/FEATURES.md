@@ -35,7 +35,7 @@
 | Web · Announcements | Publish a join announcement | Creates a titled notice with an expiration date or no expiration. Unread notices are shown when a player joins. | Full admins |
 | Web · Announcements | Browse and edit notices | Searches and pages through announcements, checks expiration, and edits active notices. An edit can be sent again to previous readers. | Full admins |
 | Web · Announcements | Announcement readership | Shows which players have been shown an announcement. It does not certify that they read it. | Full admins |
-| Web · Game Votes | Active and past votes | Shows votes in progress, historical results, and vote details. | Full admins |
+| Web · Game Votes | Active and past votes | Shows votes in progress, historical results, and vote details. Ended votes support pagination with configurable page size and filtering by type, result, search text, and end time range. | Full admins |
 | Web · Game Votes | View opinion-poll voters | Opens separate For and Against tabs from the poll details, each with a vote count and a list of player names and SteamIDs. Old ballots without names show only their SteamIDs. | Full admins |
 | Web · Game Votes | Create a yes/no poll | Sets a question, optional description, and deadline, then starts without a second confirmation. Can announce the poll when it starts, show it to eligible players on join, or announce accepted ballots in chat (off by default). | Full admins |
 | Web · Game Votes | Resolve a vote early | Force-passes or rejects an active kick vote, or closes an active poll before its deadline. | Full admins |

@@ -571,6 +571,13 @@ If you are server admin, please log in first.</value></data>
   <data name="GameVoteConfirm" xml:space="preserve"><value>Confirm “{0}” for vote #{1}?</value></data>
   <data name="GameVoteNoActive" xml:space="preserve"><value>No active votes.</value></data>
   <data name="GameVoteNoHistory" xml:space="preserve"><value>No ended votes.</value></data>
+  <data name="GameVoteNoMatchingHistory" xml:space="preserve"><value>No matching ended votes.</value></data>
+  <data name="GameVoteAllTypes" xml:space="preserve"><value>All types</value></data>
+  <data name="GameVoteAllResults" xml:space="preserve"><value>All results</value></data>
+  <data name="GameVoteSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="GameVoteSearchPlaceholder" xml:space="preserve"><value>ID, target, initiator, reason, or handler</value></data>
+  <data name="GameVoteResetFilters" xml:space="preserve"><value>Reset</value></data>
+  <data name="GameVotePages" xml:space="preserve"><value>Ended vote pages</value></data>
   <data name="GameVoteResultActive" xml:space="preserve"><value>Active</value></data>
   <data name="GameVoteResultPassed" xml:space="preserve"><value>Passed</value></data>
   <data name="GameVoteResultFailed" xml:space="preserve"><value>Did not pass</value></data>

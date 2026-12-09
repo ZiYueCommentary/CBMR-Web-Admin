@@ -41,21 +41,78 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         Settings = database.GameVoteSettings.Find(1)?.Settings ?? new();
     }
 
-    public GameVotePage List(int historyPage)
+    public GameVotePage List(GameVoteListRequest request)
     {
-        if (historyPage < 0 || historyPage > int.MaxValue / HistoryPageSize)
+        if (request.Offset < 0 || request.PageSize is < 1 or > 100)
             throw new InvalidDataException("Invalid vote history page.");
+        if (request.Kind is { } kind && !Enum.IsDefined(kind))
+            throw new InvalidDataException("Invalid vote kind.");
+        if (request.Result is { } result && (!Enum.IsDefined(result) || result == GameVoteResult.Active))
+            throw new InvalidDataException("Invalid vote result.");
+        if (request.FromUtc is { Kind: not DateTimeKind.Utc } || request.ToUtc is { Kind: not DateTimeKind.Utc } ||
+            request.FromUtc > request.ToUtc)
+            throw new InvalidDataException("Invalid UTC date range.");
+
         using var database = WebPortalDbContext.Create(path);
-        var ended = database.GameVotes.AsNoTracking().Where(vote => vote.Result != GameVoteResult.Active)
-            .OrderByDescending(vote => vote.Id).Skip(historyPage * HistoryPageSize).Take(HistoryPageSize + 1)
+        IQueryable<GameVote> query = database.GameVotes.AsNoTracking()
+            .Where(vote => vote.Result != GameVoteResult.Active);
+
+        if (request.Kind is { } filterKind)
+            query = query.Where(vote => vote.Kind == filterKind);
+        if (request.Result is { } filterResult)
+            query = query.Where(vote => vote.Result == filterResult);
+        if (request.FromUtc is { } from)
+            query = query.Where(vote => vote.EndedAtUtc >= from);
+        if (request.ToUtc is { } to)
+            query = query.Where(vote => vote.EndedAtUtc <= to);
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            string trimmed = request.Search.Trim();
+            string pattern = SearchPattern(trimmed);
+            string idCandidate = trimmed.StartsWith('#') ? trimmed[1..] : trimmed;
+            if (long.TryParse(idCandidate, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out long id))
+            {
+                query = query.Where(vote =>
+                    vote.Id == id ||
+                    EF.Functions.Like(vote.Initiator, pattern, @"\") ||
+                    (vote.InitiatorId != null && EF.Functions.Like(vote.InitiatorId, pattern, @"\")) ||
+                    (vote.TargetName != null && EF.Functions.Like(vote.TargetName, pattern, @"\")) ||
+                    (vote.TargetId != null && EF.Functions.Like(vote.TargetId, pattern, @"\")) ||
+                    EF.Functions.Like(vote.Question, pattern, @"\") ||
+                    (vote.Description != null && EF.Functions.Like(vote.Description, pattern, @"\")) ||
+                    (vote.HandledBy != null && EF.Functions.Like(vote.HandledBy, pattern, @"\")));
+            }
+            else
+            {
+                query = query.Where(vote =>
+                    EF.Functions.Like(vote.Initiator, pattern, @"\") ||
+                    (vote.InitiatorId != null && EF.Functions.Like(vote.InitiatorId, pattern, @"\")) ||
+                    (vote.TargetName != null && EF.Functions.Like(vote.TargetName, pattern, @"\")) ||
+                    (vote.TargetId != null && EF.Functions.Like(vote.TargetId, pattern, @"\")) ||
+                    EF.Functions.Like(vote.Question, pattern, @"\") ||
+                    (vote.Description != null && EF.Functions.Like(vote.Description, pattern, @"\")) ||
+                    (vote.HandledBy != null && EF.Functions.Like(vote.HandledBy, pattern, @"\")));
+            }
+        }
+
+        int total = query.Count();
+        int offset = total == 0 ? 0 : Math.Min(request.Offset, (total - 1) / request.PageSize * request.PageSize);
+        var ended = query.OrderByDescending(vote => vote.Id)
+            .Skip(offset).Take(request.PageSize)
             .Include(vote => vote.Ballots).ToList();
         return new GameVotePage
         {
             Active = Active.OrderBy(vote => vote.Id).Select(vote => vote.ToRecord()).ToList(),
-            Ended = ended.Take(HistoryPageSize).Select(vote => vote.ToRecord()).ToList(),
-            HasMoreHistory = ended.Count > HistoryPageSize, Settings = Settings
+            Ended = ended.Select(vote => vote.ToRecord()).ToList(),
+            HasMoreHistory = offset + ended.Count < total,
+            EndedTotalCount = total,
+            Settings = Settings
         };
     }
+
+    private static string SearchPattern(string value) =>
+        "%" + value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_") + "%";
 
     public List<GamePollVoter> ListPollVoters(long id)
     {
