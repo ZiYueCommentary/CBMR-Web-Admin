@@ -784,4 +784,16 @@
   <data name="AnnouncementExpiry" xml:space="preserve">
     <value>Wygaśnięcie</value>
   </data>
+  <data name="GameVoteResultPassed" xml:space="preserve">
+    <value>Przeszło</value>
+  </data>
+  <data name="GameVoteResultFailed" xml:space="preserve">
+    <value>Nie przeszło</value>
+  </data>
+  <data name="GameVoteResultRejected" xml:space="preserve">
+    <value>Odrzucono</value>
+  </data>
+  <data name="GameVoteResultInterrupted" xml:space="preserve">
+    <value>Przerwano</value>
+  </data>
 </root>
