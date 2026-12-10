@@ -149,4 +149,52 @@ Pozostały czas: {1}</value>
   <data name="ReportInvalidContent" xml:space="preserve">
     <value>Proszę podać zgłoszenie o długości 1-2000 znaków.</value>
   </data>
+  <data name="PlayerWarning" xml:space="preserve">
+    <value>Ostrzeżenie od administratora {0}: {1}</value>
+  </data>
+  <data name="GameVoteStart" xml:space="preserve">
+    <value>Rozpocznij głosowanie</value>
+  </data>
+  <data name="GameVoteBack" xml:space="preserve">
+    <value>Wróć</value>
+  </data>
+  <data name="GameVoteFinishing" xml:space="preserve">
+    <value>Finalizowanie…</value>
+  </data>
+  <data name="GameVoteResultPassed" xml:space="preserve">
+    <value>Przeszło</value>
+  </data>
+  <data name="GameVoteResultFailed" xml:space="preserve">
+    <value>Nie przeszło</value>
+  </data>
+  <data name="GameVoteResultRejected" xml:space="preserve">
+    <value>Odrzucono</value>
+  </data>
+  <data name="GameVoteResultEnded" xml:space="preserve">
+    <value>Ankieta zakończona</value>
+  </data>
+  <data name="GameVoteResultInterrupted" xml:space="preserve">
+    <value>Przerwano</value>
+  </data>
+  <data name="GameVoteKickTitle" xml:space="preserve">
+    <value>Głosowanie: Wyrzucenie {0}</value>
+  </data>
+  <data name="GameVoteKickBy" xml:space="preserve">
+    <value>Do {0}: {1}</value>
+  </data>
+  <data name="GameVoteKickCounts" xml:space="preserve">
+    <value>Tak {0} · Nie {1} · Zagłosowało {2}/{3} · Wymagane {4} tak</value>
+  </data>
+  <data name="GameVotePollCounts" xml:space="preserve">
+    <value>Za {0} · Przeciw {1}</value>
+  </data>
+  <data name="GameVoteBallotCommands" xml:space="preserve">
+    <value>/vote yes · /vote no</value>
+  </data>
+  <data name="GameVoteNextPollCommand" xml:space="preserve">
+    <value>Inne ankiety: /polls</value>
+  </data>
+  <data name="GameVoteAlreadyVoted" xml:space="preserve">
+    <value>Głos zapisany</value>
+  </data>
 </root>
