@@ -796,4 +796,7 @@
   <data name="GameVoteResultInterrupted" xml:space="preserve">
     <value>Przerwano</value>
   </data>
+  <data name="GameVoteRemainingDays" xml:space="preserve">
+    <value>{0}d {1}g</value>
+  </data>
 </root>
