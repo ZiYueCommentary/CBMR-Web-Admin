@@ -197,4 +197,13 @@ Pozostały czas: {1}</value>
   <data name="GameVoteAlreadyVoted" xml:space="preserve">
     <value>Głos zapisany</value>
   </data>
+  <data name="GameVoteRemainingDays" xml:space="preserve">
+    <value>{0}d {1}g</value>
+  </data>
+  <data name="GameVoteKickActive" xml:space="preserve">
+    <value>Głosowanie na wyrzucenie jest już aktywne.</value>
+  </data>
+  <data name="GameVoteKickDisabled" xml:space="preserve">
+    <value>Ten serwer wyłączył rozpoczynanie głosowań na wyrzucenie.</value>
+  </data>
 </root>
