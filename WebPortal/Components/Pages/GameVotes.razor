@@ -546,13 +546,16 @@ else
             var request = new ResolveGameVoteRequest { Id = pending.Id, AdminName = admin, Action = _action };
             var vote = await ServerBinding.SendAsync<ResolveGameVoteRequest, GameVoteRecord>(
                 PipeMessageType.ResolveGameVote, request, _stop.Token);
-            var auditAction = _action switch
+            var auditAction = request.Action switch
             {
                 GameVoteAction.ForcePass => AuditActions.ForcePassGameVote,
                 GameVoteAction.Reject => AuditActions.RejectGameVote,
                 _ => AuditActions.EndGamePoll
             };
-            await AuditLogger.WriteAsync(auditAction, $"#{vote.Id}", vote.TargetId ?? vote.Question, admin);
+            string details = vote.TargetId is { } targetId
+                ? $"{vote.TargetName} ({targetId}): {vote.Question}"
+                : string.IsNullOrEmpty(vote.Description) ? vote.Question : $"{vote.Question}\n{vote.Description}";
+            await AuditLogger.WriteAsync(auditAction, $"#{vote.Id}", details, admin);
             await CloseConfirmAsync();
         }
         catch (OperationCanceledException) when (_disposed) { }

@@ -103,7 +103,8 @@
             }
 
             _message = string.Empty;
-            await AuditLogger.WriteAsync(AuditActions.PrivateAnnouncement, $"{recipient.Name} ({recipient.SteamId})");
+            await AuditLogger.WriteAsync(AuditActions.PrivateAnnouncement, $"{recipient.Name} ({recipient.SteamId})",
+                $"{request.Title}: {request.Message}");
             await HideModalAsync();
             ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
         }

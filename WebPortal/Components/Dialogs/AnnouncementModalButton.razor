@@ -117,7 +117,7 @@ limitations under the License. *@
                     });
             }
             await AuditLogger.WriteAsync(Announcement is null ? AuditActions.CreateAnnouncement : AuditActions.UpdateAnnouncement,
-                saved.Id.ToString(), $"{saved.Title}; {(saved.ExpiresAtUtc == AnnouncementExpiry.NeverUtc ? "never expires" : $"until {saved.ExpiresAtUtc:u}")}; revision {saved.Revision}; resend: {_resend}");
+                saved.Id.ToString(), $"{saved.Title}: {saved.Content}\n{(saved.ExpiresAtUtc == AnnouncementExpiry.NeverUtc ? "never expires" : $"until {saved.ExpiresAtUtc:u}")}; revision {saved.Revision}; resend: {_resend}");
             await _modal.HideAsync();
             ToastService.Notify(new(ToastType.Success, Localizer["AnnouncementSaved"]));
             await OnSaved.InvokeAsync();

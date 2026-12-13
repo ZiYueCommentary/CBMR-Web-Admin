@@ -91,7 +91,10 @@
                 PublicBallots = _publicBallots
             };
             var poll = await ServerBinding.SendAsync<CreateGamePollRequest, GameVoteRecord>(PipeMessageType.CreateGamePoll, request);
-            await AuditLogger.WriteAsync(AuditActions.CreateGamePoll, $"#{poll.Id}", poll.Question, request.AdminName);
+            string content = string.IsNullOrEmpty(poll.Description) ? poll.Question : $"{poll.Question}\n{poll.Description}";
+            await AuditLogger.WriteAsync(AuditActions.CreateGamePoll, $"#{poll.Id}",
+                $"until {poll.DeadlineUtc:u}; broadcast on start: {poll.BroadcastOnStart}; show on join: {poll.ShowOnJoin}; public ballots: {poll.PublicBallots}\n{content}",
+                request.AdminName);
             await CloseAsync();
             await OnCreated.InvokeAsync();
         }
