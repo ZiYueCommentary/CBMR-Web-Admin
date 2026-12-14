@@ -259,6 +259,17 @@
             {
                 _selectedRoomIndex = null;
             }
+
+            try
+            {
+                await Js.InvokeVoidAsync("facilityMap.setBindingData", _layout);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
         }
         catch (Exception exception)
         {
