@@ -47,6 +47,12 @@
             <label class="form-check-label small" for="map-show-rooms">@Localizer["MapShowRoomNames"]</label>
         </div>
     </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+        <span class="badge zone-badge-ez">@Localizer["MapZoneEz"]</span>
+        <span class="badge zone-badge-hcz">@Localizer["MapZoneHcz"]</span>
+        <span class="badge zone-badge-lcz">@Localizer["MapZoneLcz"]</span>
+    </div>
 </div>
 
 <div class="map-layout">
@@ -118,6 +124,7 @@
             {
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                     <strong class="text-truncate" title="@room.Name">@(string.IsNullOrWhiteSpace(room.Name) ? $"#{room.Index}" : room.Name)</strong>
+                    <span class="badge @GetRoomBadgeClass(room)">@GetRoomBadgeLabel(room)</span>
                 </div>
 
                 <dl class="map-meta mb-3">
@@ -258,17 +265,6 @@
             if (_selectedRoomIndex is not null && SelectedRoom is null)
             {
                 _selectedRoomIndex = null;
-            }
-
-            try
-            {
-                await Js.InvokeVoidAsync("facilityMap.setBindingData", _layout);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
             }
         }
         catch (Exception exception)
@@ -415,6 +411,36 @@
 
         return result;
     }
+
+    private string GetRoomBadgeLabel(MapRoomNode room)
+    {
+        if (IsSeparateDimension(room.Name)) return Localizer["MapDimensionBadge"];
+        if (IsSurfaceRoom(room.Name)) return Localizer["MapSurfaceBadge"];
+        return GetZoneLabel(room.Zone);
+    }
+
+    private static string GetRoomBadgeClass(MapRoomNode room)
+    {
+        if (IsSeparateDimension(room.Name)) return "zone-badge-dimension";
+        if (IsSurfaceRoom(room.Name)) return "zone-badge-surface";
+        return GetZoneBadgeClass(room.Zone);
+    }
+
+    private string GetZoneLabel(int zone) => zone switch
+    {
+        2 => Localizer["MapZoneEz"],
+        1 => Localizer["MapZoneHcz"],
+        0 => Localizer["MapZoneLcz"],
+        _ => Localizer["MapZoneOther"]
+    };
+
+    private static string GetZoneBadgeClass(int zone) => zone switch
+    {
+        2 => "zone-badge-ez",
+        1 => "zone-badge-hcz",
+        0 => "zone-badge-lcz",
+        _ => "text-bg-secondary"
+    };
 
     public async ValueTask DisposeAsync()
     {

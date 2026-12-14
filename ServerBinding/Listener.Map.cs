@@ -13,6 +13,7 @@
 // limitations under the License.
 
 using CbmrWebAdmin.Shared;
+using CCB;
 using CCB.Extensions;
 using CCB.Internal;
 
@@ -68,7 +69,9 @@ public static partial class Listener
             if (!validRoomIndices.Add(index)) continue;
 
             float x = entity.PositionX(true, 1f);
+            float y = entity.PositionY(true, 1f);
             float z = entity.PositionZ(true, 1f);
+            int zone = GlobalProperties.World.GetZone(x, y, z);
 
             roomNodes.Add(new MapRoomNode
             {
@@ -77,7 +80,7 @@ public static partial class Listener
                 Name = room.GetName() ?? string.Empty,
                 X = x,
                 Z = z,
-                Zone = -1
+                Zone = zone
             });
             validRooms.Add(room);
         }

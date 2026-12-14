@@ -510,15 +510,6 @@
             createInstance(canvas, dotNetRef);
         },
 
-        setBindingData(data) {
-            window.__cbmrMapBindingData = data;
-            console.log('[FacilityMap] binding data:', data);
-        },
-
-        getBindingData() {
-            return window.__cbmrMapBindingData ?? null;
-        },
-
         update(canvas, state) {
             const inst = instances.get(canvas);
             if (!inst) return;
