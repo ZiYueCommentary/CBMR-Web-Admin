@@ -63,6 +63,7 @@ public static partial class Listener
                     PipeMessageType.ListAnnouncementReaders => await HandleListAnnouncementReadersAsync(request, databasePath, cancellationToken),
                     PipeMessageType.CreateAnnouncement => await HandleCreateAnnouncementAsync(request, databasePath, cancellationToken),
                     PipeMessageType.UpdateAnnouncement => await HandleUpdateAnnouncementAsync(request, databasePath, cancellationToken),
+                    PipeMessageType.ExpireAnnouncement => await HandleExpireAnnouncementAsync(request, databasePath, cancellationToken),
                     PipeMessageType.ReplyReport => await HandleReplyReportAsync(request, databasePath, playerLanguage, cancellationToken),
                     PipeMessageType.WarnPlayer => await HandleWarnPlayerAsync(request, databasePath, playerLanguage, cancellationToken),
                     PipeMessageType.ListGameVotes or PipeMessageType.CreateGamePoll or PipeMessageType.ResolveGameVote or

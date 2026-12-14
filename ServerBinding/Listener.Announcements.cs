@@ -95,4 +95,19 @@ public static partial class Listener
         await transaction.CommitAsync(token);
         return PipeEnvelope.CreateResponse(request, ToRecord(announcement));
     }
+
+    private static async Task<PipeEnvelope> HandleExpireAnnouncementAsync(PipeEnvelope request, string path, CancellationToken token)
+    {
+        long id = request.DeserializePayload<long>();
+        await using WebPortalDbContext database = WebPortalDbContext.Create(path);
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        Announcement? announcement = await database.Announcements.SingleOrDefaultAsync(item => item.Id == id, token);
+        DateTime now = DateTime.UtcNow;
+        if (announcement is null || announcement.ExpiresAtUtc <= now)
+            return PipeEnvelope.CreateError(request, "Announcement not found or already expired.");
+        announcement.ExpiresAtUtc = now;
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return PipeEnvelope.CreateResponse(request, ToRecord(announcement));
+    }
 }
