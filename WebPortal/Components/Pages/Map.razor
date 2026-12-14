@@ -2,15 +2,10 @@
 @attribute [Authorize(Policy = AdminPermissions.Moderation)]
 @implements IAsyncDisposable
 @using CbmrWebAdmin.Shared
-@using CbmrWebAdmin.Shared.Requests
-@using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data
 @using Serilog
 @inject FacilityMapCache MapCache
-@inject PipeGateway ServerBinding
 @inject PipeConnectionState ConnectionState
-@inject AuditLogger AuditLogger
-@inject ToastService ToastService
 @inject IJSRuntime Js
 
 <PageTitle>@Localizer["Map"]</PageTitle>
@@ -21,7 +16,7 @@
     <div>
         <h1 class="mb-1">@Localizer["Map"]</h1>
         <p class="text-muted small mb-0">
-            @Localizer["MapSubtitle", string.IsNullOrWhiteSpace(_layout.MapSeed) ? "-" : _layout.MapSeed, _snapshot.Players.Count]
+            Rooms: @_layout.Rooms.Count · Connections: @_layout.Connections.Count
         </p>
     </div>
     <button type="button"
@@ -51,24 +46,6 @@
                    @onchange="OnShowRoomNamesChangedAsync"/>
             <label class="form-check-label small" for="map-show-rooms">@Localizer["MapShowRoomNames"]</label>
         </div>
-        <div class="form-check form-check-inline mb-0">
-            <input class="form-check-input" type="checkbox" id="map-show-doors"
-                   checked="@_showDoors"
-                   @onchange="OnShowDoorsChangedAsync"/>
-            <label class="form-check-label small" for="map-show-doors">@Localizer["MapShowDoors"]</label>
-        </div>
-        <div class="form-check form-check-inline mb-0">
-            <input class="form-check-input" type="checkbox" id="map-alive-only"
-                   checked="@_aliveOnly"
-                   @onchange="OnAliveOnlyChangedAsync"/>
-            <label class="form-check-label small" for="map-alive-only">@Localizer["MapAliveOnly"]</label>
-        </div>
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-        <span class="badge zone-badge-ez">@Localizer["MapZoneEz"]</span>
-        <span class="badge zone-badge-hcz">@Localizer["MapZoneHcz"]</span>
-        <span class="badge zone-badge-lcz">@Localizer["MapZoneLcz"]</span>
     </div>
 </div>
 
@@ -76,14 +53,6 @@
     <div class="map-main-column">
         <div class="map-stage-card">
             <canvas @ref="_canvas" class="map-canvas"></canvas>
-
-            <div class="map-legend-overlay">
-                <span class="legend-item"><span class="legend-dot door-open"></span>@Localizer["MapLegendDoorOpen"]</span>
-                <span class="legend-item"><span class="legend-dot door-closed"></span>@Localizer["MapLegendDoorClosed"]</span>
-                <span class="legend-item"><span class="legend-dot door-locked"></span>@Localizer["MapLegendDoorLocked"]</span>
-                <span class="legend-item"><span class="legend-circle player-alive"></span>@Localizer["MapLegendPlayerAlive"]</span>
-                <span class="legend-item"><span class="legend-circle player-spectating"></span>@Localizer["MapLegendPlayerSpectating"]</span>
-            </div>
 
             <div class="btn-group btn-group-sm map-zoom-controls" role="group">
                 <button type="button" class="btn btn-light border" title="+" @onclick="() => ZoomAsync(1.25)">+</button>
@@ -105,36 +74,12 @@
                         <div class="map-dimensions-grid">
                             @foreach (MapRoomNode surfaceRoom in SurfaceRooms)
                             {
-                                List<MapPlayerMarker> surfacePlayers = GetPlayersInRoom(surfaceRoom.Index);
                                 bool isSelected = _selectedRoomIndex == surfaceRoom.Index;
                                 bool isSearchMatch = !string.IsNullOrWhiteSpace(_searchQuery) &&
-                                    (surfaceRoom.Name.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                                     surfacePlayers.Any(p => p.Name.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)));
+                                    surfaceRoom.Name.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase);
                                 <div class="surface-card @(isSelected ? "is-selected" : "") @(isSearchMatch ? "is-match" : "")"
                                      @onclick="() => SelectRoomOnlyAsync(surfaceRoom.Index)">
-                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                        <strong class="small font-monospace">@surfaceRoom.Name</strong>
-                                        <span class="badge text-bg-light border text-secondary">@surfacePlayers.Count</span>
-                                    </div>
-                                    @if (surfacePlayers.Count == 0)
-                                    {
-                                        <span class="small text-muted">@Localizer["MapDimensionEmpty"]</span>
-                                    }
-                                    else
-                                    {
-                                        <div class="d-flex flex-wrap gap-1">
-                                            @foreach (MapPlayerMarker p in surfacePlayers)
-                                            {
-                                                bool isPlayerSelected = _selectedPlayerSteamId == p.SteamId;
-                                                <button type="button"
-                                                        class="btn btn-sm py-0 px-2 @(isPlayerSelected ? "btn-primary" : (p.IsDead || p.SpectateMode != 0 ? "btn-outline-secondary" : "btn-outline-success"))"
-                                                        @onclick:stopPropagation="true"
-                                                        @onclick="() => SelectOffGridPlayerAsync(p)">
-                                                    @p.Name
-                                                </button>
-                                            }
-                                        </div>
-                                    }
+                                    <strong class="small font-monospace">@surfaceRoom.Name</strong>
                                 </div>
                             }
                         </div>
@@ -151,36 +96,12 @@
                         <div class="map-dimensions-grid">
                             @foreach (MapRoomNode dimRoom in DimensionRooms)
                             {
-                                List<MapPlayerMarker> dimPlayers = GetPlayersInRoom(dimRoom.Index);
                                 bool isSelected = _selectedRoomIndex == dimRoom.Index;
                                 bool isSearchMatch = !string.IsNullOrWhiteSpace(_searchQuery) &&
-                                    (dimRoom.Name.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                                     dimPlayers.Any(p => p.Name.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)));
+                                    dimRoom.Name.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase);
                                 <div class="dimension-card @(isSelected ? "is-selected" : "") @(isSearchMatch ? "is-match" : "")"
                                      @onclick="() => SelectRoomOnlyAsync(dimRoom.Index)">
-                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                        <strong class="small font-monospace">@dimRoom.Name</strong>
-                                        <span class="badge text-bg-light border text-secondary">@dimPlayers.Count</span>
-                                    </div>
-                                    @if (dimPlayers.Count == 0)
-                                    {
-                                        <span class="small text-muted">@Localizer["MapDimensionEmpty"]</span>
-                                    }
-                                    else
-                                    {
-                                        <div class="d-flex flex-wrap gap-1">
-                                            @foreach (MapPlayerMarker p in dimPlayers)
-                                            {
-                                                bool isPlayerSelected = _selectedPlayerSteamId == p.SteamId;
-                                                <button type="button"
-                                                        class="btn btn-sm py-0 px-2 @(isPlayerSelected ? "btn-primary" : (p.IsDead || p.SpectateMode != 0 ? "btn-outline-secondary" : "btn-outline-success"))"
-                                                        @onclick:stopPropagation="true"
-                                                        @onclick="() => SelectOffGridPlayerAsync(p)">
-                                                    @p.Name
-                                                </button>
-                                            }
-                                        </div>
-                                    }
+                                    <strong class="small font-monospace">@dimRoom.Name</strong>
                                 </div>
                             }
                         </div>
@@ -192,84 +113,11 @@
 
     <aside class="map-sidebar">
         <section class="map-panel">
-            <h2 class="map-panel-title">@Localizer["MapSelectedPlayer"]</h2>
-            @if (SelectedPlayer is { } player)
-            {
-                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                    <strong class="text-truncate" title="@player.Name">@player.Name</strong>
-                    @if (player.SpectateMode != 0)
-                    {
-                        <span class="badge text-bg-secondary">@Localizer["MapPlayerSpectating"]</span>
-                    }
-                    else if (player.IsDead)
-                    {
-                        <span class="badge text-bg-secondary">@Localizer["MapPlayerDead"]</span>
-                    }
-                    else
-                    {
-                        <span class="badge text-bg-success">@Localizer["MapPlayerAlive"]</span>
-                    }
-                </div>
-
-                <dl class="map-meta mb-3">
-                    <dt>@Localizer["SteamID"]</dt>
-                    <dd class="font-monospace">@player.SteamId</dd>
-                    <dt>@Localizer["MapRoomLabel"]</dt>
-                    <dd>
-                        @if (player.RoomIndex is { } playerRoomIdx)
-                        {
-                            <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
-                                    @onclick="() => SelectAndFocusRoomAsync(playerRoomIdx)">
-                                @(string.IsNullOrWhiteSpace(player.RoomName) ? $"#{playerRoomIdx}" : player.RoomName)
-                            </button>
-                        }
-                        else
-                        {
-                            <span>@Localizer["MapUnknownRoom"]</span>
-                        }
-                    </dd>
-                    <dt>@Localizer["MapPositionLabel"]</dt>
-                    <dd class="font-monospace">X: @player.X.ToString("F1"), Z: @player.Z.ToString("F1")</dd>
-                </dl>
-
-                WebPlayer webPlayer = new()
-                {
-                    Index = player.Index,
-                    Name = player.Name,
-                    SteamId = player.SteamId
-                };
-                <div class="d-grid gap-2">
-                    <div class="btn-group btn-group-sm" role="group">
-                        <BanPlayerModalButton Player="webPlayer"/>
-                        <MutePlayerModalButton Player="webPlayer"/>
-                        <button type="button"
-                                class="btn btn-warning"
-                                disabled="@_pendingKicks.Contains(player.SteamId)"
-                                @onclick="() => KickPlayerAsync(player)">
-                            @Localizer["Kick"]
-                        </button>
-                    </div>
-                    <div class="btn-group btn-group-sm" role="group">
-                        <PrivateAnnouncementModalButton Player="webPlayer" ButtonClass="btn btn-outline-primary" ButtonText="@Localizer["MapActionDm"]"/>
-                        <WarnPlayerModalButton Player="webPlayer" SelectOnlinePlayer="true" ButtonClass="btn btn-outline-warning" ButtonText="@Localizer["MapActionWarn"]"/>
-                    </div>
-                </div>
-            }
-            else
-            {
-                <p class="text-muted small mb-0">@Localizer["MapNoPlayerSelected"]</p>
-            }
-        </section>
-
-        <section class="map-panel">
             <h2 class="map-panel-title">@Localizer["MapSelectedRoom"]</h2>
             @if (SelectedRoom is { } room)
             {
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                     <strong class="text-truncate" title="@room.Name">@(string.IsNullOrWhiteSpace(room.Name) ? $"#{room.Index}" : room.Name)</strong>
-                    <span class="badge @GetRoomBadgeClass(room)">
-                        @GetRoomBadgeLabel(room)
-                    </span>
                 </div>
 
                 <dl class="map-meta mb-3">
@@ -279,42 +127,17 @@
                     <dd class="font-monospace">X: @room.X.ToString("F1"), Z: @room.Z.ToString("F1")</dd>
                 </dl>
 
-                <div class="mb-3">
-                    <div class="small text-muted mb-1">@Localizer["MapRoomPlayers"]</div>
-                    @if (GetPlayersInRoom(room.Index) is { Count: > 0 } roomPlayers)
-                    {
-                        <div class="d-flex flex-wrap gap-1">
-                            @foreach (MapPlayerMarker p in roomPlayers)
-                            {
-                                <button type="button"
-                                        class="btn btn-outline-success btn-sm py-0 px-2"
-                                        @onclick="() => SelectAndFocusPlayerAsync(p.SteamId)">
-                                    @p.Name
-                                </button>
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <span class="small text-muted">@Localizer["MapNoPlayersInRoom"]</span>
-                    }
-                </div>
-
                 <div>
                     <div class="small text-muted mb-1">@Localizer["MapConnectedRooms"]</div>
                     @if (GetConnectedRooms(room.Index) is { Count: > 0 } neighbors)
                     {
                         <div class="d-flex flex-wrap gap-1">
-                            @foreach ((MapRoomNode neighbor, MapDoorState? door) in neighbors)
+                            @foreach (MapRoomNode neighbor in neighbors)
                             {
                                 <button type="button"
-                                        class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1"
+                                        class="btn btn-outline-secondary btn-sm py-0 px-2"
                                         @onclick="() => SelectAndFocusRoomAsync(neighbor.Index)">
-                                    @if (door is not null)
-                                    {
-                                        <span class="legend-dot @GetDoorDotClass(door)"></span>
-                                    }
-                                    <span>@(string.IsNullOrWhiteSpace(neighbor.Name) ? $"#{neighbor.Index}" : neighbor.Name)</span>
+                                    @(string.IsNullOrWhiteSpace(neighbor.Name) ? $"#{neighbor.Index}" : neighbor.Name)
                                 </button>
                             }
                         </div>
@@ -336,24 +159,16 @@
 @code {
     private ElementReference _canvas;
     private DotNetObjectReference<Map>? _dotNetRef;
-    private CancellationTokenSource? _pollingCts;
-    private Task? _pollingTask;
     private bool _canvasInitialized;
     private bool _refreshingLayout;
     private bool _disposed;
 
     private MapLayoutResponse _layout = new();
-    private MapSnapshotResponse _snapshot = new();
     private string? _errorMessage;
 
     private string _searchQuery = string.Empty;
     private bool _showRoomNames = true;
-    private bool _showDoors = true;
-    private bool _aliveOnly;
-
-    private string? _selectedPlayerSteamId;
     private int? _selectedRoomIndex;
-    private readonly HashSet<string> _pendingKicks = [];
 
     private static readonly HashSet<string> SeparateDimensionNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -394,17 +209,10 @@
             .Where(r => !IsOffGridRoom(r.Name))
             .ToList();
 
-    private MapPlayerMarker? SelectedPlayer =>
-        _selectedPlayerSteamId is null
-            ? null
-            : _snapshot.Players.FirstOrDefault(p => p.SteamId == _selectedPlayerSteamId);
-
     private MapRoomNode? SelectedRoom =>
         _selectedRoomIndex is null
             ? null
             : _layout.Rooms.FirstOrDefault(r => r.Index == _selectedRoomIndex.Value);
-
-    private bool _wasConnected;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -414,51 +222,7 @@
         await Js.InvokeVoidAsync("facilityMap.init", _canvas, _dotNetRef);
         _canvasInitialized = true;
 
-        _wasConnected = ConnectionState.IsConnected;
-        await LoadDataAsync(forceLayoutRefresh: false);
-        StartPolling();
-    }
-
-    private void StartPolling()
-    {
-        _pollingCts = new CancellationTokenSource();
-        CancellationToken token = _pollingCts.Token;
-        _pollingTask = Task.Run(async () =>
-        {
-            using PeriodicTimer timer = new(TimeSpan.FromSeconds(1));
-            try
-            {
-                while (await timer.WaitForNextTickAsync(token))
-                {
-                    await InvokeAsync(async () =>
-                    {
-                        bool connected = ConnectionState.IsConnected;
-                        if (!connected)
-                        {
-                            if (_wasConnected || _layout.Rooms.Count > 0)
-                            {
-                                _wasConnected = false;
-                                MapCache.Clear();
-                                _layout = new MapLayoutResponse();
-                                _snapshot = new MapSnapshotResponse();
-                                _selectedPlayerSteamId = null;
-                                _selectedRoomIndex = null;
-                                await PushCanvasStateAsync();
-                                StateHasChanged();
-                            }
-                            return;
-                        }
-
-                        bool reconnected = !_wasConnected;
-                        _wasConnected = true;
-                        await LoadDataAsync(forceLayoutRefresh: reconnected || _layout.Rooms.Count == 0);
-                    });
-                }
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }, token);
+        await LoadLayoutAsync(forceLayoutRefresh: false);
     }
 
     private async Task RefreshLayoutAsync()
@@ -466,7 +230,7 @@
         _refreshingLayout = true;
         try
         {
-            await LoadDataAsync(forceLayoutRefresh: true);
+            await LoadLayoutAsync(forceLayoutRefresh: true);
             if (_canvasInitialized)
             {
                 await Js.InvokeVoidAsync("facilityMap.resetView", _canvas);
@@ -478,7 +242,7 @@
         }
     }
 
-    private async Task LoadDataAsync(bool forceLayoutRefresh)
+    private async Task LoadLayoutAsync(bool forceLayoutRefresh)
     {
         if (_disposed || !ConnectionState.IsConnected)
         {
@@ -488,18 +252,9 @@
 
         try
         {
-            if (forceLayoutRefresh || _layout.Rooms.Count == 0)
-            {
-                _layout = await MapCache.GetLayoutAsync(forceLayoutRefresh);
-            }
-
-            _snapshot = await MapCache.GetSnapshotAsync();
+            _layout = await MapCache.GetLayoutAsync(forceLayoutRefresh);
             _errorMessage = null;
 
-            if (_selectedPlayerSteamId is not null && SelectedPlayer is null)
-            {
-                _selectedPlayerSteamId = null;
-            }
             if (_selectedRoomIndex is not null && SelectedRoom is null)
             {
                 _selectedRoomIndex = null;
@@ -507,7 +262,7 @@
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Failed to load facility map data");
+            Log.Error(exception, "Failed to load facility map layout");
             _errorMessage = Localizer["MapLoadFailed"];
         }
 
@@ -527,9 +282,6 @@
         List<MapConnection> facilityConnections = _layout.Connections
             .Where(c => !offGridIndices.Contains(c.FromRoomIndex) && !offGridIndices.Contains(c.ToRoomIndex))
             .ToList();
-        List<MapPlayerMarker> facilityPlayers = _snapshot.Players
-            .Where(p => !(p.RoomIndex is { } rIdx && offGridIndices.Contains(rIdx)) && !IsOffGridRoom(p.RoomName))
-            .ToList();
 
         var payload = new
         {
@@ -547,35 +299,18 @@
             {
                 fromRoomIndex = c.FromRoomIndex,
                 toRoomIndex = c.ToRoomIndex,
-                doorIndex = c.DoorIndex
+                doorIndex = (int?)null
             }),
-            players = facilityPlayers.Select(p => new
-            {
-                index = p.Index,
-                steamId = p.SteamId,
-                name = p.Name,
-                x = p.X,
-                z = p.Z,
-                yaw = p.Yaw,
-                roomIndex = p.RoomIndex,
-                isDead = p.IsDead,
-                spectateMode = p.SpectateMode
-            }),
-            doors = _snapshot.Doors.Select(d => new
-            {
-                index = d.Index,
-                isOpened = d.IsOpened,
-                isBroken = d.IsBroken,
-                lockState = d.LockState
-            }),
+            players = Array.Empty<object>(),
+            doors = Array.Empty<object>(),
             options = new
             {
                 showRoomNames = _showRoomNames,
-                showDoors = _showDoors,
-                aliveOnly = _aliveOnly,
+                showDoors = false,
+                aliveOnly = false,
                 searchQuery = _searchQuery
             },
-            selectedPlayerSteamId = _selectedPlayerSteamId,
+            selectedPlayerSteamId = (string?)null,
             selectedRoomIndex = _selectedRoomIndex,
             emptyText = Localizer["MapEmptyState"].Value
         };
@@ -595,21 +330,12 @@
     [JSInvokable]
     public async Task OnMapSelectionChanged(string kind, string id)
     {
-        if (kind == "player")
-        {
-            _selectedPlayerSteamId = id;
-            if (SelectedPlayer?.RoomIndex is { } roomIdx)
-            {
-                _selectedRoomIndex = roomIdx;
-            }
-        }
-        else if (kind == "room" && int.TryParse(id, out int roomIdx))
+        if (kind == "room" && int.TryParse(id, out int roomIdx))
         {
             _selectedRoomIndex = roomIdx;
         }
         else
         {
-            _selectedPlayerSteamId = null;
             _selectedRoomIndex = null;
         }
 
@@ -626,18 +352,6 @@
     private async Task OnShowRoomNamesChangedAsync(ChangeEventArgs e)
     {
         _showRoomNames = e.Value is bool b && b;
-        await PushCanvasStateAsync();
-    }
-
-    private async Task OnShowDoorsChangedAsync(ChangeEventArgs e)
-    {
-        _showDoors = e.Value is bool b && b;
-        await PushCanvasStateAsync();
-    }
-
-    private async Task OnAliveOnlyChangedAsync(ChangeEventArgs e)
-    {
-        _aliveOnly = e.Value is bool b && b;
         await PushCanvasStateAsync();
     }
 
@@ -669,60 +383,10 @@
         await PushCanvasStateAsync();
     }
 
-    private async Task SelectOffGridPlayerAsync(MapPlayerMarker player)
-    {
-        _selectedPlayerSteamId = player.SteamId;
-        if (player.RoomIndex is { } rIdx)
-        {
-            _selectedRoomIndex = rIdx;
-        }
-        await PushCanvasStateAsync();
-    }
-
-    private async Task SelectAndFocusPlayerAsync(string steamId)
-    {
-        _selectedPlayerSteamId = steamId;
-        await PushCanvasStateAsync();
-        if (_canvasInitialized && SelectedPlayer is { } player && !IsOffGridRoom(player.RoomName))
-        {
-            await Js.InvokeVoidAsync("facilityMap.focusPlayer", _canvas, steamId);
-        }
-    }
-
-    private async Task KickPlayerAsync(MapPlayerMarker player)
-    {
-        if (!_pendingKicks.Add(player.SteamId)) return;
-        try
-        {
-            await ServerBinding.SendAsync(PipeMessageType.KickPlayer, new KickPlayerRequest { SteamId = player.SteamId });
-            await AuditLogger.WriteAsync(AuditActions.KickPlayer, $"{player.Name} ({player.SteamId})");
-            ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
-            await LoadDataAsync(forceLayoutRefresh: false);
-        }
-        catch (Exception exception)
-        {
-            Log.Error(exception, "Failed to kick player {SteamId} from map", player.SteamId);
-            ToastService.Notify(new(ToastType.Danger, Localizer["MapLoadFailed"]));
-        }
-        finally
-        {
-            _pendingKicks.Remove(player.SteamId);
-        }
-    }
-
-    private List<MapPlayerMarker> GetPlayersInRoom(int roomIndex)
-    {
-        return _snapshot.Players
-            .Where(p => p.RoomIndex == roomIndex && (!_aliveOnly || (!p.IsDead && p.SpectateMode == 0)))
-            .OrderBy(p => p.Name)
-            .ToList();
-    }
-
-    private List<(MapRoomNode Room, MapDoorState? Door)> GetConnectedRooms(int roomIndex)
+    private List<MapRoomNode> GetConnectedRooms(int roomIndex)
     {
         Dictionary<int, MapRoomNode> roomMap = _layout.Rooms.ToDictionary(r => r.Index);
-        Dictionary<int, MapDoorState> doorMap = _snapshot.Doors.ToDictionary(d => d.Index);
-        List<(MapRoomNode, MapDoorState?)> result = [];
+        List<MapRoomNode> result = [];
 
         foreach (MapConnection conn in _layout.Connections)
         {
@@ -734,63 +398,16 @@
 
             if (otherIdx is { } idx && roomMap.TryGetValue(idx, out MapRoomNode? otherRoom))
             {
-                MapDoorState? door = conn.DoorIndex is { } dIdx && doorMap.TryGetValue(dIdx, out MapDoorState? d) ? d : null;
-                result.Add((otherRoom, door));
+                result.Add(otherRoom);
             }
         }
 
         return result;
     }
 
-    private string GetRoomBadgeLabel(MapRoomNode room)
-    {
-        if (IsSeparateDimension(room.Name)) return Localizer["MapDimensionBadge"];
-        if (IsSurfaceRoom(room.Name)) return Localizer["MapSurfaceBadge"];
-        return GetZoneLabel(room.Zone);
-    }
-
-    private static string GetRoomBadgeClass(MapRoomNode room)
-    {
-        if (IsSeparateDimension(room.Name)) return "zone-badge-dimension";
-        if (IsSurfaceRoom(room.Name)) return "zone-badge-surface";
-        return GetZoneBadgeClass(room.Zone);
-    }
-
-    private string GetZoneLabel(int zone) => zone switch
-    {
-        2 => Localizer["MapZoneEz"],
-        1 => Localizer["MapZoneHcz"],
-        0 => Localizer["MapZoneLcz"],
-        _ => Localizer["MapZoneOther"]
-    };
-
-    private static string GetZoneBadgeClass(int zone) => zone switch
-    {
-        2 => "zone-badge-ez",
-        1 => "zone-badge-hcz",
-        0 => "zone-badge-lcz",
-        _ => "text-bg-secondary"
-    };
-
-    private static string GetDoorDotClass(MapDoorState door)
-    {
-        if (door.IsBroken || door.LockState != 0) return "door-locked";
-        return door.IsOpened ? "door-open" : "door-closed";
-    }
-
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
-
-        if (_pollingCts is not null)
-        {
-            await _pollingCts.CancelAsync();
-            if (_pollingTask is not null)
-            {
-                try { await _pollingTask; } catch (OperationCanceledException) { }
-            }
-            _pollingCts.Dispose();
-        }
 
         if (_canvasInitialized)
         {

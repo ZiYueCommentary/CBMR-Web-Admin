@@ -18,20 +18,12 @@ namespace CbmrWebAdmin.WebPortal;
 
 public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionState connectionState) : IDisposable
 {
-    private static readonly TimeSpan SnapshotCacheDuration = TimeSpan.FromMilliseconds(750);
-
     private readonly SemaphoreSlim _layoutLock = new(1, 1);
-    private readonly SemaphoreSlim _snapshotLock = new(1, 1);
-
     private MapLayoutResponse? _cachedLayout;
-    private MapSnapshotResponse? _cachedSnapshot;
-    private DateTime _snapshotFetchedAtUtc;
 
     public void Clear()
     {
         _cachedLayout = null;
-        _cachedSnapshot = null;
-        _snapshotFetchedAtUtc = DateTime.MinValue;
     }
 
     public async Task<MapLayoutResponse> GetLayoutAsync(bool forceRefresh = false, CancellationToken cancellationToken = default)
@@ -67,45 +59,8 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
         }
     }
 
-    public async Task<MapSnapshotResponse> GetSnapshotAsync(CancellationToken cancellationToken = default)
-    {
-        if (!connectionState.IsConnected)
-        {
-            Clear();
-            return new MapSnapshotResponse();
-        }
-
-        DateTime now = DateTime.UtcNow;
-        if (_cachedSnapshot is { } cached && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
-        {
-            return cached;
-        }
-
-        await _snapshotLock.WaitAsync(cancellationToken);
-        try
-        {
-            now = DateTime.UtcNow;
-            if (_cachedSnapshot is { } rechecked && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
-            {
-                return rechecked;
-            }
-
-            MapSnapshotResponse snapshot = await pipeGateway.SendAsync<MapSnapshotResponse>(
-                PipeMessageType.GetMapSnapshot,
-                cancellationToken);
-            _cachedSnapshot = snapshot;
-            _snapshotFetchedAtUtc = DateTime.UtcNow;
-            return snapshot;
-        }
-        finally
-        {
-            _snapshotLock.Release();
-        }
-    }
-
     public void Dispose()
     {
         _layoutLock.Dispose();
-        _snapshotLock.Dispose();
     }
 }

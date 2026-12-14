@@ -23,14 +23,12 @@ public static partial class Listener
     private const int MaxAdjacentDirections = 4;
     private static readonly Lock MapCacheLock = new();
     private static MapLayoutResponse? _cachedMapLayout;
-    private static HashSet<int>? _cachedConnectionDoorIndices;
 
     internal static void InvalidateMapLayoutCache()
     {
         lock (MapCacheLock)
         {
             _cachedMapLayout = null;
-            _cachedConnectionDoorIndices = null;
         }
     }
 
@@ -42,23 +40,14 @@ public static partial class Listener
 
     private static PipeEnvelope HandleGetMapSnapshot(PipeEnvelope request)
     {
-        HashSet<int>? doorFilter;
-        lock (MapCacheLock)
-        {
-            doorFilter = _cachedConnectionDoorIndices;
-        }
-
-        MapSnapshotResponse snapshot = MainThreadContext.RunOnMainThread(() => BuildMapSnapshotOnMainThread(doorFilter));
-        return PipeEnvelope.CreateResponse(request, snapshot);
+        return PipeEnvelope.CreateResponse(request, new MapSnapshotResponse());
     }
 
     private static MapLayoutResponse GetOrBuildMapLayoutOnMainThread()
     {
-        string seed = GlobalProperties.Server.mapseed ?? string.Empty;
         lock (MapCacheLock)
         {
-            if (_cachedMapLayout is { Rooms.Count: > 0 } cached &&
-                string.Equals(cached.MapSeed, seed, StringComparison.Ordinal))
+            if (_cachedMapLayout is { Rooms.Count: > 0 } cached)
             {
                 return cached;
             }
@@ -79,9 +68,7 @@ public static partial class Listener
             if (!validRoomIndices.Add(index)) continue;
 
             float x = entity.PositionX(true, 0);
-            float y = entity.PositionY(true, 0);
             float z = entity.PositionZ(true, 0);
-            int zone = GlobalProperties.World.GetZone(x, y, z);
 
             roomNodes.Add(new MapRoomNode
             {
@@ -90,14 +77,13 @@ public static partial class Listener
                 Name = room.GetName() ?? string.Empty,
                 X = x,
                 Z = z,
-                Zone = zone
+                Zone = -1
             });
             validRooms.Add(room);
         }
 
         List<MapConnection> connections = [];
         HashSet<(int, int)> seenEdges = [];
-        HashSet<int> connectionDoorIndices = [];
 
         foreach (Room room in validRooms)
         {
@@ -113,25 +99,18 @@ public static partial class Listener
                 (int a, int b) = fromIndex < toIndex ? (fromIndex, toIndex) : (toIndex, fromIndex);
                 if (!seenEdges.Add((a, b))) continue;
 
-                Door adjacentDoor = room.GetAdjacentDoor(direction);
-                int? doorIndex = adjacentDoor.Opaque.Pointer != 0 ? adjacentDoor.GetIndex() : null;
-                if (doorIndex is { } validDoorIndex)
-                {
-                    connectionDoorIndices.Add(validDoorIndex);
-                }
-
                 connections.Add(new MapConnection
                 {
                     FromRoomIndex = a,
                     ToRoomIndex = b,
-                    DoorIndex = doorIndex
+                    DoorIndex = null
                 });
             }
         }
 
         MapLayoutResponse layout = new()
         {
-            MapSeed = seed,
+            MapSeed = string.Empty,
             Rooms = roomNodes,
             Connections = connections
         };
@@ -139,72 +118,8 @@ public static partial class Listener
         lock (MapCacheLock)
         {
             _cachedMapLayout = layout;
-            _cachedConnectionDoorIndices = connectionDoorIndices;
         }
 
         return layout;
-    }
-
-    private static MapSnapshotResponse BuildMapSnapshotOnMainThread(HashSet<int>? doorFilter)
-    {
-        List<MapPlayerMarker> players = [];
-        foreach (Player player in Player.List())
-        {
-            if (player.Opaque.Pointer == 0) continue;
-
-            player.GetNetworkPosition(out float x, out float y, out float z);
-            if (x == 0f && y == 0f && z == 0f)
-            {
-                Entity entity = player.GetEntity();
-                if (entity.Opaque.Pointer != 0)
-                {
-                    x = entity.PositionX(true, 0);
-                    y = entity.PositionY(true, 0);
-                    z = entity.PositionZ(true, 0);
-                }
-            }
-
-            player.GetNetworkRotation(out _, out float yaw);
-            Room room = player.GetRoom();
-            bool hasRoom = room.Opaque.Pointer != 0;
-
-            players.Add(new MapPlayerMarker
-            {
-                Index = player.GetIndex(),
-                SteamId = player.GetSteamID() ?? string.Empty,
-                Name = player.GetName() ?? string.Empty,
-                X = x,
-                Z = z,
-                Yaw = yaw,
-                RoomIndex = hasRoom ? room.GetIndex() : null,
-                RoomName = hasRoom ? room.GetName() : null,
-                Zone = GlobalProperties.World.GetZone(x, y, z),
-                IsDead = player.IsDead(),
-                SpectateMode = player.GetSpectateMode()
-            });
-        }
-
-        List<MapDoorState> doors = [];
-        foreach (Door door in Door.List())
-        {
-            if (door.Opaque.Pointer == 0) continue;
-
-            int index = door.GetIndex();
-            if (doorFilter is { Count: > 0 } && !doorFilter.Contains(index)) continue;
-
-            doors.Add(new MapDoorState
-            {
-                Index = index,
-                IsOpened = door.IsOpened(),
-                IsBroken = door.IsBreak(),
-                LockState = door.GetLockState()
-            });
-        }
-
-        return new MapSnapshotResponse
-        {
-            Players = players,
-            Doors = doors
-        };
     }
 }
