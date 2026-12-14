@@ -67,8 +67,8 @@ public static partial class Listener
             int index = room.GetIndex();
             if (!validRoomIndices.Add(index)) continue;
 
-            float x = entity.PositionX(true, 0);
-            float z = entity.PositionZ(true, 0);
+            float x = entity.PositionX(true, 1f);
+            float z = entity.PositionZ(true, 1f);
 
             roomNodes.Add(new MapRoomNode
             {
