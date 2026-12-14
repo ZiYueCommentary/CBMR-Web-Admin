@@ -21,7 +21,9 @@
     <div>
         <h1 class="mb-1">@Localizer["Map"]</h1>
         <p class="text-muted small mb-0">
-            @Localizer["MapSubtitle", string.IsNullOrWhiteSpace(_layout.MapSeed) ? "-" : _layout.MapSeed, _snapshot.Players.Count]
+            @(string.IsNullOrWhiteSpace(_layout.MapSeed)
+                ? Localizer["MapSubtitleNoSeed", _snapshot.Players.Count]
+                : Localizer["MapSubtitle", _layout.MapSeed, _snapshot.Players.Count])
         </p>
     </div>
     <button type="button"

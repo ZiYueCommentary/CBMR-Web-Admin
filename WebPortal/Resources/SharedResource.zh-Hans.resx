@@ -874,6 +874,7 @@
   <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>保存踢人投票设置</value></data>
   <data name="Map" xml:space="preserve"><value>设施地图</value></data>
   <data name="MapSubtitle" xml:space="preserve"><value>2D 平面联通关系 · 种子: {0} · 在线: {1} 人</value></data>
+  <data name="MapSubtitleNoSeed" xml:space="preserve"><value>2D 平面联通关系 · 在线: {0} 人</value></data>
   <data name="MapSearchPlaceholder" xml:space="preserve"><value>搜索玩家或房间名...</value></data>
   <data name="MapShowRoomNames" xml:space="preserve"><value>房间名</value></data>
   <data name="MapShowDoors" xml:space="preserve"><value>门状态</value></data>

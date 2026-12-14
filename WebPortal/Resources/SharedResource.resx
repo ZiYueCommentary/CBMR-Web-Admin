@@ -601,6 +601,7 @@ If you are server admin, please log in first.</value></data>
   <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>Save kick vote settings</value></data>
   <data name="Map" xml:space="preserve"><value>Map</value></data>
   <data name="MapSubtitle" xml:space="preserve"><value>2D facility connectivity graph · Seed: {0} · Online: {1}</value></data>
+  <data name="MapSubtitleNoSeed" xml:space="preserve"><value>2D facility connectivity graph · Online: {0}</value></data>
   <data name="MapSearchPlaceholder" xml:space="preserve"><value>Search player or room...</value></data>
   <data name="MapShowRoomNames" xml:space="preserve"><value>Room names</value></data>
   <data name="MapShowDoors" xml:space="preserve"><value>Door status</value></data>
