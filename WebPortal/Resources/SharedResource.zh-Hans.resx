@@ -906,4 +906,6 @@
   <data name="MapUnknownRoom" xml:space="preserve"><value>未知</value></data>
   <data name="MapLoadFailed" xml:space="preserve"><value>无法加载设施地图数据。</value></data>
   <data name="MapEmptyState" xml:space="preserve"><value>正在等待游戏服务器返回设施地图布局...</value></data>
+  <data name="MapActionDm" xml:space="preserve"><value>私信</value></data>
+  <data name="MapActionWarn" xml:space="preserve"><value>警告</value></data>
 </root>

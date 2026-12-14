@@ -4,7 +4,7 @@
 @inject AuthenticationStateProvider Authentication
 
 <button class="@ButtonClass" @onclick="ShowModalAsync" disabled="@(_loading || _sending)">
-    @Localizer["PrivateAnnouncement"]
+    @(ButtonText ?? Localizer["PrivateAnnouncement"])
 </button>
 
 <ModalPortal>
@@ -51,6 +51,7 @@
 
     [Parameter] public WebPlayer? Player { get; set; }
     [Parameter] public string ButtonClass { get; set; } = "btn btn-primary";
+    [Parameter] public string? ButtonText { get; set; }
 
     private async Task ShowModalAsync()
     {

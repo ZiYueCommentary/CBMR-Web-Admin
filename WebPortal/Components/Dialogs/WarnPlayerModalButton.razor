@@ -3,7 +3,7 @@
 @using Serilog
 @inject AuthenticationStateProvider Authentication
 
-<button type="button" class="btn btn-warning" disabled="@(_loading || _sending)" @onclick="ShowAsync">@Localizer[ActionLabel]</button>
+<button type="button" class="@ButtonClass" disabled="@(_loading || _sending)" @onclick="ShowAsync">@(ButtonText ?? Localizer[ActionLabel])</button>
 
 <ModalPortal>
     <Modal @ref="_modal" Title="@Localizer[ActionLabel]">
@@ -47,6 +47,9 @@
 
 @code {
     [Parameter] public bool SelectOnlinePlayer { get; set; }
+    [Parameter] public WebPlayer? Player { get; set; }
+    [Parameter] public string ButtonClass { get; set; } = "btn btn-warning";
+    [Parameter] public string? ButtonText { get; set; }
 
     private readonly string _steamIdInput = $"warning-steam-id-{Guid.NewGuid():N}";
     private readonly string _reasonInput = $"warning-reason-{Guid.NewGuid():N}";
@@ -67,6 +70,15 @@
     private async Task ShowAsync()
     {
         if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate()) return;
+        if (Player is { SteamId.Length: > 0 } target)
+        {
+            _loading = false;
+            _players = [target];
+            _steamId = target.SteamId;
+            _playersError = null;
+            await _modal.ShowAsync();
+            return;
+        }
         if (!SelectOnlinePlayer)
         {
             await _modal.ShowAsync();

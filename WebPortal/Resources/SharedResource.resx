@@ -633,4 +633,6 @@ If you are server admin, please log in first.</value></data>
   <data name="MapUnknownRoom" xml:space="preserve"><value>Unknown</value></data>
   <data name="MapLoadFailed" xml:space="preserve"><value>Unable to load facility map data.</value></data>
   <data name="MapEmptyState" xml:space="preserve"><value>Waiting for facility map layout from the game server...</value></data>
+  <data name="MapActionDm" xml:space="preserve"><value>DM</value></data>
+  <data name="MapActionWarn" xml:space="preserve"><value>Warn</value></data>
 </root>

@@ -150,7 +150,10 @@
                             @Localizer["Kick"]
                         </button>
                     </div>
-                    <PrivateAnnouncementModalButton Player="webPlayer" ButtonClass="btn btn-outline-primary btn-sm"/>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <PrivateAnnouncementModalButton Player="webPlayer" ButtonClass="btn btn-outline-primary" ButtonText="@Localizer["MapActionDm"]"/>
+                        <WarnPlayerModalButton Player="webPlayer" SelectOnlinePlayer="true" ButtonClass="btn btn-outline-warning" ButtonText="@Localizer["MapActionWarn"]"/>
+                    </div>
                 </div>
             }
             else
