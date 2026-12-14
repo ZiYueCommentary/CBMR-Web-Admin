@@ -48,7 +48,7 @@ public static partial class Listener
                     or PipeMessageType.Players or PipeMessageType.WhereAreYou or PipeMessageType.GetPlayerLanguage
                     or PipeMessageType.ListBans or PipeMessageType.ListMutes or PipeMessageType.PlayerSessionLog
                     or PipeMessageType.QueryPlayerSessionLog or PipeMessageType.QueryBans or PipeMessageType.ListExpiredMutes
-                    or PipeMessageType.ListRevokedMutes
+                    or PipeMessageType.ListRevokedMutes or PipeMessageType.GetMapLayout or PipeMessageType.GetMapSnapshot
                     ? LogLevel.Debug : LogLevel.Information;
                 logger.Log(logLevel, "Received Web Admin request: {RequestMessageType}", request.MessageType);
 
@@ -92,6 +92,8 @@ public static partial class Listener
                     PipeMessageType.UpdateMute => await HandleUpdateModerationAsync(request, databasePath, moderationCache, true, cancellationToken),
                     PipeMessageType.RemoveBan => await HandleRemoveModerationAsync(request, databasePath, moderationCache, false, cancellationToken),
                     PipeMessageType.RemoveMute => await HandleRemoveModerationAsync(request, databasePath, moderationCache, true, cancellationToken),
+                    PipeMessageType.GetMapLayout => HandleGetMapLayout(request),
+                    PipeMessageType.GetMapSnapshot => HandleGetMapSnapshot(request),
                     _ => PipeEnvelope.CreateError(request, $"Unknown message type '{request.MessageType}'.")
                 };
             }

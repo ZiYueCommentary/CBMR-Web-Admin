@@ -70,7 +70,9 @@ public enum PipeMessageType : byte
     CreateGamePoll,
     ResolveGameVote,
     SaveGameVoteSettings,
-    ListGamePollVoters
+    ListGamePollVoters,
+    GetMapLayout,
+    GetMapSnapshot
 }
 
 [MessagePackObject]

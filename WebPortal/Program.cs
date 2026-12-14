@@ -107,6 +107,7 @@ public class Program
         builder.Services.AddSingleton<ServerEvents>();
         builder.Services.AddHostedService<ServerEventsBackgroundService>();
         builder.Services.AddSingleton<PipeGateway>();
+        builder.Services.AddSingleton<FacilityMapCache>();
         builder.Services.AddBlazorBootstrap();
 
         RequestLocalizationOptions localizationOptions = new RequestLocalizationOptions().SetDefaultCulture("en")

@@ -19,6 +19,7 @@
 | Web · Central Console | Dropped-item cleanup | Clears uncollected items from the map. | All staff |
 | Web · Central Console | Normal restart | Disconnects players with a supplied reason and requests a server restart. | Full admins and Operators |
 | Web · Central Console | Force restart | Relaunches the game server when needed. Can also work after a disconnection if the portal already has the necessary server details. | Full admins and Operators |
+| Web · Map | 2D facility connectivity map | Displays underground rooms by `(X, Z)` plane coordinates colored by zone (EZ / HCZ / LCZ), adjacent room connections with door status markers, and live player positions and headings with search, pan, and zoom, while separating the surface (`gate_a` + `gate_b` or `gate_a_b`) and separate dimensions (`dimension_106`, `dimension_1499`) into dedicated sections. Selecting a player opens kick, ban, mute, DM, and warning controls; selecting a room shows its players and connected rooms. | Moderation staff |
 | Web · Players | Online player list | Shows the online count and players' names and SteamIDs. | Moderation staff |
 | Web · Players | Kick an online player | Removes an online player from the current session. A direct kick is not itself a ban. | Moderation staff |
 | Web · Players and Central Console | Ban a player | Blocks joining until the ban expires or is revoked. Full admins can ban by SteamID; Patrollers can only ban online players and cannot set a permanent ban or one longer than seven days. | Moderation staff, with the stated limits |

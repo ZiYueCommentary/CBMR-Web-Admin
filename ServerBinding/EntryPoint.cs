@@ -72,6 +72,8 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         EventRegistry.IncomingConnection += OnConnectionInComing;
         EventRegistry.PlayerConnect += OnPlayerConnect;
         EventRegistry.PlayerDisconnect += OnPlayerDisconnect;
+        EventRegistry.WorldLoaded += OnMapInvalidated;
+        EventRegistry.ServerRestart += OnMapInvalidated;
     }
 
     public void Unload()
@@ -98,11 +100,16 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         EventRegistry.IncomingConnection -= OnConnectionInComing;
         EventRegistry.PlayerConnect -= OnPlayerConnect;
         EventRegistry.PlayerDisconnect -= OnPlayerDisconnect;
+        EventRegistry.WorldLoaded -= OnMapInvalidated;
+        EventRegistry.ServerRestart -= OnMapInvalidated;
+        Listener.InvalidateMapLayoutCache();
         _muteAttemptLog?.Dispose();
         _playerSessionLog?.Dispose();
         _moderationCache?.Dispose();
         ServerChatList.Clear();
     }
+
+    private static void OnMapInvalidated() => Listener.InvalidateMapLayoutCache();
 
     private void OnConnectionInComing(EventRegistry.IncomingConnectionEventArg eventArg)
     {

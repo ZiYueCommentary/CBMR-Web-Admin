@@ -3,8 +3,8 @@
 @using Serilog
 @inject AuthenticationStateProvider Authentication
 
-<button class="btn btn-primary" @onclick="ShowModalAsync" disabled="@(_loading || _sending)">
-    @Localizer["PrivateAnnouncement"]
+<button class="@ButtonClass" @onclick="ShowModalAsync" disabled="@(_loading || _sending)">
+    @(ButtonText ?? Localizer["PrivateAnnouncement"])
 </button>
 
 <ModalPortal>
@@ -49,9 +49,23 @@
     private bool CanSend => !_loading && !_sending && !string.IsNullOrWhiteSpace(_steamId)
                             && !string.IsNullOrWhiteSpace(_message);
 
+    [Parameter] public WebPlayer? Player { get; set; }
+    [Parameter] public string ButtonClass { get; set; } = "btn btn-primary";
+    [Parameter] public string? ButtonText { get; set; }
+
     private async Task ShowModalAsync()
     {
         if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate()) return;
+        if (Player is { SteamId.Length: > 0 } target)
+        {
+            _loading = false;
+            _players = [target];
+            _steamId = target.SteamId;
+            _errorMessage = null;
+            await _modal.ShowAsync();
+            return;
+        }
+
         _loading = true;
         _players = [];
         _steamId = string.Empty;
