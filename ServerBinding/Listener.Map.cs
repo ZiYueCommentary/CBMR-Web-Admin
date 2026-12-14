@@ -21,6 +21,10 @@ namespace CbmrWebAdmin.ServerBinding;
 public static partial class Listener
 {
     private const int MaxAdjacentDirections = 4;
+    private const int DefaultMapGridSize = 21;
+    private const int MinMapGridSize = 6;
+    private const int MaxMapGridSize = 28;
+    private const float RoomSpacing = 8.0f;
     private static readonly Lock MapCacheLock = new();
     private static MapLayoutResponse? _cachedMapLayout;
     private static HashSet<int>? _cachedConnectionDoorIndices;
@@ -64,6 +68,7 @@ public static partial class Listener
             }
         }
 
+        (int zoneTransition0, int zoneTransition1) = GetZoneTransitions();
         List<MapRoomNode> roomNodes = [];
         List<Room> validRooms = [];
         HashSet<int> validRoomIndices = [];
@@ -79,9 +84,8 @@ public static partial class Listener
             if (!validRoomIndices.Add(index)) continue;
 
             float x = entity.PositionX(true, 1f);
-            float y = entity.PositionY(true, 1f);
             float z = entity.PositionZ(true, 1f);
-            int zone = GlobalProperties.World.GetZone(x, y, z);
+            int zone = GetZone(z, zoneTransition0, zoneTransition1);
 
             roomNodes.Add(new MapRoomNode
             {
@@ -147,6 +151,7 @@ public static partial class Listener
 
     private static MapSnapshotResponse BuildMapSnapshotOnMainThread(HashSet<int>? doorFilter)
     {
+        (int zoneTransition0, int zoneTransition1) = GetZoneTransitions();
         List<MapPlayerMarker> players = [];
         foreach (Player player in Player.List())
         {
@@ -178,7 +183,7 @@ public static partial class Listener
                 Yaw = yaw,
                 RoomIndex = hasRoom ? room.GetIndex() : null,
                 RoomName = hasRoom ? room.GetName() : null,
-                Zone = GlobalProperties.World.GetZone(x, y, z),
+                Zone = GetZone(z, zoneTransition0, zoneTransition1),
                 IsDead = player.IsDead(),
                 SpectateMode = player.GetSpectateMode()
             });
@@ -206,5 +211,27 @@ public static partial class Listener
             Players = players,
             Doors = doors
         };
+    }
+
+    // Replicates UERM's World::GetZone logic locally because the server's
+    // RegisterObjectFunction("World", "... GetZone ...", FuncPtr(GetZone))
+    // binds to Math_Core.bb's 1-arg GetZone%(y%) instead of MP_ServerScripts.bb's 4-arg GetZone.
+    private static (int Transition0, int Transition1) GetZoneTransitions()
+    {
+        int rawMapSize = GlobalProperties.Server.mapsize;
+        int mapGridSize = rawMapSize > 0
+            ? Math.Clamp(rawMapSize, MinMapGridSize, MaxMapGridSize)
+            : DefaultMapGridSize;
+        int transition0 = (int)MathF.Floor(mapGridSize * (2.0f / 3.0f));
+        int transition1 = (int)MathF.Floor(mapGridSize * (1.0f / 3.0f));
+        return (transition0, transition1);
+    }
+
+    private static int GetZone(float z, int transition0, int transition1)
+    {
+        float transitionVal = z / RoomSpacing;
+        if (transitionVal < transition1) return 2;
+        if (transitionVal < transition0) return 1;
+        return 0;
     }
 }
