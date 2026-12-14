@@ -635,4 +635,9 @@ If you are server admin, please log in first.</value></data>
   <data name="MapEmptyState" xml:space="preserve"><value>Waiting for facility map layout from the game server...</value></data>
   <data name="MapActionDm" xml:space="preserve"><value>DM</value></data>
   <data name="MapActionWarn" xml:space="preserve"><value>Warn</value></data>
+  <data name="MapDimensionsTitle" xml:space="preserve"><value>Separate dimensions</value></data>
+  <data name="MapDimensionBadge" xml:space="preserve"><value>Dimension</value></data>
+  <data name="MapDimensionEmpty" xml:space="preserve"><value>No players currently inside</value></data>
+  <data name="MapSurfaceTitle" xml:space="preserve"><value>Surface</value></data>
+  <data name="MapSurfaceBadge" xml:space="preserve"><value>Surface</value></data>
 </root>

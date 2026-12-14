@@ -908,4 +908,9 @@
   <data name="MapEmptyState" xml:space="preserve"><value>正在等待游戏服务器返回设施地图布局...</value></data>
   <data name="MapActionDm" xml:space="preserve"><value>私信</value></data>
   <data name="MapActionWarn" xml:space="preserve"><value>警告</value></data>
+  <data name="MapDimensionsTitle" xml:space="preserve"><value>独立维度</value></data>
+  <data name="MapDimensionBadge" xml:space="preserve"><value>独立维度</value></data>
+  <data name="MapDimensionEmpty" xml:space="preserve"><value>当前无玩家</value></data>
+  <data name="MapSurfaceTitle" xml:space="preserve"><value>地表</value></data>
+  <data name="MapSurfaceBadge" xml:space="preserve"><value>地表</value></data>
 </root>
