@@ -1,6 +1,8 @@
 ﻿@page "/"
 
 @inject ServerLocation Location
+@inject PipeConnectionState ConnectionState
+@inject BindingConnection Binding
 @implements IAsyncDisposable
 
 @inject AuthenticationStateProvider Authentication
@@ -39,6 +41,7 @@
             @{
                 (string badgeColor, string statusKey) = (_isRunning, serverNotResponding) switch
                 {
+                    (false, _) when !CanInspectProcess => ("text-bg-warning", "ServerProcessNotResponding"),
                     (false, _) => ("text-bg-danger", "ServerProcessStopped"),
                     (true, true) => ("text-bg-warning", "ServerProcessNotResponding"),
                     _ => ("text-bg-success", "ServerProcessRunning")
@@ -81,10 +84,12 @@
 
     private void RefreshStatus()
     {
-        _processPath = Location.Path;
+        _processPath = OperatingSystem.IsLinux() ? Location.UnixPath ?? Location.Path : Location.Path;
         _bindingVersion = Location.Version;
-        _isRunning = ServerProcess.IsRunning(_processPath);
+        _isRunning = CanInspectProcess ? ServerProcess.IsRunning(_processPath) : ConnectionState.IsConnected;
     }
+
+    private bool CanInspectProcess => OperatingSystem.IsWindows() && Binding.IsLocal;
 
     private async Task RefreshStatusAsync()
     {

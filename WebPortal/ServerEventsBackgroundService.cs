@@ -12,13 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using System.IO.Pipes;
 using CbmrWebAdmin.Shared;
 
 namespace CbmrWebAdmin.WebPortal;
 
-public sealed class ServerEventsBackgroundService(
+internal sealed class ServerEventsBackgroundService(
     ServerEvents events,
+    BindingConnection binding,
     IConfiguration configuration,
     ILogger<ServerEventsBackgroundService> logger) : BackgroundService
 {
@@ -30,16 +30,12 @@ public sealed class ServerEventsBackgroundService(
         {
             try
             {
-                using NamedPipeClientStream pipe = new(".",
-                    PipeNames.Resolve(configuration["PipeName"]) + PipeEnvelope.EventsPipeSuffix,
-                    PipeDirection.In, PipeOptions.Asynchronous);
-                using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken))
-                {
-                    timeout.CancelAfter(PipeGateway.RequestTimeout);
-                    await pipe.ConnectAsync(timeout.Token);
-                }
+                using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                timeout.CancelAfter(PipeGateway.RequestTimeout);
+                await using Stream pipe = await binding.ConnectAsync(events: true, timeout.Token);
+                timeout.CancelAfter(Timeout.InfiniteTimeSpan);
                 events.IsConnected = true;
-                logger.LogInformation("Connected to server events pipe.");
+                logger.LogInformation("Connected to server events.");
                 events.NotifyChatUpdated();
                 events.NotifyReportsUpdated();
                 while (await PipeProtocol.ReadAsync(pipe, stoppingToken) is { } envelope)
@@ -51,7 +47,7 @@ public sealed class ServerEventsBackgroundService(
                     else if (envelope.Kind == PipeEnvelopeKind.Event && envelope.MessageType == PipeMessageType.ReportsUpdated)
                         events.NotifyReportsUpdated();
                     else
-                        logger.LogDebug("Ignoring events pipe envelope {Kind}/{MessageType}.", envelope.Kind, envelope.MessageType);
+                        logger.LogDebug("Ignoring events envelope {Kind}/{MessageType}.", envelope.Kind, envelope.MessageType);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -60,7 +56,7 @@ public sealed class ServerEventsBackgroundService(
             }
             catch (Exception exception)
             {
-                logger.LogDebug(exception, "Events pipe connection failed; retrying in {ReconnectDelay}.", reconnectDelay);
+                logger.LogDebug(exception, "Binding events connection failed; retrying in {ReconnectDelay}.", reconnectDelay);
             }
             finally
             {

@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using System.IO.Pipes;
 using System.Threading.Channels;
 using CbmrWebAdmin.Shared;
 using Microsoft.Extensions.Logging;
@@ -36,15 +35,13 @@ internal sealed class ChatEventPublisher
     public void PublishEvent(PipeEnvelope envelope) =>
         Volatile.Read(ref _notifications)?.Writer.TryWrite(envelope);
 
-    public async Task RunAsync(string pipeName, ILogger logger, CancellationToken cancellationToken)
+    public async Task RunAsync(BindingConnectionListener connections, ILogger logger, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             try
             {
-                await using NamedPipeServerStream pipe =
-                    DeploymentAccountPipe.Create(pipeName + PipeEnvelope.EventsPipeSuffix);
-                await pipe.WaitForConnectionAsync(cancellationToken);
+                await using Stream pipe = await connections.AcceptAsync(events: true, cancellationToken);
                 Channel<PipeEnvelope> notifications = Channel.CreateUnbounded<PipeEnvelope>(new UnboundedChannelOptions
                 {
                     SingleReader = true
@@ -67,7 +64,7 @@ internal sealed class ChatEventPublisher
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
-                    logger.LogDebug("Events pipe client disconnected; waiting for a new connection.");
+                    logger.LogDebug("Events client disconnected; waiting for a new connection.");
                 }
                 finally
                 {
@@ -92,7 +89,7 @@ internal sealed class ChatEventPublisher
             catch (Exception exception)
             {
                 Interlocked.Exchange(ref _notifications, null)?.Writer.TryComplete();
-                logger.LogDebug(exception, "Events pipe disconnected; waiting for a new connection.");
+                logger.LogDebug(exception, "Events connection failed; waiting for a new connection.");
                 try
                 {
                     await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
@@ -106,7 +103,7 @@ internal sealed class ChatEventPublisher
     }
 
     private static async Task WaitForDisconnectAsync(
-        NamedPipeServerStream pipe,
+        Stream pipe,
         CancellationTokenSource connectionCancellation)
     {
         byte[] buffer = new byte[1];
