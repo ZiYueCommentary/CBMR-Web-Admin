@@ -177,6 +177,8 @@ public partial class EntryPoint
             worker.Post(() =>
             {
                 _activeVotes[voteId] = view;
+                if (view.Vote.Kind == GameVoteKind.Poll && _votePanels.GetValueOrDefault(id)?.Vote.Id == voteId)
+                    RemoveVotePanel(id);
                 if (view.Vote.PublicBallots)
                     GlobalProperties.Chat.Send(VoteText(yes ? "GameVotePublicYes" : "GameVotePublicNo",
                         voterName.Replace('&', '＆')));
