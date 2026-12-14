@@ -72,7 +72,8 @@ public enum PipeMessageType : byte
     SaveGameVoteSettings,
     ListGamePollVoters,
     GetMapLayout,
-    GetMapSnapshot
+    GetMapSnapshot,
+    ExpireAnnouncement
 }
 
 [MessagePackObject]

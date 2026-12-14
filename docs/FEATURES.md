@@ -35,6 +35,7 @@
 | Web · Reports | Report alerts | Shows the pending-report count in the sidebar. A toggle in the top bar next to About turns portal alerts and sound for pending and new reports on or off. | Moderation staff |
 | Web · Announcements | Publish a join announcement | Creates a titled notice with an expiration date or no expiration. Unread notices are shown when a player joins. | Full admins |
 | Web · Announcements | Browse and edit notices | Searches and pages through announcements, checks expiration, and edits active notices. An edit can be sent again to previous readers. | Full admins |
+| Web · Announcements | Expire a notice early | Immediately stops future display of an active notice, including one with no scheduled expiry. The notice and its readership remain available in the expired list. | Full admins |
 | Web · Announcements | Announcement readership | Shows which players have been shown an announcement. It does not certify that they read it. | Full admins |
 | Web · Game Votes | Active and past votes | Shows votes in progress, historical results, and vote details. Ended votes support pagination with configurable page size and filtering by type, result, search text, and end time range. | Full admins |
 | Web · Game Votes | View opinion-poll voters | Opens separate For and Against tabs from the poll details, each with a vote count and a list of player names and SteamIDs. Old ballots without names show only their SteamIDs. | Full admins |

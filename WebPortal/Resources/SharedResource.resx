@@ -310,6 +310,7 @@ If you are server admin, please log in first.</value></data>
   <data name="AuditActionPrivateAnnouncement" xml:space="preserve"><value>Sent private announcement</value></data>
   <data name="AuditActionCreateAnnouncement" xml:space="preserve"><value>Created announcement</value></data>
   <data name="AuditActionUpdateAnnouncement" xml:space="preserve"><value>Updated announcement</value></data>
+  <data name="AuditActionExpireAnnouncement" xml:space="preserve"><value>Expired announcement early</value></data>
   <data name="AuditActionKickPlayer" xml:space="preserve"><value>Kicked player</value></data>
   <data name="AuditActionBanPlayer" xml:space="preserve"><value>Banned player</value></data>
   <data name="AuditActionWarnPlayer" xml:space="preserve"><value>Warned player</value></data>
@@ -425,6 +426,10 @@ If you are server admin, please log in first.</value></data>
   <data name="NoAnnouncements" xml:space="preserve"><value>No announcements.</value></data>
   <data name="NewAnnouncement" xml:space="preserve"><value>Create</value></data>
   <data name="EditAnnouncement" xml:space="preserve"><value>Edit</value></data>
+  <data name="ExpireAnnouncement" xml:space="preserve"><value>Expire early</value></data>
+  <data name="ExpireAnnouncementConfirm" xml:space="preserve"><value>Expire the announcement “{0}” now? It will no longer be shown to players.</value></data>
+  <data name="AnnouncementExpiredEarly" xml:space="preserve"><value>Announcement expired early.</value></data>
+  <data name="AnnouncementExpireFailed" xml:space="preserve"><value>Could not expire the announcement. It may have already expired.</value></data>
   <data name="AnnouncementResend" xml:space="preserve"><value>Show again to players who have already read it</value></data>
   <data name="SaveAnnouncement" xml:space="preserve"><value>Save</value></data>
   <data name="InvalidAnnouncementExpiry" xml:space="preserve"><value>Choose a valid, unambiguous future expiry.</value></data>

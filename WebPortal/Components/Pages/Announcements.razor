@@ -17,6 +17,7 @@ limitations under the License. *@
 @implements IDisposable
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data
+@inject AuthenticationStateProvider Authentication
 
 <PageTitle>@Localizer["Announcements"]</PageTitle>
 <div class="d-flex align-items-center gap-2 mb-2">
@@ -89,6 +90,8 @@ else
                             @if (!_showExpired)
                             {
                                 <AnnouncementModalButton Announcement="announcement" OnSaved="RefreshAsync" />
+                                <button type="button" class="btn btn-outline-danger" disabled="@_expiring"
+                                        @onclick="() => ConfirmExpiryAsync(announcement)">@Localizer["ExpireAnnouncement"]</button>
                             }
                             <AnnouncementReadersModalButton Announcement="announcement" />
                         </div>
@@ -113,6 +116,21 @@ else
     }
 }
 
+<ModalPortal>
+    <Modal @ref="_expiryConfirmation" Title="@Localizer["ExpireAnnouncement"]">
+        <BodyTemplate>
+            @if (_pendingExpiry is { } announcement)
+            {
+                <p class="mb-0">@Localizer["ExpireAnnouncementConfirm", announcement.Title]</p>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <button type="button" class="btn btn-secondary" disabled="@_expiring" @onclick="CloseExpiryConfirmationAsync">@Localizer["Cancel"]</button>
+            <button type="button" class="btn btn-danger" disabled="@_expiring" @onclick="ExpireAsync">@Localizer["ExpireAnnouncement"]</button>
+        </FooterTemplate>
+    </Modal>
+</ModalPortal>
+
 @code {
     private const int ExpiredPageSize = 25;
     private List<AnnouncementRecord>? _announcements;
@@ -122,6 +140,9 @@ else
     private string _search = "";
     private bool _error;
     private bool _disposed;
+    private Modal _expiryConfirmation = null!;
+    private AnnouncementRecord? _pendingExpiry;
+    private bool _expiring;
     private readonly CancellationTokenSource _cancellation = new();
 
     protected override Task OnInitializedAsync() => RefreshAsync();
@@ -137,6 +158,40 @@ else
         announcement.Title.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
         announcement.Content.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
         announcement.CreatedBy?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true;
+
+    private async Task ConfirmExpiryAsync(AnnouncementRecord announcement)
+    {
+        if (_expiring) return;
+        _pendingExpiry = announcement;
+        await _expiryConfirmation.ShowAsync();
+    }
+
+    private Task CloseExpiryConfirmationAsync() => _expiryConfirmation.HideAsync();
+
+    private async Task ExpireAsync()
+    {
+        if (_expiring || _disposed || _pendingExpiry is not { } pending) return;
+        _expiring = true;
+        try
+        {
+            var user = (await Authentication.GetAuthenticationStateAsync()).User;
+            if (_disposed) return;
+            if (!user.CanUseFullModeration()) throw new UnauthorizedAccessException();
+            var expired = await ServerBinding.SendAsync<long, AnnouncementRecord>(
+                PipeMessageType.ExpireAnnouncement, pending.Id);
+            await AuditLogger.WriteAsync(AuditActions.ExpireAnnouncement, expired.Id.ToString(),
+                $"{expired.Title}: {expired.Content}", user.Identity?.Name);
+            if (_disposed) return;
+            await CloseExpiryConfirmationAsync();
+            ToastService.Notify(new(ToastType.Success, Localizer["AnnouncementExpiredEarly"]));
+        }
+        catch
+        {
+            if (!_disposed) ToastService.Notify(new(ToastType.Danger, Localizer["AnnouncementExpireFailed"]));
+        }
+        finally { _expiring = false; }
+        await RefreshAsync();
+    }
 
     private async Task RefreshAsync()
     {
