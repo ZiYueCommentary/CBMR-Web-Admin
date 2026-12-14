@@ -599,4 +599,38 @@ If you are server admin, please log in first.</value></data>
   <data name="AuditActionRejectGameVote" xml:space="preserve"><value>Reject kick vote</value></data>
   <data name="AuditActionEndGamePoll" xml:space="preserve"><value>End poll early</value></data>
   <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>Save kick vote settings</value></data>
+  <data name="Map" xml:space="preserve"><value>Map</value></data>
+  <data name="MapSubtitle" xml:space="preserve"><value>2D facility connectivity graph · Seed: {0} · Online: {1}</value></data>
+  <data name="MapSearchPlaceholder" xml:space="preserve"><value>Search player or room...</value></data>
+  <data name="MapShowRoomNames" xml:space="preserve"><value>Room names</value></data>
+  <data name="MapShowDoors" xml:space="preserve"><value>Door status</value></data>
+  <data name="MapAliveOnly" xml:space="preserve"><value>Alive only</value></data>
+  <data name="MapZoneEz" xml:space="preserve"><value>EZ Entrance</value></data>
+  <data name="MapZoneHcz" xml:space="preserve"><value>HCZ Heavy</value></data>
+  <data name="MapZoneLcz" xml:space="preserve"><value>LCZ Light</value></data>
+  <data name="MapZoneOther" xml:space="preserve"><value>Other</value></data>
+  <data name="MapCenterView" xml:space="preserve"><value>Center</value></data>
+  <data name="MapRefreshLayout" xml:space="preserve"><value>Refresh layout</value></data>
+  <data name="MapLegendDoorOpen" xml:space="preserve"><value>Door open</value></data>
+  <data name="MapLegendDoorClosed" xml:space="preserve"><value>Door closed</value></data>
+  <data name="MapLegendDoorLocked" xml:space="preserve"><value>Locked / broken</value></data>
+  <data name="MapLegendPlayerAlive" xml:space="preserve"><value>Alive player</value></data>
+  <data name="MapLegendPlayerSpectating" xml:space="preserve"><value>Dead / spectating</value></data>
+  <data name="MapSelectedPlayer" xml:space="preserve"><value>Selected player</value></data>
+  <data name="MapSelectedRoom" xml:space="preserve"><value>Selected room</value></data>
+  <data name="MapNoPlayerSelected" xml:space="preserve"><value>Click a player marker on the map to inspect and moderate.</value></data>
+  <data name="MapNoRoomSelected" xml:space="preserve"><value>Click a room node on the map to inspect its connections.</value></data>
+  <data name="MapPlayerAlive" xml:space="preserve"><value>Alive</value></data>
+  <data name="MapPlayerDead" xml:space="preserve"><value>Dead</value></data>
+  <data name="MapPlayerSpectating" xml:space="preserve"><value>Spectating</value></data>
+  <data name="MapRoomLabel" xml:space="preserve"><value>Room</value></data>
+  <data name="MapPositionLabel" xml:space="preserve"><value>Coordinates</value></data>
+  <data name="MapZoneLabel" xml:space="preserve"><value>Zone</value></data>
+  <data name="MapRoomPlayers" xml:space="preserve"><value>Players inside</value></data>
+  <data name="MapConnectedRooms" xml:space="preserve"><value>Connected rooms</value></data>
+  <data name="MapNoConnectedRooms" xml:space="preserve"><value>None</value></data>
+  <data name="MapNoPlayersInRoom" xml:space="preserve"><value>None</value></data>
+  <data name="MapUnknownRoom" xml:space="preserve"><value>Unknown</value></data>
+  <data name="MapLoadFailed" xml:space="preserve"><value>Unable to load facility map data.</value></data>
+  <data name="MapEmptyState" xml:space="preserve"><value>Waiting for facility map layout from the game server...</value></data>
 </root>

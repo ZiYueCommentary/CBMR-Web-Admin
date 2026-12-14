@@ -872,4 +872,38 @@
   <data name="AuditActionRejectGameVote" xml:space="preserve"><value>否决踢人投票</value></data>
   <data name="AuditActionEndGamePoll" xml:space="preserve"><value>提前结束意见征集</value></data>
   <data name="AuditActionSaveGameVoteSettings" xml:space="preserve"><value>保存踢人投票设置</value></data>
+  <data name="Map" xml:space="preserve"><value>设施地图</value></data>
+  <data name="MapSubtitle" xml:space="preserve"><value>2D 平面联通关系 · 种子: {0} · 在线: {1} 人</value></data>
+  <data name="MapSearchPlaceholder" xml:space="preserve"><value>搜索玩家或房间名...</value></data>
+  <data name="MapShowRoomNames" xml:space="preserve"><value>房间名</value></data>
+  <data name="MapShowDoors" xml:space="preserve"><value>门状态</value></data>
+  <data name="MapAliveOnly" xml:space="preserve"><value>仅存活玩家</value></data>
+  <data name="MapZoneEz" xml:space="preserve"><value>EZ 办公区</value></data>
+  <data name="MapZoneHcz" xml:space="preserve"><value>HCZ 重收容</value></data>
+  <data name="MapZoneLcz" xml:space="preserve"><value>LCZ 轻收容</value></data>
+  <data name="MapZoneOther" xml:space="preserve"><value>其他区域</value></data>
+  <data name="MapCenterView" xml:space="preserve"><value>居中</value></data>
+  <data name="MapRefreshLayout" xml:space="preserve"><value>刷新布局</value></data>
+  <data name="MapLegendDoorOpen" xml:space="preserve"><value>门已开</value></data>
+  <data name="MapLegendDoorClosed" xml:space="preserve"><value>门已关</value></data>
+  <data name="MapLegendDoorLocked" xml:space="preserve"><value>锁 / 损坏</value></data>
+  <data name="MapLegendPlayerAlive" xml:space="preserve"><value>存活玩家</value></data>
+  <data name="MapLegendPlayerSpectating" xml:space="preserve"><value>死亡 / 观战</value></data>
+  <data name="MapSelectedPlayer" xml:space="preserve"><value>选中玩家</value></data>
+  <data name="MapSelectedRoom" xml:space="preserve"><value>选中房间</value></data>
+  <data name="MapNoPlayerSelected" xml:space="preserve"><value>点击地图上的玩家标记以查看详情或执行管理操作。</value></data>
+  <data name="MapNoRoomSelected" xml:space="preserve"><value>点击地图上的房间节点以查看联通关系。</value></data>
+  <data name="MapPlayerAlive" xml:space="preserve"><value>存活</value></data>
+  <data name="MapPlayerDead" xml:space="preserve"><value>死亡</value></data>
+  <data name="MapPlayerSpectating" xml:space="preserve"><value>观战</value></data>
+  <data name="MapRoomLabel" xml:space="preserve"><value>房间</value></data>
+  <data name="MapPositionLabel" xml:space="preserve"><value>坐标</value></data>
+  <data name="MapZoneLabel" xml:space="preserve"><value>分区</value></data>
+  <data name="MapRoomPlayers" xml:space="preserve"><value>房间内玩家</value></data>
+  <data name="MapConnectedRooms" xml:space="preserve"><value>相邻联通房间</value></data>
+  <data name="MapNoConnectedRooms" xml:space="preserve"><value>无</value></data>
+  <data name="MapNoPlayersInRoom" xml:space="preserve"><value>无</value></data>
+  <data name="MapUnknownRoom" xml:space="preserve"><value>未知</value></data>
+  <data name="MapLoadFailed" xml:space="preserve"><value>无法加载设施地图数据。</value></data>
+  <data name="MapEmptyState" xml:space="preserve"><value>正在等待游戏服务器返回设施地图布局...</value></data>
 </root>
