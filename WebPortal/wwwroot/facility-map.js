@@ -103,7 +103,7 @@
 
         inst.worldToScreen = (wx, wz) => ({
             x: wx * inst.scale + inst.offsetX,
-            y: -wz * inst.scale + inst.offsetY
+            y: wz * inst.scale + inst.offsetY
         });
 
         inst.fitToView = () => {
@@ -122,7 +122,7 @@
             const centerX = (m.minX + m.maxX) / 2;
             const centerZ = (m.minZ + m.maxZ) / 2;
             inst.offsetX = inst.width / 2 - centerX * inst.scale;
-            inst.offsetY = inst.height / 2 + centerZ * inst.scale;
+            inst.offsetY = inst.height / 2 - centerZ * inst.scale;
             inst.hasFitted = true;
         };
 
@@ -424,11 +424,11 @@
                 if (!isInactive) {
                     const rad = (-player.yaw * Math.PI) / 180;
                     const tipX = pos.x + Math.sin(rad) * (r + 7);
-                    const tipY = pos.y - Math.cos(rad) * (r + 7);
+                    const tipY = pos.y + Math.cos(rad) * (r + 7);
                     const leftX = pos.x + Math.sin(rad - 0.55) * (r + 1);
-                    const leftY = pos.y - Math.cos(rad - 0.55) * (r + 1);
+                    const leftY = pos.y + Math.cos(rad - 0.55) * (r + 1);
                     const rightX = pos.x + Math.sin(rad + 0.55) * (r + 1);
-                    const rightY = pos.y - Math.cos(rad + 0.55) * (r + 1);
+                    const rightY = pos.y + Math.cos(rad + 0.55) * (r + 1);
 
                     ctx.beginPath();
                     ctx.moveTo(tipX, tipY);
@@ -547,7 +547,7 @@
             const room = inst.state.rooms.find(r => r.index === roomIndex);
             if (!room) return;
             inst.offsetX = inst.width / 2 - room.x * inst.scale;
-            inst.offsetY = inst.height / 2 + room.z * inst.scale;
+            inst.offsetY = inst.height / 2 - room.z * inst.scale;
             inst.render();
         },
 
@@ -557,7 +557,7 @@
             const player = inst.state.players.find(p => p.steamId === steamId);
             if (!player) return;
             inst.offsetX = inst.width / 2 - player.x * inst.scale;
-            inst.offsetY = inst.height / 2 + player.z * inst.scale;
+            inst.offsetY = inst.height / 2 - player.z * inst.scale;
             inst.render();
         },
 
