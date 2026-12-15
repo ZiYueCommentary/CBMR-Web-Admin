@@ -205,15 +205,8 @@ else
         </div>
         @if (!active)
         {
-            <nav aria-label="@Localizer["GameVotePages"]" class="d-flex gap-2 flex-wrap">
-                <button type="button" class="btn btn-secondary" disabled="@(_loading || _error || _historyPage <= 1)" @onclick="() => GoToHistoryPageAsync(_historyPage - 1)">@Localizer["AuditPrevious"]</button>
-                @for (int number = Math.Max(1, _historyPage - 2); number <= Math.Min(EndedPageCount, _historyPage + 2); number++)
-                {
-                    int page = number;
-                    <button type="button" class="btn @(page == _historyPage ? "btn-primary" : "btn-outline-primary")" aria-current="@(page == _historyPage ? "page" : null)" disabled="@(_loading || _error)" @onclick="() => GoToHistoryPageAsync(page)">@(page)</button>
-                }
-                <button type="button" class="btn btn-secondary" disabled="@(_loading || _error || _historyPage >= EndedPageCount)" @onclick="() => GoToHistoryPageAsync(_historyPage + 1)">@Localizer["AuditNext"]</button>
-            </nav>
+            <TablePagination CurrentPage="_historyPage" PageCount="EndedPageCount" Disabled="@(_loading || _error)"
+                             AriaLabel="@Localizer["GameVotePages"]" OnPageChanged="GoToHistoryPageAsync" />
         }
     }
 }

@@ -77,15 +77,8 @@ else
             </tbody>
         </table>
     </div>
-    <nav class="d-flex align-items-center gap-2" aria-label="@Localizer["PlayerSessionLogPagination"]">
-        <button type="button" class="btn btn-secondary" disabled="@(PageNumber == 1)" @onclick="() => LoadAsync(_offset - PageSize)">
-            @Localizer["PlayerSessionLogPrevious"]
-        </button>
-        <span>@Localizer["PlayerSessionLogPage", PageNumber, PageCount]</span>
-        <button type="button" class="btn btn-secondary" disabled="@(PageNumber >= PageCount)" @onclick="() => LoadAsync(_offset + PageSize)">
-            @Localizer["PlayerSessionLogNext"]
-        </button>
-    </nav>
+    <TablePagination CurrentPage="PageNumber" PageCount="PageCount" Disabled="_loading"
+                     AriaLabel="@Localizer["PlayerSessionLogPagination"]" OnPageChanged="GoToPageAsync" />
 }
 
 @code {
@@ -117,7 +110,9 @@ else
 
     private bool InvalidDateRange => _fromDateInput > _throughDateInput;
     private int PageNumber => _offset / PageSize + 1;
-    private int PageCount => _page?.TotalCount is > 0 and var count ? (count - 1) / PageSize + 1 : 0;
+    private int PageCount => _page?.TotalCount is > 0 and var count ? (count - 1) / PageSize + 1 : 1;
+
+    private Task GoToPageAsync(int page) => LoadAsync((Math.Clamp(page, 1, PageCount) - 1) * PageSize);
 
     protected override Task OnInitializedAsync() => LoadAsync(0);
 

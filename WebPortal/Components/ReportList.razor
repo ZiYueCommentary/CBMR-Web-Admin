@@ -82,15 +82,8 @@ else
     </div>
 }
 
-<nav aria-label="@Localizer["ReportListPages"]" class="d-flex gap-2 flex-wrap">
-<button class="btn btn-secondary" disabled="@(_busy || _page <= 1)" @onclick="() => LoadAsync(_page - 1)">@Localizer["AuditPrevious"]</button>
-@for (int number = Math.Max(1, _page - 2); number <= Math.Min(PageCount, _page + 2); number++)
-{
-int page = number;
-<button class="btn @(page == _page ? "btn-primary" : "btn-outline-primary")" aria-current="@(page == _page ? "page" : null)" disabled="@_busy" @onclick="() => LoadAsync(page)">@(page)</button>
-}
-<button class="btn btn-secondary" disabled="@(_busy || _page >= PageCount)" @onclick="() => LoadAsync(_page + 1)">@Localizer["AuditNext"]</button>
-</nav>
+<TablePagination CurrentPage="_page" PageCount="PageCount" Disabled="_busy"
+                 AriaLabel="@Localizer["ReportListPages"]" OnPageChanged="LoadAsync" />
 @code {
     [Parameter] public bool Handled { get; set; }
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }

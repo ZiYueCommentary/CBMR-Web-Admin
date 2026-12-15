@@ -104,15 +104,8 @@ else
     </div>
     @if (_showExpired && pageCount > 1)
     {
-        <nav class="d-flex align-items-center gap-2" aria-label="@Localizer["AnnouncementPagination"]">
-            <button type="button" class="btn btn-secondary" disabled="@(page == 1)" @onclick="() => _expiredPage = page - 1">
-                @Localizer["AuditPrevious"]
-            </button>
-            <span>@Localizer["PlayerSessionLogPage", page, pageCount]</span>
-            <button type="button" class="btn btn-secondary" disabled="@(page >= pageCount)" @onclick="() => _expiredPage = page + 1">
-                @Localizer["AuditNext"]
-            </button>
-        </nav>
+        <TablePagination CurrentPage="page" PageCount="pageCount"
+                         AriaLabel="@Localizer["AnnouncementPagination"]" OnPageChanged="p => _expiredPage = p" />
     }
 }
 

@@ -113,15 +113,8 @@
     </tbody>
 </table>
 </div>
-<nav aria-label="@Localizer["AuditPages"]" class="d-flex gap-2 flex-wrap">
-    <button class="btn btn-secondary" disabled="@(_loading || _page <= 1)" @onclick="() => LoadAsync(_page - 1)">@Localizer["AuditPrevious"]</button>
-    @for (int number = Math.Max(1, _page - 2); number <= Math.Min(PageCount, _page + 2); number++)
-    {
-        int page = number;
-        <button class="btn @(page == _page ? "btn-primary" : "btn-outline-primary")" aria-current="@(page == _page ? "page" : null)" disabled="@_loading" @onclick="() => LoadAsync(page)">@(page)</button>
-    }
-    <button class="btn btn-secondary" disabled="@(_loading || _page >= PageCount)" @onclick="() => LoadAsync(_page + 1)">@Localizer["AuditNext"]</button>
-</nav>
+<TablePagination CurrentPage="_page" PageCount="PageCount" Disabled="_loading"
+                 AriaLabel="@Localizer["AuditPages"]" OnPageChanged="LoadAsync" />
 </section>
 @if (_sessionLogShown)
 {
