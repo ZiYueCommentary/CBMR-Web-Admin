@@ -49,7 +49,7 @@ internal sealed class GameVote
         EndedAtUtc = EndedAtUtc is { } ended ? DateTime.SpecifyKind(ended, DateTimeKind.Utc) : null,
         Yes = Ballots.Count(ballot => ballot.Yes), No = Ballots.Count(ballot => !ballot.Yes),
         HandledBy = HandledBy, KickRules = KickRules, BroadcastOnStart = BroadcastOnStart, ShowOnJoin = ShowOnJoin,
-        PublicBallots = PublicBallots
+        PublicBallots = PublicBallots, InitiatorId = InitiatorId
     };
 }
 

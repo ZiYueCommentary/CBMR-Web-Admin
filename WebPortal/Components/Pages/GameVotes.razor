@@ -156,7 +156,10 @@ else
                             @(vote.TargetName ?? Localizer["GameVoteServerWide"].Value)
                             @if (vote.TargetId is not null) { <small class="d-block text-body-secondary">@vote.TargetId</small> }
                         </td>
-                        <td>@vote.Initiator</td>
+                        <td>
+                            @vote.Initiator
+                            @if (vote.InitiatorId is not null) { <small class="d-block text-body-secondary">@vote.InitiatorId</small> }
+                        </td>
                         @if (active) { <td class="text-break">@vote.Question</td> }
                         else { <td><span class="badge @ResultColor(vote.Result)">@ResultLabel(vote.Result)</span></td> }
                         <td style="min-width: 10rem">
@@ -224,7 +227,8 @@ else
                     <dt>@TypeLabel(vote) #@vote.Id</dt>
                     <dd>@vote.Question</dd>
                     @if (!string.IsNullOrEmpty(vote.Description)) { <dd>@vote.Description</dd> }
-                    <dt>@Localizer["GameVoteInitiator"]</dt><dd>@vote.Initiator</dd>
+                    <dt>@Localizer["GameVoteInitiator"]</dt>
+                    <dd>@FormatInitiator(vote)</dd>
                     @if (vote.TargetId is not null) { <dt>@Localizer["GameVoteTarget"]</dt><dd>@vote.TargetName (@vote.TargetId)</dd> }
                     <dt>@Localizer["GameVoteStartedAt"]</dt><dd><BrowserTimestamp Utc="vote.StartedAtUtc" Format="G" /></dd>
                     <dt>@Localizer["GameVotePlannedDeadline"]</dt><dd><BrowserTimestamp Utc="vote.DeadlineUtc" Format="G" /></dd>
@@ -606,6 +610,9 @@ else
         var user = (await Authentication.GetAuthenticationStateAsync()).User;
         return user.CanUseFullModeration() ? user.Identity?.Name ?? "?" : throw new UnauthorizedAccessException();
     }
+
+    private static string FormatInitiator(GameVoteRecord vote) =>
+        vote.InitiatorId is { } steamId ? $"{vote.Initiator} ({steamId})" : vote.Initiator;
 
     private string TypeLabel(GameVoteRecord vote) => Localizer[vote.Kind == GameVoteKind.Kick ? "GameVoteKick" : "GameVotePoll"];
     private string ResultLabel(GameVoteResult result) => Localizer["GameVoteResult" + result];

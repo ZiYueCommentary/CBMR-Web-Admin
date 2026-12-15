@@ -64,6 +64,7 @@ public sealed class GameVoteRecord
     [Key(16)] public bool BroadcastOnStart { get; init; }
     [Key(17)] public bool ShowOnJoin { get; init; }
     [Key(18)] public bool PublicBallots { get; init; }
+    [Key(19)] public string? InitiatorId { get; init; }
 }
 
 [MessagePackObject]
