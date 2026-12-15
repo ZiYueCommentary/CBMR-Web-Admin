@@ -664,11 +664,11 @@
   <data name="AnnouncementSaved" xml:space="preserve"><value>公告已保存。</value>
   </data>
   <data name="AnnouncementSaveFailed" xml:space="preserve"><value>无法保存公告，公告可能已过期，请重新加载列表。</value>
+  </data>
   <data name="ExpireAnnouncement" xml:space="preserve"><value>提前过期</value></data>
   <data name="ExpireAnnouncementConfirm" xml:space="preserve"><value>确定将公告“{0}”立即设为过期吗？此后将不再向玩家展示该公告。</value></data>
   <data name="AnnouncementExpiredEarly" xml:space="preserve"><value>公告已提前过期。</value></data>
   <data name="AnnouncementExpireFailed" xml:space="preserve"><value>无法提前过期公告，公告可能已经过期。</value></data>
-  </data>
   <data name="CreateAnnouncement" xml:space="preserve"><value>新建公告</value>
   </data>
   <data name="UpdateAnnouncement" xml:space="preserve"><value>修改公告</value>
