@@ -90,7 +90,7 @@ else
                             @if (!_showExpired)
                             {
                                 <AnnouncementModalButton Announcement="announcement" OnSaved="RefreshAsync" />
-                                <button type="button" class="btn btn-outline-danger" disabled="@_expiring"
+                                <button type="button" class="btn btn-danger" disabled="@_expiring"
                                         @onclick="() => ConfirmExpiryAsync(announcement)">@Localizer["ExpireAnnouncement"]</button>
                             }
                             <AnnouncementReadersModalButton Announcement="announcement" />
