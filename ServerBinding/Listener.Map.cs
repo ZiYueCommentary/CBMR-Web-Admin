@@ -56,6 +56,50 @@ public static partial class Listener
         return PipeEnvelope.CreateResponse(request, snapshot);
     }
 
+    private static async Task<PipeEnvelope> HandleSetMapDoorAsync(PipeEnvelope request, CancellationToken cancellationToken)
+    {
+        SetMapDoorRequest command = request.DeserializePayload<SetMapDoorRequest>();
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
+        {
+            ct.ThrowIfCancellationRequested();
+            lock (MapCacheLock)
+            {
+                if (_cachedMapLayout is not { } layout || layout.LayoutId != command.LayoutId ||
+                    !string.Equals(layout.MapSeed, GlobalProperties.Server.mapseed ?? string.Empty, StringComparison.Ordinal) ||
+                    _cachedConnectionDoorIndices?.Contains(command.DoorIndex) != true)
+                {
+                    throw new InvalidOperationException("The door does not belong to the current map layout.");
+                }
+            }
+
+            foreach (Door door in Door.List())
+            {
+                if (door.Opaque.Pointer == 0 || door.GetIndex() != command.DoorIndex) continue;
+                if (door.IsBreak()) throw new InvalidOperationException("The door is broken.");
+
+                switch (command.Action)
+                {
+                    case MapDoorAction.Open:
+                    case MapDoorAction.Close:
+                        door.SetOpen(command.Action == MapDoorAction.Open);
+                        break;
+                    case MapDoorAction.Lock:
+                        if (door.GetLockState() == 0) door.SetLockState(1);
+                        break;
+                    case MapDoorAction.Unlock:
+                        door.SetLockState(0);
+                        break;
+                    default:
+                        throw new InvalidDataException("Unknown door action.");
+                }
+                return;
+            }
+
+            throw new InvalidOperationException("The door is no longer available.");
+        }, cancellationToken);
+        return PipeEnvelope.CreateResponse(request);
+    }
+
     private static MapLayoutResponse GetOrBuildMapLayoutOnMainThread()
     {
         string seed = GlobalProperties.Server.mapseed ?? string.Empty;
@@ -136,6 +180,7 @@ public static partial class Listener
         MapLayoutResponse layout = new()
         {
             MapSeed = seed,
+            LayoutId = Guid.NewGuid(),
             Rooms = roomNodes,
             Connections = connections
         };

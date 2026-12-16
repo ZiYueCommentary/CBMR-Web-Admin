@@ -5,7 +5,9 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data
+@using Microsoft.AspNetCore.Components.Authorization
 @using Serilog
+@inject AuthenticationStateProvider Authentication
 @inject FacilityMapCache MapCache
 @inject PipeGateway ServerBinding
 @inject PipeConnectionState ConnectionState
@@ -306,18 +308,37 @@
                     <div class="small text-muted mb-1">@Localizer["MapConnectedRooms"]</div>
                     @if (GetConnectedRooms(room.Index) is { Count: > 0 } neighbors)
                     {
-                        <div class="d-flex flex-wrap gap-1">
+                        <div class="d-grid gap-2">
                             @foreach ((MapRoomNode neighbor, MapDoorState? door) in neighbors)
                             {
-                                <button type="button"
-                                        class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1"
-                                        @onclick="() => SelectAndFocusRoomAsync(neighbor.Index)">
-                                    @if (door is not null)
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1"
+                                            @onclick="() => SelectAndFocusRoomAsync(neighbor.Index)">
+                                        @if (door is not null)
+                                        {
+                                            <span class="legend-dot @GetDoorDotClass(door)"></span>
+                                        }
+                                        <span>@(string.IsNullOrWhiteSpace(neighbor.Name) ? $"#{neighbor.Index}" : neighbor.Name)</span>
+                                    </button>
+                                    @if (door is { IsBroken: false } && _layout.LayoutId != Guid.Empty)
                                     {
-                                        <span class="legend-dot @GetDoorDotClass(door)"></span>
+                                        MapDoorAction openAction = door.IsOpened ? MapDoorAction.Close : MapDoorAction.Open;
+                                        MapDoorAction lockAction = door.LockState == 0 ? MapDoorAction.Lock : MapDoorAction.Unlock;
+                                        Guid layoutId = _layout.LayoutId;
+                                        bool disabled = !ConnectionState.IsConnected || _errorMessage is not null || _pendingDoors.Contains(door.Index);
+                                        <div class="btn-group btn-group-sm" role="group" aria-label="@Localizer["MapDoorControls", door.Index]">
+                                            <button type="button" class="btn btn-outline-primary py-0 px-2" disabled="@disabled"
+                                                    @onclick="() => SetDoorAsync(layoutId, door.Index, openAction)">
+                                                @Localizer[$"MapDoor{openAction}"]
+                                            </button>
+                                            <button type="button" class="btn btn-outline-primary py-0 px-2" disabled="@disabled"
+                                                    @onclick="() => SetDoorAsync(layoutId, door.Index, lockAction)">
+                                                @Localizer[$"MapDoor{lockAction}"]
+                                            </button>
+                                        </div>
                                     }
-                                    <span>@(string.IsNullOrWhiteSpace(neighbor.Name) ? $"#{neighbor.Index}" : neighbor.Name)</span>
-                                </button>
+                                </div>
                             }
                         </div>
                     }
@@ -357,6 +378,7 @@
     private string? _selectedPlayerSteamId;
     private int? _selectedRoomIndex;
     private readonly HashSet<string> _pendingKicks = [];
+    private readonly HashSet<int> _pendingDoors = [];
 
     private static readonly HashSet<string> SeparateDimensionNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -500,7 +522,7 @@
         }
     }
 
-    private async Task LoadDataAsync(bool forceLayoutRefresh)
+    private async Task LoadDataAsync(bool forceLayoutRefresh, bool forceSnapshotRefresh = false)
     {
         if (_disposed || !ConnectionState.IsConnected)
         {
@@ -515,7 +537,7 @@
                 _layout = await MapCache.GetLayoutAsync(forceLayoutRefresh);
             }
 
-            _snapshot = await MapCache.GetSnapshotAsync();
+            _snapshot = await MapCache.GetSnapshotAsync(forceSnapshotRefresh);
             _errorMessage = null;
 
             if (_selectedPlayerSteamId is not null && SelectedPlayer is null)
@@ -729,6 +751,44 @@
         finally
         {
             _pendingKicks.Remove(player.SteamId);
+        }
+    }
+
+    private async Task SetDoorAsync(Guid layoutId, int doorIndex, MapDoorAction action)
+    {
+        if (!ConnectionState.IsConnected || layoutId != _layout.LayoutId || !_pendingDoors.Add(doorIndex)) return;
+        try
+        {
+            if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate()) return;
+
+            string auditAction = action switch
+            {
+                MapDoorAction.Open => AuditActions.OpenMapDoor,
+                MapDoorAction.Close => AuditActions.CloseMapDoor,
+                MapDoorAction.Lock => AuditActions.LockMapDoor,
+                MapDoorAction.Unlock => AuditActions.UnlockMapDoor,
+                _ => throw new ArgumentOutOfRangeException(nameof(action))
+            };
+            string mapSeed = _layout.MapSeed;
+            await ServerBinding.SendAsync(PipeMessageType.SetMapDoor, new SetMapDoorRequest
+            {
+                LayoutId = layoutId,
+                DoorIndex = doorIndex,
+                Action = action
+            });
+            await AuditLogger.WriteAsync(auditAction, $"#{doorIndex}", $"Map seed: {mapSeed}");
+            ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
+            await LoadDataAsync(forceLayoutRefresh: false, forceSnapshotRefresh: true);
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Failed to {DoorAction} map door {DoorIndex}", action, doorIndex);
+            ToastService.Notify(new(ToastType.Danger, Localizer["MapDoorActionFailed"]));
+            await LoadDataAsync(forceLayoutRefresh: true, forceSnapshotRefresh: true);
+        }
+        finally
+        {
+            _pendingDoors.Remove(doorIndex);
         }
     }
 

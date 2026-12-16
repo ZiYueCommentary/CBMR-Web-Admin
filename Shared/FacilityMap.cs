@@ -22,6 +22,7 @@ public class MapLayoutResponse
     [Key(0)] public string MapSeed { get; set; } = string.Empty;
     [Key(1)] public List<MapRoomNode> Rooms { get; set; } = [];
     [Key(2)] public List<MapConnection> Connections { get; set; } = [];
+    [Key(3)] public Guid LayoutId { get; set; }
 }
 
 [MessagePackObject]
@@ -73,4 +74,20 @@ public class MapDoorState
     [Key(1)] public bool IsOpened { get; set; }
     [Key(2)] public bool IsBroken { get; set; }
     [Key(3)] public int LockState { get; set; }
+}
+
+public enum MapDoorAction : byte
+{
+    Open,
+    Close,
+    Lock,
+    Unlock
+}
+
+[MessagePackObject]
+public class SetMapDoorRequest
+{
+    [Key(0)] public Guid LayoutId { get; set; }
+    [Key(1)] public int DoorIndex { get; set; }
+    [Key(2)] public MapDoorAction Action { get; set; }
 }

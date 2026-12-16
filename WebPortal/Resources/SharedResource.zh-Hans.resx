@@ -907,6 +907,16 @@
   <data name="MapZoneLabel" xml:space="preserve"><value>分区</value></data>
   <data name="MapRoomPlayers" xml:space="preserve"><value>房间内玩家</value></data>
   <data name="MapConnectedRooms" xml:space="preserve"><value>相邻联通房间</value></data>
+  <data name="MapDoorControls" xml:space="preserve"><value>门 #{0} 的控制</value></data>
+  <data name="MapDoorOpen" xml:space="preserve"><value>开门</value></data>
+  <data name="MapDoorClose" xml:space="preserve"><value>关门</value></data>
+  <data name="MapDoorLock" xml:space="preserve"><value>上锁</value></data>
+  <data name="MapDoorUnlock" xml:space="preserve"><value>解锁</value></data>
+  <data name="MapDoorActionFailed" xml:space="preserve"><value>无法确认门的操作。请查看门的当前状态和服务器连接。</value></data>
+  <data name="AuditActionOpenMapDoor" xml:space="preserve"><value>打开地图中的门</value></data>
+  <data name="AuditActionCloseMapDoor" xml:space="preserve"><value>关闭地图中的门</value></data>
+  <data name="AuditActionLockMapDoor" xml:space="preserve"><value>锁定地图中的门</value></data>
+  <data name="AuditActionUnlockMapDoor" xml:space="preserve"><value>解锁地图中的门</value></data>
   <data name="MapNoConnectedRooms" xml:space="preserve"><value>无</value></data>
   <data name="MapNoPlayersInRoom" xml:space="preserve"><value>无</value></data>
   <data name="MapUnknownRoom" xml:space="preserve"><value>未知</value></data>

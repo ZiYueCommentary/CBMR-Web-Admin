@@ -36,6 +36,10 @@ public static class AuditActions
     public const string Broadcast = "Broadcast";
     public const string PrivateAnnouncement = "PrivateAnnouncement";
     public const string KickPlayer = "KickPlayer";
+    public const string OpenMapDoor = "OpenMapDoor";
+    public const string CloseMapDoor = "CloseMapDoor";
+    public const string LockMapDoor = "LockMapDoor";
+    public const string UnlockMapDoor = "UnlockMapDoor";
     public const string BanPlayer = "BanPlayer";
     public const string WarnPlayer = "WarnPlayer";
     public const string UnbanPlayer = "UnbanPlayer";

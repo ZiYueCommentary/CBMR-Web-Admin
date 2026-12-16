@@ -95,6 +95,7 @@ public static partial class Listener
                     PipeMessageType.RemoveMute => await HandleRemoveModerationAsync(request, databasePath, moderationCache, true, cancellationToken),
                     PipeMessageType.GetMapLayout => HandleGetMapLayout(request),
                     PipeMessageType.GetMapSnapshot => HandleGetMapSnapshot(request),
+                    PipeMessageType.SetMapDoor => await HandleSetMapDoorAsync(request, cancellationToken),
                     _ => PipeEnvelope.CreateError(request, $"Unknown message type '{request.MessageType}'.")
                 };
             }

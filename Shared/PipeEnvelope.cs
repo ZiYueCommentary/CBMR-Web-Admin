@@ -73,7 +73,8 @@ public enum PipeMessageType : byte
     ListGamePollVoters,
     GetMapLayout,
     GetMapSnapshot,
-    ExpireAnnouncement
+    ExpireAnnouncement,
+    SetMapDoor
 }
 
 [MessagePackObject]

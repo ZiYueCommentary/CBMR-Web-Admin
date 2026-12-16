@@ -67,7 +67,7 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
         }
     }
 
-    public async Task<MapSnapshotResponse> GetSnapshotAsync(CancellationToken cancellationToken = default)
+    public async Task<MapSnapshotResponse> GetSnapshotAsync(bool forceRefresh = false, CancellationToken cancellationToken = default)
     {
         if (!connectionState.IsConnected)
         {
@@ -76,7 +76,7 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
         }
 
         DateTime now = DateTime.UtcNow;
-        if (_cachedSnapshot is { } cached && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
+        if (!forceRefresh && _cachedSnapshot is { } cached && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
         {
             return cached;
         }
@@ -85,7 +85,7 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
         try
         {
             now = DateTime.UtcNow;
-            if (_cachedSnapshot is { } rechecked && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
+            if (!forceRefresh && _cachedSnapshot is { } rechecked && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
             {
                 return rechecked;
             }

@@ -634,6 +634,16 @@ If you are server admin, please log in first.</value></data>
   <data name="MapZoneLabel" xml:space="preserve"><value>Zone</value></data>
   <data name="MapRoomPlayers" xml:space="preserve"><value>Players inside</value></data>
   <data name="MapConnectedRooms" xml:space="preserve"><value>Connected rooms</value></data>
+  <data name="MapDoorControls" xml:space="preserve"><value>Controls for door #{0}</value></data>
+  <data name="MapDoorOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="MapDoorClose" xml:space="preserve"><value>Close</value></data>
+  <data name="MapDoorLock" xml:space="preserve"><value>Lock</value></data>
+  <data name="MapDoorUnlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="MapDoorActionFailed" xml:space="preserve"><value>Could not confirm the door command. Check the current door status and server connection.</value></data>
+  <data name="AuditActionOpenMapDoor" xml:space="preserve"><value>Opened map door</value></data>
+  <data name="AuditActionCloseMapDoor" xml:space="preserve"><value>Closed map door</value></data>
+  <data name="AuditActionLockMapDoor" xml:space="preserve"><value>Locked map door</value></data>
+  <data name="AuditActionUnlockMapDoor" xml:space="preserve"><value>Unlocked map door</value></data>
   <data name="MapNoConnectedRooms" xml:space="preserve"><value>None</value></data>
   <data name="MapNoPlayersInRoom" xml:space="preserve"><value>None</value></data>
   <data name="MapUnknownRoom" xml:space="preserve"><value>Unknown</value></data>
