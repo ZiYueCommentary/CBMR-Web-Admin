@@ -1,5 +1,4 @@
-(() => {
-    const instances = new WeakMap();
+const instances = new WeakMap();
 
     const ZONE_STYLES = {
         2: { fill: '#d1e7dd', stroke: '#a3cfbb', accent: '#198754', text: '#0f5132' }, // EZ
@@ -499,78 +498,75 @@
         return inst;
     }
 
-    window.facilityMap = {
-        init(canvas, dotNetRef) {
-            if (!canvas) return;
-            const existing = instances.get(canvas);
-            if (existing) {
-                existing.dotNetRef = dotNetRef;
-                return;
-            }
-            createInstance(canvas, dotNetRef);
-        },
-
-        update(canvas, state) {
-            const inst = instances.get(canvas);
-            if (!inst) return;
-            const prevCount = inst.state?.rooms?.length || 0;
-            inst.state = state;
-            const rooms = state?.rooms || [];
-            const connections = state?.connections || [];
-            const sig = `${state?.mapSeed || ''}|${rooms.length}|${connections.length}`;
-            if (rooms.length > 0 && sig !== inst.lastLayoutSignature) {
-                inst.metrics = computeMetrics(rooms, connections);
-                inst.lastLayoutSignature = sig;
-                if (!inst.hasFitted || prevCount === 0) {
-                    inst.fitToView();
-                }
-            }
-            inst.render();
-        },
-
-        zoomBy(canvas, factor) {
-            const inst = instances.get(canvas);
-            if (!inst) return;
-            inst.zoomAround(inst.width / 2, inst.height / 2, factor);
-        },
-
-        resetView(canvas) {
-            const inst = instances.get(canvas);
-            if (!inst) return;
-            inst.fitToView();
-            inst.render();
-        },
-
-        focusRoom(canvas, roomIndex) {
-            const inst = instances.get(canvas);
-            if (!inst || !inst.state?.rooms) return;
-            const room = inst.state.rooms.find(r => r.index === roomIndex);
-            if (!room) return;
-            inst.offsetX = inst.width / 2 - room.x * inst.scale;
-            inst.offsetY = inst.height / 2 - room.z * inst.scale;
-            inst.render();
-        },
-
-        focusPlayer(canvas, steamId) {
-            const inst = instances.get(canvas);
-            if (!inst || !inst.state?.players) return;
-            const player = inst.state.players.find(p => p.steamId === steamId);
-            if (!player) return;
-            inst.offsetX = inst.width / 2 - player.x * inst.scale;
-            inst.offsetY = inst.height / 2 - player.z * inst.scale;
-            inst.render();
-        },
-
-        dispose(canvas) {
-            const inst = instances.get(canvas);
-            if (!inst) return;
-            canvas.removeEventListener('wheel', inst.onWheel);
-            canvas.removeEventListener('pointerdown', inst.onPointerDown);
-            canvas.removeEventListener('pointermove', inst.onPointerMove);
-            canvas.removeEventListener('pointerup', inst.onPointerUp);
-            canvas.removeEventListener('pointercancel', inst.onPointerUp);
-            if (inst.resizeObserver) inst.resizeObserver.disconnect();
-            instances.delete(canvas);
+    export function init(canvas, dotNetRef) {
+        if (!canvas) return;
+        const existing = instances.get(canvas);
+        if (existing) {
+            existing.dotNetRef = dotNetRef;
+            return;
         }
-    };
-})();
+        createInstance(canvas, dotNetRef);
+    }
+
+    export function update(canvas, state) {
+        const inst = instances.get(canvas);
+        if (!inst) return;
+        const prevCount = inst.state?.rooms?.length || 0;
+        inst.state = state;
+        const rooms = state?.rooms || [];
+        const connections = state?.connections || [];
+        const sig = `${state?.mapSeed || ''}|${rooms.length}|${connections.length}`;
+        if (rooms.length > 0 && sig !== inst.lastLayoutSignature) {
+            inst.metrics = computeMetrics(rooms, connections);
+            inst.lastLayoutSignature = sig;
+            if (!inst.hasFitted || prevCount === 0) {
+                inst.fitToView();
+            }
+        }
+        inst.render();
+    }
+
+    export function zoomBy(canvas, factor) {
+        const inst = instances.get(canvas);
+        if (!inst) return;
+        inst.zoomAround(inst.width / 2, inst.height / 2, factor);
+    }
+
+    export function resetView(canvas) {
+        const inst = instances.get(canvas);
+        if (!inst) return;
+        inst.fitToView();
+        inst.render();
+    }
+
+    export function focusRoom(canvas, roomIndex) {
+        const inst = instances.get(canvas);
+        if (!inst || !inst.state?.rooms) return;
+        const room = inst.state.rooms.find(r => r.index === roomIndex);
+        if (!room) return;
+        inst.offsetX = inst.width / 2 - room.x * inst.scale;
+        inst.offsetY = inst.height / 2 - room.z * inst.scale;
+        inst.render();
+    }
+
+    export function focusPlayer(canvas, steamId) {
+        const inst = instances.get(canvas);
+        if (!inst || !inst.state?.players) return;
+        const player = inst.state.players.find(p => p.steamId === steamId);
+        if (!player) return;
+        inst.offsetX = inst.width / 2 - player.x * inst.scale;
+        inst.offsetY = inst.height / 2 - player.z * inst.scale;
+        inst.render();
+    }
+
+    export function dispose(canvas) {
+        const inst = instances.get(canvas);
+        if (!inst) return;
+        canvas.removeEventListener('wheel', inst.onWheel);
+        canvas.removeEventListener('pointerdown', inst.onPointerDown);
+        canvas.removeEventListener('pointermove', inst.onPointerMove);
+        canvas.removeEventListener('pointerup', inst.onPointerUp);
+        canvas.removeEventListener('pointercancel', inst.onPointerUp);
+        if (inst.resizeObserver) inst.resizeObserver.disconnect();
+        instances.delete(canvas);
+    }

@@ -337,6 +337,7 @@
 
 @code {
     private ElementReference _canvas;
+    private IJSObjectReference? _mapModule;
     private DotNetObjectReference<Map>? _dotNetRef;
     private CancellationTokenSource? _pollingCts;
     private Task? _pollingTask;
@@ -412,9 +413,28 @@
     {
         if (!firstRender) return;
 
-        _dotNetRef = DotNetObjectReference.Create(this);
-        await Js.InvokeVoidAsync("facilityMap.init", _canvas, _dotNetRef);
-        _canvasInitialized = true;
+        try
+        {
+            _mapModule = await Js.InvokeAsync<IJSObjectReference>("import", "./facility-map.js?v=2");
+            if (_disposed)
+            {
+                await _mapModule.DisposeAsync();
+                _mapModule = null;
+                return;
+            }
+
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await _mapModule.InvokeVoidAsync("init", _canvas, _dotNetRef);
+            _canvasInitialized = true;
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
 
         _wasConnected = ConnectionState.IsConnected;
         await LoadDataAsync(forceLayoutRefresh: false);
@@ -469,9 +489,9 @@
         try
         {
             await LoadDataAsync(forceLayoutRefresh: true);
-            if (_canvasInitialized)
+            if (_canvasInitialized && _mapModule is not null)
             {
-                await Js.InvokeVoidAsync("facilityMap.resetView", _canvas);
+                await _mapModule.InvokeVoidAsync("resetView", _canvas);
             }
         }
         finally
@@ -519,7 +539,7 @@
 
     private async Task PushCanvasStateAsync()
     {
-        if (_disposed || !_canvasInitialized) return;
+        if (_disposed || !_canvasInitialized || _mapModule is null) return;
 
         HashSet<int> offGridIndices = _layout.Rooms
             .Where(r => IsOffGridRoom(r.Name))
@@ -584,7 +604,7 @@
 
         try
         {
-            await Js.InvokeVoidAsync("facilityMap.update", _canvas, payload);
+            await _mapModule.InvokeVoidAsync("update", _canvas, payload);
         }
         catch (JSDisconnectedException)
         {
@@ -645,23 +665,23 @@
 
     private async Task ZoomAsync(double factor)
     {
-        if (!_canvasInitialized) return;
-        await Js.InvokeVoidAsync("facilityMap.zoomBy", _canvas, factor);
+        if (!_canvasInitialized || _mapModule is null) return;
+        await _mapModule.InvokeVoidAsync("zoomBy", _canvas, factor);
     }
 
     private async Task ResetViewAsync()
     {
-        if (!_canvasInitialized) return;
-        await Js.InvokeVoidAsync("facilityMap.resetView", _canvas);
+        if (!_canvasInitialized || _mapModule is null) return;
+        await _mapModule.InvokeVoidAsync("resetView", _canvas);
     }
 
     private async Task SelectAndFocusRoomAsync(int roomIndex)
     {
         _selectedRoomIndex = roomIndex;
         await PushCanvasStateAsync();
-        if (_canvasInitialized && SelectedRoom is { } room && !IsOffGridRoom(room.Name))
+        if (_canvasInitialized && _mapModule is not null && SelectedRoom is { } room && !IsOffGridRoom(room.Name))
         {
-            await Js.InvokeVoidAsync("facilityMap.focusRoom", _canvas, roomIndex);
+            await _mapModule.InvokeVoidAsync("focusRoom", _canvas, roomIndex);
         }
     }
 
@@ -685,9 +705,9 @@
     {
         _selectedPlayerSteamId = steamId;
         await PushCanvasStateAsync();
-        if (_canvasInitialized && SelectedPlayer is { } player && !IsOffGridRoom(player.RoomName))
+        if (_canvasInitialized && _mapModule is not null && SelectedPlayer is { } player && !IsOffGridRoom(player.RoomName))
         {
-            await Js.InvokeVoidAsync("facilityMap.focusPlayer", _canvas, steamId);
+            await _mapModule.InvokeVoidAsync("focusPlayer", _canvas, steamId);
         }
     }
 
@@ -794,11 +814,15 @@
             _pollingCts.Dispose();
         }
 
-        if (_canvasInitialized)
+        if (_mapModule is not null)
         {
             try
             {
-                await Js.InvokeVoidAsync("facilityMap.dispose", _canvas);
+                if (_canvasInitialized)
+                {
+                    await _mapModule.InvokeVoidAsync("dispose", _canvas);
+                }
+                await _mapModule.DisposeAsync();
             }
             catch (JSDisconnectedException)
             {
@@ -806,6 +830,7 @@
             catch (TaskCanceledException)
             {
             }
+            _mapModule = null;
         }
 
         _dotNetRef?.Dispose();
