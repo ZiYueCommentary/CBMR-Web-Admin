@@ -237,7 +237,7 @@
             </section>
         }
 
-        <section class="map-panel">
+        <section class="map-panel" hidden="@(HasSelection && SelectedPlayer is null)">
             <h2 class="map-panel-title">@Localizer["MapSelectedPlayer"]</h2>
             @if (SelectedPlayer is { } player)
             {
@@ -307,7 +307,7 @@
             }
         </section>
 
-        <section class="map-panel">
+        <section class="map-panel" hidden="@(HasSelection && SelectedRoom is null)">
             <h2 class="map-panel-title">@Localizer["MapSelectedRoom"]</h2>
             @if (SelectedRoom is { } room)
             {
@@ -456,6 +456,8 @@
     private MapDoorState? SelectedDoor =>
         _showDoors && _selectedDoorIndex is { } index ? _snapshot.Doors.FirstOrDefault(d => d.Index == index) : null;
 
+    private bool HasSelection => SelectedPlayer is not null || SelectedRoom is not null || SelectedDoor is not null;
+
     private (MapRoomNode From, MapRoomNode To)? SelectedDoorRooms
     {
         get
@@ -527,9 +529,7 @@
                                 MapCache.Clear();
                                 _layout = new MapLayoutResponse();
                                 _snapshot = new MapSnapshotResponse();
-                                _selectedPlayerSteamId = null;
-                                _selectedRoomIndex = null;
-                                _selectedDoorIndex = null;
+                                Select();
                                 await PushCanvasStateAsync();
                                 StateHasChanged();
                             }
@@ -689,32 +689,33 @@
     [JSInvokable]
     public async Task OnMapSelectionChanged(string kind, string id)
     {
-        _selectedDoorIndex = null;
         if (kind == "door" && int.TryParse(id, out int doorIndex))
         {
-            _selectedDoorIndex = doorIndex;
+            Select(doorIndex: doorIndex);
             if (SelectedDoor is null || SelectedDoorRooms is null) _selectedDoorIndex = null;
         }
         else if (kind == "player")
         {
-            _selectedPlayerSteamId = id;
-            if (SelectedPlayer?.RoomIndex is { } roomIdx)
-            {
-                _selectedRoomIndex = roomIdx;
-            }
+            Select(playerSteamId: id);
         }
         else if (kind == "room" && int.TryParse(id, out int roomIdx))
         {
-            _selectedRoomIndex = roomIdx;
+            Select(roomIndex: roomIdx);
         }
         else
         {
-            _selectedPlayerSteamId = null;
-            _selectedRoomIndex = null;
+            Select();
         }
 
         await PushCanvasStateAsync();
         StateHasChanged();
+    }
+
+    private void Select(int? roomIndex = null, int? doorIndex = null, string? playerSteamId = null)
+    {
+        _selectedRoomIndex = roomIndex;
+        _selectedDoorIndex = doorIndex;
+        _selectedPlayerSteamId = playerSteamId;
     }
 
     private async Task OnSearchInputAsync(ChangeEventArgs e)
@@ -756,8 +757,7 @@
 
     private async Task SelectAndFocusRoomAsync(int roomIndex)
     {
-        _selectedDoorIndex = null;
-        _selectedRoomIndex = roomIndex;
+        Select(roomIndex: roomIndex);
         await PushCanvasStateAsync();
         if (_canvasInitialized && _mapModule is not null && SelectedRoom is { } room && !IsOffGridRoom(room.Name))
         {
@@ -767,26 +767,19 @@
 
     private async Task SelectRoomOnlyAsync(int roomIndex)
     {
-        _selectedDoorIndex = null;
-        _selectedRoomIndex = roomIndex;
+        Select(roomIndex: roomIndex);
         await PushCanvasStateAsync();
     }
 
     private async Task SelectOffGridPlayerAsync(MapPlayerMarker player)
     {
-        _selectedDoorIndex = null;
-        _selectedPlayerSteamId = player.SteamId;
-        if (player.RoomIndex is { } rIdx)
-        {
-            _selectedRoomIndex = rIdx;
-        }
+        Select(playerSteamId: player.SteamId);
         await PushCanvasStateAsync();
     }
 
     private async Task SelectAndFocusPlayerAsync(string steamId)
     {
-        _selectedDoorIndex = null;
-        _selectedPlayerSteamId = steamId;
+        Select(playerSteamId: steamId);
         await PushCanvasStateAsync();
         if (_canvasInitialized && _mapModule is not null && SelectedPlayer is { } player && !IsOffGridRoom(player.RoomName))
         {
