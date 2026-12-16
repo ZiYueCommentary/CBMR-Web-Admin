@@ -77,7 +77,7 @@ Run WebPortal and the game server under the same OS account: only the account ru
 ### Prerequisites
 
 - A Windows CBMR server with [CCB](https://github.com/EasyT-T/ccb/releases) installed (follow its *Installing CCB* steps).
-- The [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) runtimes: the x86 .NET Runtime for CCB and the x64 ASP.NET Core Runtime for the portal.
+- The [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) runtimes, version 10.0.16 or a later .NET 10 security patch: the x86 .NET Runtime for CCB and the x64 ASP.NET Core Runtime for the portal. Both apps use the installed runtimes, so keep them patched separately from app updates.
 
 ### 1. Download
 
@@ -157,7 +157,7 @@ Stop the portal and the server, then extract both zips from the same new release
 
 ### Build from Source
 
-Building requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Building requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) version 10.0.405 or later within the .NET 10.0 line.
 
 ```shell
 git clone https://github.com/ZiYueCommentary/CBMR-Web-Admin.git
