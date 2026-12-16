@@ -908,6 +908,11 @@
   <data name="MapRoomPlayers" xml:space="preserve"><value>房间内玩家</value></data>
   <data name="MapConnectedRooms" xml:space="preserve"><value>相邻联通房间</value></data>
   <data name="MapDoorControls" xml:space="preserve"><value>门 #{0} 的控制</value></data>
+  <data name="MapSelectedDoor" xml:space="preserve"><value>选中门</value></data>
+  <data name="MapDoorStatus" xml:space="preserve"><value>门状态</value></data>
+  <data name="MapDoorBroken" xml:space="preserve"><value>已损坏</value></data>
+  <data name="MapDoorLocked" xml:space="preserve"><value>已上锁</value></data>
+  <data name="MapDoorUnlocked" xml:space="preserve"><value>未上锁</value></data>
   <data name="MapDoorOpen" xml:space="preserve"><value>开门</value></data>
   <data name="MapDoorClose" xml:space="preserve"><value>关门</value></data>
   <data name="MapDoorLock" xml:space="preserve"><value>上锁</value></data>

@@ -91,12 +91,16 @@ const instances = new WeakMap();
             height: 520,
             dragging: false,
             dragMoved: false,
+            pointerStartX: 0,
+            pointerStartY: 0,
             lastPointerX: 0,
             lastPointerY: 0,
+            hoveredDoorIndex: null,
             hoveredRoomIndex: null,
             hoveredPlayerSteamId: null,
             hitPlayers: [],
             hitRooms: [],
+            hitDoors: [],
             resizeObserver: null
         };
 
@@ -168,7 +172,16 @@ const instances = new WeakMap();
                     return { kind: 'room', id: String(r.index) };
                 }
             }
-            return null;
+            let closestDoor = null;
+            let closestDistance = Infinity;
+            for (const door of inst.hitDoors) {
+                const distance = Math.hypot(sx - door.x, sy - door.y);
+                if (distance <= door.radius && distance < closestDistance) {
+                    closestDoor = door.index;
+                    closestDistance = distance;
+                }
+            }
+            return closestDoor === null ? null : { kind: 'door', id: String(closestDoor) };
         };
 
         inst.onWheel = (e) => {
@@ -184,6 +197,8 @@ const instances = new WeakMap();
             if (e.button !== 0) return;
             inst.dragging = true;
             inst.dragMoved = false;
+            inst.pointerStartX = e.clientX;
+            inst.pointerStartY = e.clientY;
             inst.lastPointerX = e.clientX;
             inst.lastPointerY = e.clientY;
             canvas.setPointerCapture(e.pointerId);
@@ -198,7 +213,7 @@ const instances = new WeakMap();
             if (inst.dragging) {
                 const dx = e.clientX - inst.lastPointerX;
                 const dy = e.clientY - inst.lastPointerY;
-                if (Math.hypot(dx, dy) > 2) inst.dragMoved = true;
+                if (Math.hypot(e.clientX - inst.pointerStartX, e.clientY - inst.pointerStartY) > 2) inst.dragMoved = true;
                 inst.offsetX += dx;
                 inst.offsetY += dy;
                 inst.lastPointerX = e.clientX;
@@ -210,10 +225,13 @@ const instances = new WeakMap();
             const hit = inst.hitTest(sx, sy);
             const nextHoverPlayer = hit?.kind === 'player' ? hit.id : null;
             const nextHoverRoom = hit?.kind === 'room' ? Number(hit.id) : null;
+            const nextHoverDoor = hit?.kind === 'door' ? Number(hit.id) : null;
             canvas.style.cursor = hit ? 'pointer' : 'grab';
-            if (nextHoverPlayer !== inst.hoveredPlayerSteamId || nextHoverRoom !== inst.hoveredRoomIndex) {
+            if (nextHoverPlayer !== inst.hoveredPlayerSteamId || nextHoverRoom !== inst.hoveredRoomIndex ||
+                nextHoverDoor !== inst.hoveredDoorIndex) {
                 inst.hoveredPlayerSteamId = nextHoverPlayer;
                 inst.hoveredRoomIndex = nextHoverRoom;
+                inst.hoveredDoorIndex = nextHoverDoor;
                 inst.render();
             }
         };
@@ -228,7 +246,7 @@ const instances = new WeakMap();
             const hit = inst.hitTest(sx, sy);
             canvas.style.cursor = hit ? 'pointer' : 'grab';
 
-            if (!inst.dragMoved && inst.dotNetRef) {
+            if (e.type === 'pointerup' && !inst.dragMoved && inst.dotNetRef) {
                 if (hit) {
                     inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', hit.kind, hit.id);
                 } else {
@@ -265,6 +283,7 @@ const instances = new WeakMap();
 
             inst.hitPlayers = [];
             inst.hitRooms = [];
+            inst.hitDoors = [];
 
             const state = inst.state;
             if (!state || !state.rooms || state.rooms.length === 0) {
@@ -304,7 +323,8 @@ const instances = new WeakMap();
 
                 const isHighlighted =
                     state.selectedRoomIndex === from.index ||
-                    state.selectedRoomIndex === to.index;
+                    state.selectedRoomIndex === to.index ||
+                    (options.showDoors && conn.doorIndex != null && state.selectedDoorIndex === conn.doorIndex);
 
                 ctx.strokeStyle = isHighlighted ? '#0d6efd' : '#8d99a6';
                 ctx.lineWidth = isHighlighted ? Math.max(1.8, Math.min(3.5, spacingPx * 0.06)) : Math.max(1, Math.min(2.2, spacingPx * 0.04));
@@ -317,10 +337,11 @@ const instances = new WeakMap();
                     const door = doorByIndex.get(conn.doorIndex);
                     const mx = (p1.x + p2.x) / 2;
                     const my = (p1.y + p2.y) / 2;
-                    const size = Math.min(Math.max(spacingPx * 0.14, 5), 11);
+                    const size = Math.min(Math.max(spacingPx * 0.16, 7), 13);
 
                     let color = '#6c757d'; // closed
                     if (door) {
+                        inst.hitDoors.push({ index: door.index, x: mx, y: my, radius: Math.max(10, size / 2 + 4) });
                         if (door.isBroken || door.lockState !== 0) {
                             color = '#dc3545'; // locked or broken
                         } else if (door.isOpened) {
@@ -333,6 +354,11 @@ const instances = new WeakMap();
                     ctx.lineWidth = 1.5;
                     ctx.fillRect(mx - size / 2, my - size / 2, size, size);
                     ctx.strokeRect(mx - size / 2, my - size / 2, size, size);
+                    if (state.selectedDoorIndex === conn.doorIndex || inst.hoveredDoorIndex === conn.doorIndex) {
+                        ctx.strokeStyle = '#0d6efd';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(mx - size / 2 - 2, my - size / 2 - 2, size + 4, size + 4);
+                    }
                 }
             }
 

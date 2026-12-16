@@ -195,6 +195,48 @@
     </div>
 
     <aside class="map-sidebar">
+        @if (SelectedDoor is { } selectedDoor && SelectedDoorRooms is { } doorRooms)
+        {
+            <section class="map-panel">
+                <h2 class="map-panel-title">@Localizer["MapSelectedDoor"] #@selectedDoor.Index</h2>
+                <dl class="map-meta mb-2">
+                    <dt>@Localizer["MapConnectedRooms"]</dt>
+                    <dd>@GetRoomName(doorRooms.From) ↔ @GetRoomName(doorRooms.To)</dd>
+                    <dt>@Localizer["MapDoorStatus"]</dt>
+                    <dd class="d-flex flex-wrap align-items-center gap-1">
+                        <span class="legend-dot @GetDoorDotClass(selectedDoor)"></span>
+                        @if (selectedDoor.IsBroken)
+                        {
+                            @Localizer["MapDoorBroken"]
+                        }
+                        else
+                        {
+                            @Localizer[selectedDoor.IsOpened ? "MapLegendDoorOpen" : "MapLegendDoorClosed"]
+                            <span>·</span>
+                            @Localizer[selectedDoor.LockState == 0 ? "MapDoorUnlocked" : "MapDoorLocked"]
+                        }
+                    </dd>
+                </dl>
+                @if (!selectedDoor.IsBroken && _layout.LayoutId != Guid.Empty)
+                {
+                    MapDoorAction openAction = selectedDoor.IsOpened ? MapDoorAction.Close : MapDoorAction.Open;
+                    MapDoorAction lockAction = selectedDoor.LockState == 0 ? MapDoorAction.Lock : MapDoorAction.Unlock;
+                    Guid layoutId = _layout.LayoutId;
+                    bool disabled = !ConnectionState.IsConnected || _errorMessage is not null || _pendingDoors.Contains(selectedDoor.Index);
+                    <div class="btn-group btn-group-sm" role="group" aria-label="@Localizer["MapDoorControls", selectedDoor.Index]">
+                        <button type="button" class="btn btn-outline-primary" disabled="@disabled"
+                                @onclick="() => SetDoorAsync(layoutId, selectedDoor.Index, openAction)">
+                            @Localizer[$"MapDoor{openAction}"]
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" disabled="@disabled"
+                                @onclick="() => SetDoorAsync(layoutId, selectedDoor.Index, lockAction)">
+                            @Localizer[$"MapDoor{lockAction}"]
+                        </button>
+                    </div>
+                }
+            </section>
+        }
+
         <section class="map-panel">
             <h2 class="map-panel-title">@Localizer["MapSelectedPlayer"]</h2>
             @if (SelectedPlayer is { } player)
@@ -308,37 +350,18 @@
                     <div class="small text-muted mb-1">@Localizer["MapConnectedRooms"]</div>
                     @if (GetConnectedRooms(room.Index) is { Count: > 0 } neighbors)
                     {
-                        <div class="d-grid gap-2">
+                        <div class="d-flex flex-wrap gap-1">
                             @foreach ((MapRoomNode neighbor, MapDoorState? door) in neighbors)
                             {
-                                <div class="d-flex flex-wrap align-items-center gap-1">
-                                    <button type="button"
-                                            class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1"
-                                            @onclick="() => SelectAndFocusRoomAsync(neighbor.Index)">
-                                        @if (door is not null)
-                                        {
-                                            <span class="legend-dot @GetDoorDotClass(door)"></span>
-                                        }
-                                        <span>@(string.IsNullOrWhiteSpace(neighbor.Name) ? $"#{neighbor.Index}" : neighbor.Name)</span>
-                                    </button>
-                                    @if (door is { IsBroken: false } && _layout.LayoutId != Guid.Empty)
+                                <button type="button"
+                                        class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1"
+                                        @onclick="() => SelectAndFocusRoomAsync(neighbor.Index)">
+                                    @if (door is not null)
                                     {
-                                        MapDoorAction openAction = door.IsOpened ? MapDoorAction.Close : MapDoorAction.Open;
-                                        MapDoorAction lockAction = door.LockState == 0 ? MapDoorAction.Lock : MapDoorAction.Unlock;
-                                        Guid layoutId = _layout.LayoutId;
-                                        bool disabled = !ConnectionState.IsConnected || _errorMessage is not null || _pendingDoors.Contains(door.Index);
-                                        <div class="btn-group btn-group-sm" role="group" aria-label="@Localizer["MapDoorControls", door.Index]">
-                                            <button type="button" class="btn btn-outline-primary py-0 px-2" disabled="@disabled"
-                                                    @onclick="() => SetDoorAsync(layoutId, door.Index, openAction)">
-                                                @Localizer[$"MapDoor{openAction}"]
-                                            </button>
-                                            <button type="button" class="btn btn-outline-primary py-0 px-2" disabled="@disabled"
-                                                    @onclick="() => SetDoorAsync(layoutId, door.Index, lockAction)">
-                                                @Localizer[$"MapDoor{lockAction}"]
-                                            </button>
-                                        </div>
+                                        <span class="legend-dot @GetDoorDotClass(door)"></span>
                                     }
-                                </div>
+                                    <span>@GetRoomName(neighbor)</span>
+                                </button>
                             }
                         </div>
                     }
@@ -377,6 +400,7 @@
 
     private string? _selectedPlayerSteamId;
     private int? _selectedRoomIndex;
+    private int? _selectedDoorIndex;
     private readonly HashSet<string> _pendingKicks = [];
     private readonly HashSet<int> _pendingDoors = [];
 
@@ -429,6 +453,24 @@
             ? null
             : _layout.Rooms.FirstOrDefault(r => r.Index == _selectedRoomIndex.Value);
 
+    private MapDoorState? SelectedDoor =>
+        _showDoors && _selectedDoorIndex is { } index ? _snapshot.Doors.FirstOrDefault(d => d.Index == index) : null;
+
+    private (MapRoomNode From, MapRoomNode To)? SelectedDoorRooms
+    {
+        get
+        {
+            if (_selectedDoorIndex is not { } index) return null;
+            MapConnection? connection = _layout.Connections.FirstOrDefault(c => c.DoorIndex == index);
+            if (connection is null) return null;
+            MapRoomNode? from = _layout.Rooms.FirstOrDefault(r => r.Index == connection.FromRoomIndex);
+            MapRoomNode? to = _layout.Rooms.FirstOrDefault(r => r.Index == connection.ToRoomIndex);
+            return from is not null && to is not null && !IsOffGridRoom(from.Name) && !IsOffGridRoom(to.Name)
+                ? (from, to)
+                : null;
+        }
+    }
+
     private bool _wasConnected;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -437,7 +479,7 @@
 
         try
         {
-            _mapModule = await Js.InvokeAsync<IJSObjectReference>("import", "./facility-map.js?v=2");
+            _mapModule = await Js.InvokeAsync<IJSObjectReference>("import", "./facility-map.js?v=3");
             if (_disposed)
             {
                 await _mapModule.DisposeAsync();
@@ -487,6 +529,7 @@
                                 _snapshot = new MapSnapshotResponse();
                                 _selectedPlayerSteamId = null;
                                 _selectedRoomIndex = null;
+                                _selectedDoorIndex = null;
                                 await PushCanvasStateAsync();
                                 StateHasChanged();
                             }
@@ -534,7 +577,9 @@
         {
             if (forceLayoutRefresh || _layout.Rooms.Count == 0)
             {
-                _layout = await MapCache.GetLayoutAsync(forceLayoutRefresh);
+                MapLayoutResponse layout = await MapCache.GetLayoutAsync(forceLayoutRefresh);
+                if (layout.LayoutId != _layout.LayoutId) _selectedDoorIndex = null;
+                _layout = layout;
             }
 
             _snapshot = await MapCache.GetSnapshotAsync(forceSnapshotRefresh);
@@ -547,6 +592,10 @@
             if (_selectedRoomIndex is not null && SelectedRoom is null)
             {
                 _selectedRoomIndex = null;
+            }
+            if (_selectedDoorIndex is not null && (SelectedDoor is null || SelectedDoorRooms is null))
+            {
+                _selectedDoorIndex = null;
             }
         }
         catch (Exception exception)
@@ -621,6 +670,7 @@
             },
             selectedPlayerSteamId = _selectedPlayerSteamId,
             selectedRoomIndex = _selectedRoomIndex,
+            selectedDoorIndex = _selectedDoorIndex,
             emptyText = Localizer["MapEmptyState"].Value
         };
 
@@ -639,7 +689,13 @@
     [JSInvokable]
     public async Task OnMapSelectionChanged(string kind, string id)
     {
-        if (kind == "player")
+        _selectedDoorIndex = null;
+        if (kind == "door" && int.TryParse(id, out int doorIndex))
+        {
+            _selectedDoorIndex = doorIndex;
+            if (SelectedDoor is null || SelectedDoorRooms is null) _selectedDoorIndex = null;
+        }
+        else if (kind == "player")
         {
             _selectedPlayerSteamId = id;
             if (SelectedPlayer?.RoomIndex is { } roomIdx)
@@ -676,6 +732,7 @@
     private async Task OnShowDoorsChangedAsync(ChangeEventArgs e)
     {
         _showDoors = e.Value is bool b && b;
+        if (!_showDoors) _selectedDoorIndex = null;
         await PushCanvasStateAsync();
     }
 
@@ -699,6 +756,7 @@
 
     private async Task SelectAndFocusRoomAsync(int roomIndex)
     {
+        _selectedDoorIndex = null;
         _selectedRoomIndex = roomIndex;
         await PushCanvasStateAsync();
         if (_canvasInitialized && _mapModule is not null && SelectedRoom is { } room && !IsOffGridRoom(room.Name))
@@ -709,12 +767,14 @@
 
     private async Task SelectRoomOnlyAsync(int roomIndex)
     {
+        _selectedDoorIndex = null;
         _selectedRoomIndex = roomIndex;
         await PushCanvasStateAsync();
     }
 
     private async Task SelectOffGridPlayerAsync(MapPlayerMarker player)
     {
+        _selectedDoorIndex = null;
         _selectedPlayerSteamId = player.SteamId;
         if (player.RoomIndex is { } rIdx)
         {
@@ -725,6 +785,7 @@
 
     private async Task SelectAndFocusPlayerAsync(string steamId)
     {
+        _selectedDoorIndex = null;
         _selectedPlayerSteamId = steamId;
         await PushCanvasStateAsync();
         if (_canvasInitialized && _mapModule is not null && SelectedPlayer is { } player && !IsOffGridRoom(player.RoomName))
@@ -853,6 +914,9 @@
         0 => "zone-badge-lcz",
         _ => "text-bg-secondary"
     };
+
+    private static string GetRoomName(MapRoomNode room) =>
+        string.IsNullOrWhiteSpace(room.Name) ? $"#{room.Index}" : room.Name;
 
     private static string GetDoorDotClass(MapDoorState door)
     {
