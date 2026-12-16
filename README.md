@@ -20,34 +20,45 @@ Translation: https://weblate.ziyuesinicization.site/engage/cbmr-web-admin/
 
 - **Manage the server from a browser.** Broadcast to players, fix the elevator, clear dropped items, and restart the server without launching the game.
 - **Moderate players in one place.** See who's online, follow live chat, kick or ban players, and mute text or voice chat separately.
+- **See the facility in real time.** Follow live player positions and inspect rooms and doors on the map. Open, close, lock, or unlock doors from the portal.
+- **Manage in-game votes.** Configure player-initiated kick votes, start yes/no polls as an admin, and review the results.
 - **Follow up on in-game reports.** Players submit reports with `/report`. Admins can filter the queue and reply from the portal; offline players receive replies when they return.
-- **Reach players as they join.** Publish announcements with an expiry date. Players see unread, unexpired announcements as in-game pop-ups on join.
+- **Reach players as they join.** Publish announcements and choose when they expire, or expire them early. Players see unread, active announcements as in-game pop-ups on join.
+- **Set your portal language and time zone.** Choose both in your account settings or use the browser defaults.
 - **Share admin access without sharing an account.** The primary admin manages individual accounts. The audit log shows who performed admin actions, and the session log tracks player joins and departures.
 
 See the [feature table](docs/FEATURES.md) for a role-by-role reference and the [AI project prompt](docs/AI_PROMPT.md) for a reusable project brief. Update both when user-facing features or permissions change.
 
 ## Screenshots
 
-These screenshots show the actual web portal with fictional players, Steam IDs, reports, and announcements.
+These screenshots show the actual web portal with fictional players, Steam IDs, map activity, votes, reports, and announcements.
 
 **Central Console** — Broadcast, maintain the map, and restart the server.
 
 ![Central Console with player communication, map maintenance, moderation, and restart controls](docs/screenshots/central-console.png)
 
 <details>
-<summary>See the Players, Reports, and Announcements pages</summary>
+<summary>See the Players, Facility Map, Game Votes, Reports, and Announcements pages</summary>
 
 **Players** — See who's online and take action from the player list.
 
 ![Online players with fictional Steam IDs and Ban, Mute, and Kick controls](docs/screenshots/players.png)
 
+**Facility Map** — Follow live player positions, inspect room connections, and control doors.
+
+![Facility map showing color-coded zones, player markers, door states, and controls for a selected door](docs/screenshots/facility-map.png)
+
+**Game Votes** — Review player-initiated kick votes and run admin polls.
+
+![Active kick vote and yes/no poll with vote totals and admin actions](docs/screenshots/game-votes.png)
+
 **Reports** — Filter incoming reports, track their status, and reply.
 
 ![Pending reports with search filters and reply buttons](docs/screenshots/reports.png)
 
-**Announcements** — Create and edit in-game notices and check their expiry.
+**Announcements** — Create and edit in-game notices, check their expiry, or expire them early.
 
-![Announcement list showing active and expired notices](docs/screenshots/announcements.png)
+![Active announcements with expiry dates, an Expired tab, and Expire early controls](docs/screenshots/announcements.png)
 
 </details>
 
