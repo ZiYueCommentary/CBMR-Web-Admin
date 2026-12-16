@@ -147,20 +147,19 @@ public class Program
 
     private static bool ConfigureStaticWebAssets(WebApplicationBuilder builder)
     {
-        if (builder.Environment.IsDevelopment())
-            return true;
-
         string manifestPrefix = Path.Combine(AppContext.BaseDirectory, builder.Environment.ApplicationName);
         string endpointsPath = manifestPrefix + ".staticwebassets.endpoints.json";
         if (!File.Exists(endpointsPath))
-            return false;
+            return builder.Environment.IsDevelopment();
 
-        using (FileStream manifest = File.OpenRead(endpointsPath))
-        using (JsonDocument document = JsonDocument.Parse(manifest))
-        {
-            if (document.RootElement.GetProperty("ManifestType").GetString() == "Publish")
-                return true;
-        }
+        using FileStream manifest = File.OpenRead(endpointsPath);
+        using JsonDocument document = JsonDocument.Parse(manifest);
+        string? manifestType = document.RootElement.TryGetProperty("ManifestType", out JsonElement typeElement)
+            ? typeElement.GetString()
+            : null;
+
+        if (manifestType == "Publish")
+            return AreStaticAssetEndpointsCurrent(document.RootElement, builder.Environment.WebRootPath, null);
 
         string runtimePath = builder.Configuration[WebHostDefaults.StaticWebAssetsKey] ??
                              manifestPrefix + ".staticwebassets.runtime.json";
@@ -173,7 +172,106 @@ public class Program
                 .All(root => Directory.Exists(root.GetString())))
             return false;
 
-        builder.WebHost.UseStaticWebAssets();
+        if (!AreStaticAssetEndpointsCurrent(document.RootElement, builder.Environment.WebRootPath, runtimeDocument.RootElement))
+            return false;
+
+        if (!builder.Environment.IsDevelopment())
+            builder.WebHost.UseStaticWebAssets();
         return true;
+    }
+
+    private static bool AreStaticAssetEndpointsCurrent(JsonElement endpointsManifest, string? webRootPath, JsonElement? runtimeManifest)
+    {
+        if (!endpointsManifest.TryGetProperty("Endpoints", out JsonElement endpoints) ||
+            endpoints.ValueKind != JsonValueKind.Array)
+            return false;
+
+        string[]? contentRoots = null;
+        JsonElement runtimeRoot = default;
+        if (runtimeManifest is { } runtime &&
+            runtime.TryGetProperty("ContentRoots", out JsonElement rootsElement) &&
+            runtime.TryGetProperty("Root", out runtimeRoot))
+        {
+            contentRoots = rootsElement.EnumerateArray()
+                .Select(root => root.GetString() ?? string.Empty)
+                .ToArray();
+        }
+
+        foreach (JsonElement endpoint in endpoints.EnumerateArray())
+        {
+            if (!endpoint.TryGetProperty("AssetFile", out JsonElement assetFileElement) ||
+                assetFileElement.GetString() is not { Length: > 0 } assetFile)
+                continue;
+
+            long? expectedLength = GetDeclaredContentLength(endpoint);
+            if (expectedLength is null)
+                continue;
+
+            if (!string.IsNullOrEmpty(webRootPath))
+            {
+                string webRootFile = Path.Combine(webRootPath, assetFile.Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(webRootFile) && new FileInfo(webRootFile).Length != expectedLength.Value)
+                    return false;
+            }
+
+            string? resolvedPath = ResolveStaticAssetPath(assetFile, contentRoots, runtimeRoot, webRootPath);
+            if (resolvedPath is null || !File.Exists(resolvedPath) || new FileInfo(resolvedPath).Length != expectedLength.Value)
+                return false;
+        }
+
+        return true;
+    }
+
+    private static long? GetDeclaredContentLength(JsonElement endpoint)
+    {
+        if (!endpoint.TryGetProperty("ResponseHeaders", out JsonElement headers) ||
+            headers.ValueKind != JsonValueKind.Array)
+            return null;
+
+        foreach (JsonElement header in headers.EnumerateArray())
+        {
+            if (header.TryGetProperty("Name", out JsonElement name) &&
+                string.Equals(name.GetString(), "Content-Length", StringComparison.OrdinalIgnoreCase) &&
+                header.TryGetProperty("Value", out JsonElement value) &&
+                long.TryParse(value.GetString(), out long length))
+                return length;
+        }
+
+        return null;
+    }
+
+    private static string? ResolveStaticAssetPath(string assetFile, string[]? contentRoots, JsonElement runtimeRoot, string? webRootPath)
+    {
+        if (contentRoots is not null && runtimeRoot.ValueKind == JsonValueKind.Object)
+        {
+            JsonElement current = runtimeRoot;
+            bool matched = true;
+            foreach (string segment in assetFile.Split('/', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!current.TryGetProperty("Children", out JsonElement children) ||
+                    children.ValueKind != JsonValueKind.Object ||
+                    !children.TryGetProperty(segment, out current))
+                {
+                    matched = false;
+                    break;
+                }
+            }
+
+            if (matched &&
+                current.TryGetProperty("Asset", out JsonElement asset) &&
+                asset.ValueKind == JsonValueKind.Object &&
+                asset.TryGetProperty("ContentRootIndex", out JsonElement indexElement) &&
+                asset.TryGetProperty("SubPath", out JsonElement subPathElement) &&
+                indexElement.TryGetInt32(out int rootIndex) &&
+                rootIndex >= 0 && rootIndex < contentRoots.Length &&
+                subPathElement.GetString() is { Length: > 0 } subPath)
+            {
+                return Path.Combine(contentRoots[rootIndex], subPath.Replace('/', Path.DirectorySeparatorChar));
+            }
+        }
+
+        return string.IsNullOrEmpty(webRootPath)
+            ? null
+            : Path.Combine(webRootPath, assetFile.Replace('/', Path.DirectorySeparatorChar));
     }
 }
