@@ -89,7 +89,7 @@ const instances = new WeakMap();
             offsetY: 0,
             width: 800,
             height: 520,
-            dragging: false,
+            dragPointerId: null,
             dragMoved: false,
             pointerStartX: 0,
             pointerStartY: 0,
@@ -193,9 +193,66 @@ const instances = new WeakMap();
             inst.zoomAround(sx, sy, factor);
         };
 
+        const touches = new Map();
+        let touchStart = null;
+        let touchMoved = false;
+        const touchSlop = 6;
+
+        const selectHit = (hit) => {
+            inst.dotNetRef?.invokeMethodAsync('OnMapSelectionChanged', hit?.kind ?? 'none', hit?.id ?? '');
+        };
+
+        const moveTouch = (e) => {
+            const previous = touches.get(e.pointerId);
+            if (!previous) return;
+            const current = { x: e.clientX, y: e.clientY };
+            touches.set(e.pointerId, current);
+            if (touches.size === 1) {
+                const from = touchMoved ? previous : touchStart;
+                const dx = current.x - from.x;
+                const dy = current.y - from.y;
+                if (!touchMoved && Math.hypot(dx, dy) <= touchSlop) return;
+                touchMoved = true;
+                inst.offsetX += dx;
+                inst.offsetY += dy;
+                inst.render();
+                return;
+            }
+
+            const [firstId, secondId] = touches.keys();
+            if (e.pointerId !== firstId && e.pointerId !== secondId) return;
+            const other = touches.get(e.pointerId === firstId ? secondId : firstId);
+            const prevDistance = Math.hypot(previous.x - other.x, previous.y - other.y);
+            const distance = Math.hypot(current.x - other.x, current.y - other.y);
+            const factor = Math.max(distance, 1) / Math.max(prevDistance, 1);
+            const rect = canvas.getBoundingClientRect();
+            inst.offsetX += (current.x - previous.x) / 2;
+            inst.offsetY += (current.y - previous.y) / 2;
+            if (factor === 1) {
+                inst.render();
+            } else {
+                inst.zoomAround((current.x + other.x) / 2 - rect.left, (current.y + other.y) / 2 - rect.top, factor);
+            }
+        };
+
         inst.onPointerDown = (e) => {
             if (e.button !== 0) return;
-            inst.dragging = true;
+            if (e.pointerType === 'touch') {
+                if (inst.dragPointerId !== null) return;
+                const point = { x: e.clientX, y: e.clientY };
+                if (touches.size === 0) {
+                    touchStart = point;
+                    touchMoved = false;
+                } else {
+                    touchMoved = true;
+                }
+                touches.set(e.pointerId, point);
+                canvas.setPointerCapture(e.pointerId);
+                return;
+            }
+
+            if (touches.size > 0 || inst.dragPointerId !== null) return;
+            inst.dragPointerId = e.pointerId;
             inst.dragMoved = false;
             inst.pointerStartX = e.clientX;
             inst.pointerStartY = e.clientY;
@@ -206,11 +263,18 @@ const instances = new WeakMap();
         };
 
         inst.onPointerMove = (e) => {
+            if (e.pointerType === 'touch') {
+                moveTouch(e);
+                return;
+            }
+            if (touches.size > 0) return;
+
             const rect = canvas.getBoundingClientRect();
             const sx = e.clientX - rect.left;
             const sy = e.clientY - rect.top;
 
-            if (inst.dragging) {
+            if (inst.dragPointerId !== null) {
+                if (e.pointerId !== inst.dragPointerId) return;
                 const dx = e.clientX - inst.lastPointerX;
                 const dy = e.clientY - inst.lastPointerY;
                 if (Math.hypot(e.clientX - inst.pointerStartX, e.clientY - inst.pointerStartY) > 2) inst.dragMoved = true;
@@ -237,8 +301,18 @@ const instances = new WeakMap();
         };
 
         inst.onPointerUp = (e) => {
-            if (!inst.dragging) return;
-            inst.dragging = false;
+            if (e.pointerType === 'touch') {
+                if (!touches.delete(e.pointerId)) return;
+                if (touches.size === 0 && e.type === 'pointerup' && !touchMoved &&
+                    Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) <= touchSlop) {
+                    const rect = canvas.getBoundingClientRect();
+                    selectHit(inst.hitTest(e.clientX - rect.left, e.clientY - rect.top));
+                }
+                return;
+            }
+
+            if (e.pointerId !== inst.dragPointerId) return;
+            inst.dragPointerId = null;
             try { canvas.releasePointerCapture(e.pointerId); } catch { }
             const rect = canvas.getBoundingClientRect();
             const sx = e.clientX - rect.left;
@@ -246,12 +320,8 @@ const instances = new WeakMap();
             const hit = inst.hitTest(sx, sy);
             canvas.style.cursor = hit ? 'pointer' : 'grab';
 
-            if (e.type === 'pointerup' && !inst.dragMoved && inst.dotNetRef) {
-                if (hit) {
-                    inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', hit.kind, hit.id);
-                } else {
-                    inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', 'none', '');
-                }
+            if (e.type === 'pointerup' && !inst.dragMoved) {
+                selectHit(hit);
             }
         };
 
@@ -515,6 +585,7 @@ const instances = new WeakMap();
         canvas.addEventListener('pointermove', inst.onPointerMove);
         canvas.addEventListener('pointerup', inst.onPointerUp);
         canvas.addEventListener('pointercancel', inst.onPointerUp);
+        canvas.addEventListener('lostpointercapture', inst.onPointerUp);
 
         inst.resizeObserver = new ResizeObserver(() => inst.resize());
         inst.resizeObserver.observe(canvas);
@@ -593,6 +664,7 @@ const instances = new WeakMap();
         canvas.removeEventListener('pointermove', inst.onPointerMove);
         canvas.removeEventListener('pointerup', inst.onPointerUp);
         canvas.removeEventListener('pointercancel', inst.onPointerUp);
+        canvas.removeEventListener('lostpointercapture', inst.onPointerUp);
         if (inst.resizeObserver) inst.resizeObserver.disconnect();
         instances.delete(canvas);
     }
