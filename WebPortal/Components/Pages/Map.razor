@@ -481,7 +481,7 @@
 
         try
         {
-            _mapModule = await Js.InvokeAsync<IJSObjectReference>("import", "./facility-map.js?v=3");
+            _mapModule = await Js.InvokeAsync<IJSObjectReference>("import", "./facility-map.js?v=4");
             if (_disposed)
             {
                 await _mapModule.DisposeAsync();
