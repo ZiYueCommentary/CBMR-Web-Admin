@@ -333,7 +333,7 @@
                             @foreach (MapPlayerMarker p in roomPlayers)
                             {
                                 <button type="button"
-                                        class="btn btn-outline-success btn-sm py-0 px-2"
+                                        class="btn btn-sm py-0 px-2 @(p.IsDead || p.SpectateMode != 0 ? "btn-outline-secondary" : "btn-outline-success")"
                                         @onclick="() => SelectAndFocusPlayerAsync(p.SteamId)">
                                     @p.Name
                                 </button>
