@@ -26,43 +26,45 @@
 }
 else if (_webPlayers is not null)
 {
-    <table class="table">
-        <thead>
-        <tr>
-            <th>@Localizer["Index"]</th>
-            <th>@Localizer["Name"]</th>
-            <th>@Localizer["SteamID"]</th>
-            <th>@Localizer["Operations"]</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (WebPlayer player in _webPlayers)
-        {
-            <tr @key="player.SteamId">
-                <td>@player.Index</td>
-                <td>@player.Name</td>
-                <td>@player.SteamId</td>
-                <td>
-                    <div class="btn-group" role="group">
-                        <BanPlayerModalButton Player="player"/>
-                        <MutePlayerModalButton Player="player"/>
-                        <button type="button"
-                                class="btn btn-warning"
-                                disabled="@_pendingKicks.Contains(player.SteamId)"
-                                @onclick="() => KickPlayerAsync(player)">
-                            @Localizer["Kick"]
-                        </button>
-                    </div>
-                </td>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="@Localizer["PlayersOnline"]">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>@Localizer["Index"]</th>
+                <th>@Localizer["Name"]</th>
+                <th>@Localizer["SteamID"]</th>
+                <th>@Localizer["Operations"]</th>
             </tr>
-        }
-        </tbody>
-        <tfoot>
-        <tr>
-            <td colspan="4">@Localizer["PlayersInTotal", _webPlayers.Count]</td>
-        </tr>
-        </tfoot>
-    </table>
+            </thead>
+            <tbody>
+            @foreach (WebPlayer player in _webPlayers)
+            {
+                <tr @key="player.SteamId">
+                    <td>@player.Index</td>
+                    <td>@player.Name</td>
+                    <td>@player.SteamId</td>
+                    <td>
+                        <div class="btn-group text-nowrap" role="group">
+                            <BanPlayerModalButton Player="player"/>
+                            <MutePlayerModalButton Player="player"/>
+                            <button type="button"
+                                    class="btn btn-warning"
+                                    disabled="@_pendingKicks.Contains(player.SteamId)"
+                                    @onclick="() => KickPlayerAsync(player)">
+                                @Localizer["Kick"]
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+            <tfoot>
+            <tr>
+                <td colspan="4">@Localizer["PlayersInTotal", _webPlayers.Count]</td>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
 }
 
 @code {
