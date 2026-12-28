@@ -157,7 +157,7 @@ Stop the portal and the server, then extract both zips from the same new release
 
 ### Build from Source
 
-Building requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) version 10.0.405 or later within the .NET 10.0 line.
+Building requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) version 10.0.116 or later within the .NET 10.0 line (for example, `10.0.116` from Linux distribution packages or `10.0.405` from Microsoft, both shipping .NET 10.0.16).
 
 ```shell
 git clone https://github.com/ZiYueCommentary/CBMR-Web-Admin.git
