@@ -91,6 +91,12 @@ const instances = new WeakMap();
             height: 520,
             dragging: false,
             dragMoved: false,
+            pinching: false,
+            hadPinch: false,
+            activePointers: new Map(),
+            lastPinchDistance: 0,
+            lastPinchMidX: 0,
+            lastPinchMidY: 0,
             pointerStartX: 0,
             pointerStartY: 0,
             lastPointerX: 0,
@@ -193,35 +199,94 @@ const instances = new WeakMap();
             inst.zoomAround(sx, sy, factor);
         };
 
+        inst.getPinchMetrics = () => {
+            const pts = Array.from(inst.activePointers.values());
+            if (pts.length < 2) return null;
+            const [p1, p2] = pts;
+            return {
+                midX: (p1.x + p2.x) / 2,
+                midY: (p1.y + p2.y) / 2,
+                distance: Math.hypot(p2.x - p1.x, p2.y - p1.y)
+            };
+        };
+
+        inst.onGesture = (e) => {
+            e.preventDefault();
+        };
+
         inst.onPointerDown = (e) => {
-            if (e.button !== 0) return;
-            inst.dragging = true;
-            inst.dragMoved = false;
-            inst.pointerStartX = e.clientX;
-            inst.pointerStartY = e.clientY;
-            inst.lastPointerX = e.clientX;
-            inst.lastPointerY = e.clientY;
-            canvas.setPointerCapture(e.pointerId);
-            canvas.style.cursor = 'grabbing';
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            inst.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            try { canvas.setPointerCapture(e.pointerId); } catch { }
+
+            if (inst.activePointers.size === 1) {
+                inst.dragging = true;
+                inst.dragMoved = false;
+                inst.pinching = false;
+                inst.hadPinch = false;
+                inst.pointerStartX = e.clientX;
+                inst.pointerStartY = e.clientY;
+                inst.lastPointerX = e.clientX;
+                inst.lastPointerY = e.clientY;
+                canvas.style.cursor = 'grabbing';
+            } else if (inst.activePointers.size >= 2) {
+                const pinch = inst.getPinchMetrics();
+                inst.dragging = false;
+                inst.pinching = true;
+                inst.hadPinch = true;
+                inst.dragMoved = true;
+                if (pinch) {
+                    inst.lastPinchDistance = pinch.distance;
+                    inst.lastPinchMidX = pinch.midX;
+                    inst.lastPinchMidY = pinch.midY;
+                }
+            }
         };
 
         inst.onPointerMove = (e) => {
             const rect = canvas.getBoundingClientRect();
-            const sx = e.clientX - rect.left;
-            const sy = e.clientY - rect.top;
 
-            if (inst.dragging) {
-                const dx = e.clientX - inst.lastPointerX;
-                const dy = e.clientY - inst.lastPointerY;
-                if (Math.hypot(e.clientX - inst.pointerStartX, e.clientY - inst.pointerStartY) > 2) inst.dragMoved = true;
-                inst.offsetX += dx;
-                inst.offsetY += dy;
-                inst.lastPointerX = e.clientX;
-                inst.lastPointerY = e.clientY;
-                inst.render();
-                return;
+            if (inst.activePointers.has(e.pointerId)) {
+                inst.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                if (inst.activePointers.size >= 2) {
+                    const pinch = inst.getPinchMetrics();
+                    if (pinch) {
+                        if (inst.pinching && inst.lastPinchDistance > 0 && pinch.distance > 0) {
+                            inst.offsetX += pinch.midX - inst.lastPinchMidX;
+                            inst.offsetY += pinch.midY - inst.lastPinchMidY;
+                            const sx = pinch.midX - rect.left;
+                            const sy = pinch.midY - rect.top;
+                            inst.zoomAround(sx, sy, pinch.distance / inst.lastPinchDistance);
+                        }
+                        inst.pinching = true;
+                        inst.lastPinchDistance = pinch.distance;
+                        inst.lastPinchMidX = pinch.midX;
+                        inst.lastPinchMidY = pinch.midY;
+                    }
+                    return;
+                }
+
+                if (inst.dragging) {
+                    const dx = e.clientX - inst.lastPointerX;
+                    const dy = e.clientY - inst.lastPointerY;
+                    const moveThreshold = e.pointerType === 'touch' ? 6 : 2;
+                    if (Math.hypot(e.clientX - inst.pointerStartX, e.clientY - inst.pointerStartY) > moveThreshold) {
+                        inst.dragMoved = true;
+                    }
+                    inst.offsetX += dx;
+                    inst.offsetY += dy;
+                    inst.lastPointerX = e.clientX;
+                    inst.lastPointerY = e.clientY;
+                    inst.render();
+                    return;
+                }
             }
 
+            if (e.pointerType === 'touch') return;
+
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
             const hit = inst.hitTest(sx, sy);
             const nextHoverPlayer = hit?.kind === 'player' ? hit.id : null;
             const nextHoverRoom = hit?.kind === 'room' ? Number(hit.id) : null;
@@ -237,16 +302,43 @@ const instances = new WeakMap();
         };
 
         inst.onPointerUp = (e) => {
-            if (!inst.dragging) return;
-            inst.dragging = false;
+            if (!inst.activePointers.has(e.pointerId)) return;
+            inst.activePointers.delete(e.pointerId);
             try { canvas.releasePointerCapture(e.pointerId); } catch { }
+
+            if (inst.activePointers.size >= 2) {
+                const pinch = inst.getPinchMetrics();
+                if (pinch) {
+                    inst.lastPinchDistance = pinch.distance;
+                    inst.lastPinchMidX = pinch.midX;
+                    inst.lastPinchMidY = pinch.midY;
+                }
+                return;
+            }
+
+            if (inst.activePointers.size === 1) {
+                const [remaining] = inst.activePointers.values();
+                inst.pinching = false;
+                inst.dragging = true;
+                inst.dragMoved = true;
+                inst.lastPointerX = remaining.x;
+                inst.lastPointerY = remaining.y;
+                return;
+            }
+
+            const shouldSelect = e.type === 'pointerup' && !inst.dragMoved && !inst.hadPinch && inst.dotNetRef;
+            inst.dragging = false;
+            inst.pinching = false;
+            inst.hadPinch = false;
+            inst.lastPinchDistance = 0;
+
             const rect = canvas.getBoundingClientRect();
             const sx = e.clientX - rect.left;
             const sy = e.clientY - rect.top;
             const hit = inst.hitTest(sx, sy);
             canvas.style.cursor = hit ? 'pointer' : 'grab';
 
-            if (e.type === 'pointerup' && !inst.dragMoved && inst.dotNetRef) {
+            if (shouldSelect) {
                 if (hit) {
                     inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', hit.kind, hit.id);
                 } else {
@@ -511,6 +603,8 @@ const instances = new WeakMap();
 
         canvas.style.cursor = 'grab';
         canvas.addEventListener('wheel', inst.onWheel, { passive: false });
+        canvas.addEventListener('gesturestart', inst.onGesture, { passive: false });
+        canvas.addEventListener('gesturechange', inst.onGesture, { passive: false });
         canvas.addEventListener('pointerdown', inst.onPointerDown);
         canvas.addEventListener('pointermove', inst.onPointerMove);
         canvas.addEventListener('pointerup', inst.onPointerUp);
@@ -589,6 +683,8 @@ const instances = new WeakMap();
         const inst = instances.get(canvas);
         if (!inst) return;
         canvas.removeEventListener('wheel', inst.onWheel);
+        canvas.removeEventListener('gesturestart', inst.onGesture);
+        canvas.removeEventListener('gesturechange', inst.onGesture);
         canvas.removeEventListener('pointerdown', inst.onPointerDown);
         canvas.removeEventListener('pointermove', inst.onPointerMove);
         canvas.removeEventListener('pointerup', inst.onPointerUp);
