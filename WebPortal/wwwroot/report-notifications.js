@@ -3,21 +3,47 @@
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     let enabled = true;
     let audio;
+    let unlockListenersAttached = false;
+
+    function detachUnlockListeners() {
+        if (!unlockListenersAttached) return;
+        unlockListenersAttached = false;
+        window.removeEventListener("click", unlockAudio, true);
+        window.removeEventListener("keydown", unlockAudio, true);
+    }
+
+    function ensureUnlockListeners() {
+        if (unlockListenersAttached || !AudioContext || audio?.state === "running") return;
+        unlockListenersAttached = true;
+        window.addEventListener("click", unlockAudio, true);
+        window.addEventListener("keydown", unlockAudio, true);
+    }
 
     function unlockAudio() {
-        if (!AudioContext || audio?.state === "running") return;
+        if (!AudioContext) {
+            detachUnlockListeners();
+            return;
+        }
+        if (audio?.state === "running") {
+            detachUnlockListeners();
+            return;
+        }
         try {
             audio ??= new AudioContext();
-            audio.resume().catch(() => {});
+            if (audio.state === "running") {
+                detachUnlockListeners();
+                return;
+            }
+            audio.resume().then(() => {
+                if (audio?.state === "running") detachUnlockListeners();
+            }).catch(() => {});
         } catch {
         }
     }
 
-    window.addEventListener("click", unlockAudio, true);
-    window.addEventListener("keydown", unlockAudio, true);
-
     window.reportNotifications = {
         isEnabled: () => {
+            ensureUnlockListeners();
             try {
                 return localStorage.getItem(preferenceKey) !== "false";
             } catch {
@@ -26,6 +52,7 @@
         },
         setEnabled: (value) => {
             enabled = value;
+            if (value) ensureUnlockListeners();
             try {
                 localStorage.setItem(preferenceKey, String(value));
             } catch {
