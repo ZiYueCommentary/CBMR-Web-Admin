@@ -46,9 +46,10 @@ public static partial class Listener
 
                 LogLevel logLevel = request.MessageType is PipeMessageType.Heartbeat or PipeMessageType.Chats
                     or PipeMessageType.Players or PipeMessageType.WhereAreYou or PipeMessageType.GetPlayerLanguage
-                    or PipeMessageType.ListBans or PipeMessageType.ListMutes or PipeMessageType.PlayerSessionLog
-                    or PipeMessageType.QueryPlayerSessionLog or PipeMessageType.QueryBans or PipeMessageType.ListExpiredMutes
-                    or PipeMessageType.ListRevokedMutes or PipeMessageType.GetMapLayout or PipeMessageType.GetMapSnapshot
+                    or PipeMessageType.GetPlayerLanguageProgress or PipeMessageType.ListBans or PipeMessageType.ListMutes
+                    or PipeMessageType.PlayerSessionLog or PipeMessageType.QueryPlayerSessionLog or PipeMessageType.QueryBans
+                    or PipeMessageType.ListExpiredMutes or PipeMessageType.ListRevokedMutes or PipeMessageType.GetMapLayout
+                    or PipeMessageType.GetMapSnapshot
                     ? LogLevel.Debug : LogLevel.Information;
                 logger.Log(logLevel, "Received Web Admin request: {RequestMessageType}", request.MessageType);
 
@@ -79,6 +80,7 @@ public static partial class Listener
                     PipeMessageType.RestartServer => await HandleRestartServerAsync(request, cancellationToken),
                     PipeMessageType.BanPlayer => await HandleBanPlayerAsync(request, databasePath, playerLanguage, moderationCache, cancellationToken),
                     PipeMessageType.GetPlayerLanguage => PipeEnvelope.CreateResponse(request, playerLanguage.Culture.Name),
+                    PipeMessageType.GetPlayerLanguageProgress => PipeEnvelope.CreateResponse(request, PlayerMessages.GetCompletionPercentages()),
                     PipeMessageType.SetPlayerLanguage => HandleSetPlayerLanguage(request, playerLanguage),
                     PipeMessageType.MuteVoice => await HandleMutePlayerAsync(request, databasePath, moderationCache, MuteKind.Voice, cancellationToken),
                     PipeMessageType.MuteChat => await HandleMutePlayerAsync(request, databasePath, moderationCache, MuteKind.Chat, cancellationToken),

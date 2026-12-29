@@ -78,6 +78,8 @@
   </data>
   <data name="PortalLanguage" xml:space="preserve"><value>界面语言</value>
   </data>
+  <data name="HelpTranslateWeblate" xml:space="preserve"><value>在 Weblate 上协助翻译</value>
+  </data>
   <data name="UseBrowserLanguage" xml:space="preserve"><value>跟随浏览器语言</value>
   </data>
   <data name="PortalTimeZone" xml:space="preserve"><value>时区</value>

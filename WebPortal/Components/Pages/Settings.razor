@@ -22,9 +22,14 @@
                 <option value="">@Localizer["UseBrowserLanguage"]</option>
                 @foreach (string culture in AccountPreferences.SupportedCultures)
                 {
-                    <option value="@culture" lang="@culture">@CultureInfo.GetCultureInfo(culture).NativeName</option>
+                    <option value="@culture" lang="@culture">@PlayerLanguages.FormatDisplayName(culture, AccountPreferences.TranslationProgress.GetValueOrDefault(culture))</option>
                 }
             </InputSelect>
+            <div class="form-text">
+                <a href="@PlayerLanguages.TranslationUrl" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-translate me-1" aria-hidden="true"></i>@Localizer["HelpTranslateWeblate"]
+                </a>
+            </div>
         </div>
         <div class="mb-3">
             <label for="portal-time-zone" class="form-label">@Localizer["PortalTimeZone"]</label>

@@ -37,6 +37,7 @@
   <data name="Save" xml:space="preserve"><value>Save</value></data>
   <data name="UserSettings" xml:space="preserve"><value>User settings</value></data>
   <data name="PortalLanguage" xml:space="preserve"><value>Portal language</value></data>
+  <data name="HelpTranslateWeblate" xml:space="preserve"><value>Help translate on Weblate</value></data>
   <data name="UseBrowserLanguage" xml:space="preserve"><value>Use browser language</value></data>
   <data name="PortalTimeZone" xml:space="preserve"><value>Time zone</value></data>
   <data name="UseBrowserTimeZone" xml:space="preserve"><value>Use browser time zone</value></data>

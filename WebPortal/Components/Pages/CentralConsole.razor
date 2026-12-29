@@ -26,9 +26,14 @@
                     }
                     @foreach (string culture in PlayerLanguages.Supported)
                     {
-                        <option value="@culture">@CultureInfo.GetCultureInfo(culture).NativeName</option>
+                        <option value="@culture" lang="@culture">@FormatPlayerLanguageOption(culture)</option>
                     }
                 </select>
+            </div>
+            <div class="form-text mb-2">
+                <a href="@PlayerLanguages.TranslationUrl" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-translate me-1" aria-hidden="true"></i>@Localizer["HelpTranslateWeblate"]
+                </a>
             </div>
         </AuthorizeView>
         <div class="d-flex flex-wrap gap-2">
@@ -77,6 +82,7 @@
 
 @code {
     private string? _playerLanguage;
+    private Dictionary<string, int>? _playerLanguageProgress;
     private bool _languageBusy;
     private readonly HashSet<PipeMessageType> _maintenanceInProgress = [];
 
@@ -87,6 +93,14 @@
         try
         {
             _playerLanguage = await ServerBinding.SendAsync<string>(PipeMessageType.GetPlayerLanguage);
+            try
+            {
+                _playerLanguageProgress = await ServerBinding.SendAsync<Dictionary<string, int>>(
+                    PipeMessageType.GetPlayerLanguageProgress);
+            }
+            catch (Exception)
+            {
+            }
         }
         catch (Exception)
         {
@@ -97,6 +111,12 @@
             _languageBusy = false;
         }
     }
+
+    private string FormatPlayerLanguageOption(string culture) =>
+        PlayerLanguages.FormatDisplayName(culture,
+            _playerLanguageProgress is not null && _playerLanguageProgress.TryGetValue(culture, out int percent)
+                ? percent
+                : null);
 
     private async Task SetPlayerLanguage(ChangeEventArgs args)
     {

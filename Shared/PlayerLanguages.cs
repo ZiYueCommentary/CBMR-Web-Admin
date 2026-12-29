@@ -12,9 +12,30 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Globalization;
+
 namespace CbmrWebAdmin.Shared;
 
 public static class PlayerLanguages
 {
-    public static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[] { "en", "zh-Hans" });
+    public const string TranslationUrl = "https://weblate.ziyuesinicization.site/engage/cbmr-web-admin/";
+
+    public static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
+    {
+        "en", "cs", "de", "es", "fa", "fr", "hu", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans", "zh-Hant"
+    });
+
+    public static int CalculateCompletionPercent(int translated, int total)
+    {
+        if (total <= 0) return 100;
+        if (translated <= 0) return 0;
+        if (translated >= total) return 100;
+        return Math.Clamp((int)Math.Round(100.0 * translated / total), 1, 99);
+    }
+
+    public static string FormatDisplayName(string culture, int? completionPercent = null)
+    {
+        string nativeName = CultureInfo.GetCultureInfo(culture).NativeName;
+        return completionPercent is { } percent ? $"{nativeName} ({percent}%)" : nativeName;
+    }
 }
