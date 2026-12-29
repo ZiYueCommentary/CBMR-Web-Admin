@@ -1,7 +1,7 @@
 @using CbmrWebAdmin.Shared.Requests
-@using Serilog
 @using CbmrWebAdmin.WebPortal.Data
 @inject AuthenticationStateProvider Authentication
+@inject ILogger<BanPlayerModalButton> Logger
 
 <button type="button" class="btn btn-danger" disabled="@(_sending || TimeZone is null)" @onclick="ShowModal">@Localizer[Player is null ? "BanOfflinePlayer" : "Ban"]</button>
 
@@ -98,7 +98,7 @@
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error on banning player {SteamId}", steamId);
+            Logger.LogError(exception, "Error on banning player {SteamId}", steamId);
             ToastService.Notify(new(ToastType.Danger, Localizer["BanFailed"]));
         }
         finally

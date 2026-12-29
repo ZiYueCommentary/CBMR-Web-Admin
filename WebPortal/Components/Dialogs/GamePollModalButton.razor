@@ -86,7 +86,9 @@
             if (!user.CanUseFullModeration()) throw new UnauthorizedAccessException();
             var request = new CreateGamePollRequest
             {
-                Question = _question, Description = _description, DeadlineUtc = deadline,
+                Question = _question.Trim(),
+                Description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
+                DeadlineUtc = deadline,
                 AdminName = user.Identity?.Name ?? "?", BroadcastOnStart = _broadcast, ShowOnJoin = _showOnJoin,
                 PublicBallots = _publicBallots
             };

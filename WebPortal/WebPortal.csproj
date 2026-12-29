@@ -17,8 +17,6 @@
             ExcludeAssets="build;buildTransitive" GeneratePathProperty="true" />
         <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16"/>
-        <PackageReference Include="Serilog.AspNetCore" Version="10.0.1-dev-02312" />
-        <PackageReference Include="Serilog.Extensions.Logging.File" Version="9.0.0-dev-02303" />
     </ItemGroup>
 
     <ItemGroup>
@@ -54,9 +52,6 @@
       <EmbeddedResource Update="Resources\SharedResource.resx">
         <CopyToOutputDirectory>Never</CopyToOutputDirectory>
         <DependentUpon>SharedResource.cs</DependentUpon>
-      </EmbeddedResource>
-      <EmbeddedResource Update="Resources\SharedResource.resx">
-        <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       </EmbeddedResource>
       <EmbeddedResource Update="Resources\SharedResource.zh-Hans.resx">
         <CopyToOutputDirectory>Never</CopyToOutputDirectory>

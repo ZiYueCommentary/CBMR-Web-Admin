@@ -2,16 +2,19 @@
 @attribute [Authorize(Policy = AdminPermissions.Moderation)]
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
-@using Serilog
 @using CbmrWebAdmin.WebPortal.Data
 
 @inject AuthenticationStateProvider Authentication
+@inject ILogger<Players> Logger
 
 <PageTitle>@Localizer["Players"]</PageTitle>
 
 <h1>@Localizer["Players"]</h1>
 
-<p>@Localizer["PlayersOnline"]</p>
+<div class="d-flex align-items-center gap-3 mb-3">
+    <p class="mb-0">@Localizer["PlayersOnline"]</p>
+    <button type="button" class="btn btn-sm btn-secondary" disabled="@_loading" @onclick="LoadPlayersAsync">@Localizer["Reload"]</button>
+</div>
 
 @if (_errorMessage is not null)
 {
@@ -39,7 +42,7 @@ else if (_webPlayers is not null)
             <tbody>
             @foreach (WebPlayer player in _webPlayers)
             {
-                <tr @key="player.SteamId">
+                <tr @key="(player.Index, player.SteamId)">
                     <td>@player.Index</td>
                     <td>@player.Name</td>
                     <td>@player.SteamId</td>
@@ -70,18 +73,28 @@ else if (_webPlayers is not null)
 @code {
     private List<WebPlayer>? _webPlayers;
     private string? _errorMessage;
+    private bool _loading;
     private readonly HashSet<string> _pendingKicks = [];
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadPlayersAsync();
+
+    private async Task LoadPlayersAsync()
     {
+        if (_loading) return;
+        _loading = true;
+        _errorMessage = null;
         try
         {
             _webPlayers = await ServerBinding.SendAsync<List<WebPlayer>>(PipeMessageType.Players);
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error loading players");
+            Logger.LogError(exception, "Error loading players");
             _errorMessage = Localizer["PlayersLoadFailed"];
+        }
+        finally
+        {
+            _loading = false;
         }
     }
 
@@ -103,10 +116,11 @@ else if (_webPlayers is not null)
             };
             await ServerBinding.SendAsync(PipeMessageType.KickPlayer, request);
             await AuditLogger.WriteAsync(AuditActions.KickPlayer, $"{player.Name} ({player.SteamId})");
+            await LoadPlayersAsync();
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error kicking player");
+            Logger.LogError(exception, "Error kicking player");
             _errorMessage = Localizer["KickFailed"];
         }
         finally

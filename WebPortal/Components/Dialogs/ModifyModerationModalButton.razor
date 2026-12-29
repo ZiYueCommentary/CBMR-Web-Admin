@@ -1,7 +1,7 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Data
-@using Serilog
 @inject AuthenticationStateProvider Authentication
+@inject ILogger<ModifyModerationModalButton> Logger
 
 <button type="button" class="btn btn-primary" disabled="@(Disabled || _sending || TimeZone is null)" @onclick="ShowModal">@Localizer["ModifyModeration"]</button>
 
@@ -127,13 +127,13 @@
             await _modal.HideAsync();
             await OnSaved.InvokeAsync();
         }
-        catch (InvalidOperationException exception) when (exception.Message is PipeEnvelope.BanExpiredError or PipeEnvelope.ModerationRevokedError)
+        catch (InvalidOperationException exception) when (exception.Message is PipeEnvelope.BanExpiredError or PipeEnvelope.MuteExpiredError or PipeEnvelope.ModerationRevokedError)
         {
             _errorMessage = Localizer[exception.Message];
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error modifying moderation record {Id} (IsMute: {IsMute})", Id, IsMute);
+            Logger.LogError(exception, "Error modifying moderation record {Id} (IsMute: {IsMute})", Id, IsMute);
             _errorMessage = Localizer["ModerationUpdateFailed"];
         }
         finally

@@ -3,20 +3,20 @@
 @inject AuthenticationStateProvider Authentication
 @inject ILogger<BroadcastModalButton> Logger
 
-<button class="btn btn-primary" @onclick="ShowModal">@Localizer["Broadcast"]</button>
+<button class="btn btn-primary" disabled="@_sending" @onclick="ShowModal">@Localizer["Broadcast"]</button>
 
 <ModalPortal>
     <Modal @ref="_modal" Title="@Localizer["SendBroadcast"]">
         <BodyTemplate>
             <div class="d-flex p-2 align-items-center">
-                <CheckboxInput Label="@Localizer["ShowAdminName", _accountName]" @bind-Value="_showAdminName"/>
+                <CheckboxInput Label="@Localizer["ShowAdminName", _accountName]" @bind-Value="_showAdminName" Disabled="_sending"/>
             </div>
-            <TextAreaInput @bind-Value="@_message" Rows="3" Disabled="false"
+            <TextAreaInput @bind-Value="@_message" Rows="3" Disabled="_sending"
                            Placeholder="@Localizer["BroadcastContent"]"/>
         </BodyTemplate>
         <FooterTemplate>
-            <Button Color="ButtonColor.Secondary" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
-            <Button Color="ButtonColor.Primary" @onclick="SendBroadcast">@Localizer["Send"]</Button>
+            <Button Color="ButtonColor.Secondary" Disabled="_sending" @onclick="OnHideModalClick">@Localizer["Close"]</Button>
+            <Button Color="ButtonColor.Primary" Disabled="_sending" @onclick="SendBroadcast">@Localizer["Send"]</Button>
         </FooterTemplate>
     </Modal>
 </ModalPortal>
@@ -26,9 +26,11 @@
     private bool _showAdminName;
     private string _accountName = string.Empty;
     private string? _message;
+    private bool _sending;
 
     private async Task ShowModal()
     {
+        if (_sending) return;
         if (await GetAccountNameAsync() is not { } accountName) return;
         _accountName = accountName;
         await _modal.ShowAsync();
@@ -36,32 +38,37 @@
 
     private async Task OnHideModalClick()
     {
+        if (_sending) return;
         await _modal.HideAsync();
     }
 
     private async Task SendBroadcast()
     {
+        if (_sending) return;
         if (await GetAccountNameAsync() is not { } accountName || string.IsNullOrWhiteSpace(_message)) return;
         BroadcastRequest request = new BroadcastRequest
         {
             Title = _showAdminName ? Localizer["AdminBoardcast", accountName] : Localizer["ServerBoardcast"],
-            Message = _message
+            Message = _message.Trim()
         };
+        _sending = true;
         try
         {
             await ServerBinding.SendAsync(PipeMessageType.Broadcast, request);
+            await AuditLogger.WriteAsync(AuditActions.Broadcast, details: $"{request.Title}: {request.Message}");
+            _message = null;
+            await _modal.HideAsync();
+            ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
         }
         catch (Exception exception)
         {
             Logger.LogWarning(exception, "Could not send a broadcast.");
             ToastService.Notify(new(ToastType.Danger, Localizer["Error"]));
-            return;
         }
-
-        await AuditLogger.WriteAsync(AuditActions.Broadcast, details: $"{request.Title}: {request.Message}");
-        _message = null;
-        await _modal.HideAsync();
-        ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
+        finally
+        {
+            _sending = false;
+        }
     }
 
     private async Task<string?> GetAccountNameAsync()

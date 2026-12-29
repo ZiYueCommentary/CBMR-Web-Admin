@@ -1,7 +1,7 @@
 @using CbmrWebAdmin.WebPortal.Data
 @inject AuthenticationStateProvider Authentication
+@inject ILogger<MutePlayerModalButton> Logger
 @using CbmrWebAdmin.Shared.Requests
-@using Serilog
 
 <button type="button" class="btn btn-success" disabled="@(_sending || TimeZone is null)" @onclick="ShowModal">@Localizer[Player is null ? "MuteOfflinePlayer" : "Mute"]</button>
 
@@ -128,7 +128,7 @@
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error on muting player {SteamId} ({MuteType})", steamId, voice ? "MuteVoice" : "MuteChat");
+            Logger.LogError(exception, "Error on muting player {SteamId} ({MuteType})", steamId, voice ? "MuteVoice" : "MuteChat");
             ToastService.Notify(new(ToastType.Danger, Localizer["MuteFailed"]));
             return false;
         }

@@ -1,7 +1,7 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Data
-@using Serilog
 @inject AuthenticationStateProvider Authentication
+@inject ILogger<WarnPlayerModalButton> Logger
 
 <button type="button" class="@ButtonClass" disabled="@(_loading || _sending)" @onclick="ShowAsync">@(ButtonText ?? Localizer[ActionLabel])</button>
 
@@ -101,7 +101,7 @@
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error loading warning recipients");
+            Logger.LogError(exception, "Error loading warning recipients");
             _playersError = Localizer["PlayersLoadFailed"];
         }
         finally
@@ -137,7 +137,7 @@
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error on warning player {SteamId}", steamId);
+            Logger.LogError(exception, "Error on warning player {SteamId}", steamId);
             ToastService.Notify(new(ToastType.Danger, Localizer["WarningFailed"]));
         }
         finally

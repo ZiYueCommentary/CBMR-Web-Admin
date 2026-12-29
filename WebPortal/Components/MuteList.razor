@@ -1,8 +1,8 @@
 @using CbmrWebAdmin.Shared.Requests
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data
-@using Serilog
 @inject AuthenticationStateProvider Authentication
+@inject ILogger<MuteList> Logger
 
 <button type="button" class="btn btn-secondary mb-3" disabled="@_busy" @onclick="LoadAsync">@Localizer["ModerationRefresh"]</button>
 
@@ -103,7 +103,20 @@ else if (_records is not null)
 
     private async Task LoadAsync()
     {
+        if (_busy) return;
         _busy = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task LoadCoreAsync()
+    {
         _loading = true;
         _errorMessage = null;
         try
@@ -122,14 +135,13 @@ else if (_records is not null)
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error loading mute records (Status: {Status})", Status);
+            Logger.LogError(exception, "Error loading mute records (Status: {Status})", Status);
             _records = null;
             _errorMessage = Localizer["ModerationLoadFailed"];
         }
         finally
         {
             _loading = false;
-            _busy = false;
         }
     }
 
@@ -144,15 +156,15 @@ else if (_records is not null)
             await ServerBinding.SendAsync(PipeMessageType.RemoveMute,
                 new RemoveModerationRequest { Id = row.Id, RequiredIssuerId = issuerId });
             await AuditLogger.WriteAsync(AuditActions.UnmutePlayer, row.SteamId, $"Record {row.Id}; {row.Kind}");
-            await LoadAsync();
+            await LoadCoreAsync();
         }
-        catch (InvalidOperationException exception) when (exception.Message == PipeEnvelope.ModerationRevokedError)
+        catch (InvalidOperationException exception) when (exception.Message is PipeEnvelope.MuteExpiredError or PipeEnvelope.ModerationRevokedError)
         {
-            _errorMessage = Localizer[PipeEnvelope.ModerationRevokedError];
+            _errorMessage = Localizer[exception.Message];
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Error removing mute record {Id}", row.Id);
+            Logger.LogError(exception, "Error removing mute record {Id}", row.Id);
             _errorMessage = Localizer["ModerationRemoveFailed"];
         }
         finally

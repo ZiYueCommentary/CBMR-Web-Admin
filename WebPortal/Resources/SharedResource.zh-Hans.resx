@@ -504,6 +504,8 @@
   </data>
   <data name="BanExpired" xml:space="preserve"><value>此封禁已过期，无法修改或移除。</value>
   </data>
+  <data name="MuteExpired" xml:space="preserve"><value>此禁言已过期，无法修改或移除。</value>
+  </data>
   <data name="ModerationRevoked" xml:space="preserve"><value>此记录已取消，无法修改或移除。</value>
   </data>
   <data name="AuditActionUnbanPlayer" xml:space="preserve"><value>解封玩家</value>
