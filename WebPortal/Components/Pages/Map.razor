@@ -6,7 +6,6 @@
 @using CbmrWebAdmin.WebPortal.Components.Dialogs
 @using CbmrWebAdmin.WebPortal.Data
 @using Microsoft.AspNetCore.Components.Authorization
-@using Serilog
 @inject AuthenticationStateProvider Authentication
 @inject FacilityMapCache MapCache
 @inject PipeGateway ServerBinding
@@ -14,6 +13,7 @@
 @inject AuditLogger AuditLogger
 @inject ToastService ToastService
 @inject IJSRuntime Js
+@inject ILogger<Map> Logger
 
 <PageTitle>@Localizer["Map"]</PageTitle>
 
@@ -391,6 +391,13 @@
 
     private MapLayoutResponse _layout = new();
     private MapSnapshotResponse _snapshot = new();
+    private Guid? _pushedLayoutId;
+    private List<MapRoomNode> _surfaceRooms = [];
+    private List<MapRoomNode> _dimensionRooms = [];
+    private List<MapRoomNode> _mainFacilityRooms = [];
+    private HashSet<int> _offGridIndices = [];
+    private List<MapConnection> _facilityConnections = [];
+    private CancellationToken _pollingToken;
     private string? _errorMessage;
 
     private string _searchQuery = string.Empty;
@@ -426,22 +433,33 @@
     private static bool IsOffGridRoom(string? roomName) =>
         IsSeparateDimension(roomName) || IsSurfaceRoom(roomName);
 
-    private List<MapRoomNode> SurfaceRooms =>
-        _layout.Rooms
+    private List<MapRoomNode> SurfaceRooms => _surfaceRooms;
+    private List<MapRoomNode> DimensionRooms => _dimensionRooms;
+    private List<MapRoomNode> MainFacilityRooms => _mainFacilityRooms;
+
+    private void ApplyLayout(MapLayoutResponse layout)
+    {
+        if (layout.LayoutId != _layout.LayoutId) _selectedDoorIndex = null;
+        _layout = layout;
+        _surfaceRooms = layout.Rooms
             .Where(r => IsSurfaceRoom(r.Name))
             .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-
-    private List<MapRoomNode> DimensionRooms =>
-        _layout.Rooms
+        _dimensionRooms = layout.Rooms
             .Where(r => IsSeparateDimension(r.Name))
             .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-
-    private List<MapRoomNode> MainFacilityRooms =>
-        _layout.Rooms
+        _mainFacilityRooms = layout.Rooms
             .Where(r => !IsOffGridRoom(r.Name))
             .ToList();
+        _offGridIndices = layout.Rooms
+            .Where(r => IsOffGridRoom(r.Name))
+            .Select(r => r.Index)
+            .ToHashSet();
+        _facilityConnections = layout.Connections
+            .Where(c => !_offGridIndices.Contains(c.FromRoomIndex) && !_offGridIndices.Contains(c.ToRoomIndex))
+            .ToList();
+    }
 
     private MapPlayerMarker? SelectedPlayer =>
         _selectedPlayerSteamId is null
@@ -481,7 +499,7 @@
 
         try
         {
-            _mapModule = await Js.InvokeAsync<IJSObjectReference>("import", "./facility-map.js?v=4");
+            _mapModule = await Js.InvokeAsync<IJSObjectReference>("import", "./facility-map.js?v=5");
             if (_disposed)
             {
                 await _mapModule.DisposeAsync();
@@ -502,15 +520,16 @@
             return;
         }
 
+        _pollingCts = new CancellationTokenSource();
+        _pollingToken = _pollingCts.Token;
         _wasConnected = ConnectionState.IsConnected;
-        await LoadDataAsync(forceLayoutRefresh: false);
+        await LoadDataAsync(forceLayoutRefresh: false, cancellationToken: _pollingToken);
         StartPolling();
     }
 
     private void StartPolling()
     {
-        _pollingCts = new CancellationTokenSource();
-        CancellationToken token = _pollingCts.Token;
+        CancellationToken token = _pollingToken;
         _pollingTask = Task.Run(async () =>
         {
             using PeriodicTimer timer = new(TimeSpan.FromSeconds(1));
@@ -520,6 +539,7 @@
                 {
                     await InvokeAsync(async () =>
                     {
+                        if (_disposed || token.IsCancellationRequested) return;
                         bool connected = ConnectionState.IsConnected;
                         if (!connected)
                         {
@@ -527,8 +547,9 @@
                             {
                                 _wasConnected = false;
                                 MapCache.Clear();
-                                _layout = new MapLayoutResponse();
+                                ApplyLayout(new MapLayoutResponse());
                                 _snapshot = new MapSnapshotResponse();
+                                _pushedLayoutId = null;
                                 Select();
                                 await PushCanvasStateAsync();
                                 StateHasChanged();
@@ -538,11 +559,14 @@
 
                         bool reconnected = !_wasConnected;
                         _wasConnected = true;
-                        await LoadDataAsync(forceLayoutRefresh: reconnected || _layout.Rooms.Count == 0);
+                        await LoadDataAsync(forceLayoutRefresh: reconnected || _layout.Rooms.Count == 0, cancellationToken: token);
                     });
                 }
             }
             catch (OperationCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
             {
             }
         }, token);
@@ -553,11 +577,8 @@
         _refreshingLayout = true;
         try
         {
-            await LoadDataAsync(forceLayoutRefresh: true);
-            if (_canvasInitialized && _mapModule is not null)
-            {
-                await _mapModule.InvokeVoidAsync("resetView", _canvas);
-            }
+            await LoadDataAsync(forceLayoutRefresh: true, cancellationToken: _pollingToken);
+            await InvokeMapJsAsync("resetView", _canvas);
         }
         finally
         {
@@ -565,9 +586,10 @@
         }
     }
 
-    private async Task LoadDataAsync(bool forceLayoutRefresh, bool forceSnapshotRefresh = false)
+    private async Task LoadDataAsync(bool forceLayoutRefresh, bool forceSnapshotRefresh = false, CancellationToken cancellationToken = default)
     {
-        if (_disposed || !ConnectionState.IsConnected)
+        if (_disposed || cancellationToken.IsCancellationRequested) return;
+        if (!ConnectionState.IsConnected)
         {
             await PushCanvasStateAsync();
             return;
@@ -577,12 +599,14 @@
         {
             if (forceLayoutRefresh || _layout.Rooms.Count == 0)
             {
-                MapLayoutResponse layout = await MapCache.GetLayoutAsync(forceLayoutRefresh);
-                if (layout.LayoutId != _layout.LayoutId) _selectedDoorIndex = null;
-                _layout = layout;
+                MapLayoutResponse layout = await MapCache.GetLayoutAsync(forceLayoutRefresh, cancellationToken);
+                if (_disposed) return;
+                ApplyLayout(layout);
             }
 
-            _snapshot = await MapCache.GetSnapshotAsync(forceSnapshotRefresh);
+            MapSnapshotResponse snapshot = await MapCache.GetSnapshotAsync(forceSnapshotRefresh, cancellationToken);
+            if (_disposed) return;
+            _snapshot = snapshot;
             _errorMessage = null;
 
             if (_selectedPlayerSteamId is not null && SelectedPlayer is null)
@@ -598,12 +622,17 @@
                 _selectedDoorIndex = null;
             }
         }
+        catch (OperationCanceledException) when (_disposed || cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
         catch (Exception exception)
         {
-            Log.Error(exception, "Failed to load facility map data");
+            Logger.LogError(exception, "Failed to load facility map data");
             _errorMessage = Localizer["MapLoadFailed"];
         }
 
+        if (_disposed) return;
         await PushCanvasStateAsync();
         StateHasChanged();
     }
@@ -612,36 +641,38 @@
     {
         if (_disposed || !_canvasInitialized || _mapModule is null) return;
 
-        HashSet<int> offGridIndices = _layout.Rooms
-            .Where(r => IsOffGridRoom(r.Name))
-            .Select(r => r.Index)
-            .ToHashSet();
-        List<MapRoomNode> facilityRooms = MainFacilityRooms;
-        List<MapConnection> facilityConnections = _layout.Connections
-            .Where(c => !offGridIndices.Contains(c.FromRoomIndex) && !offGridIndices.Contains(c.ToRoomIndex))
-            .ToList();
-        List<MapPlayerMarker> facilityPlayers = _snapshot.Players
-            .Where(p => !(p.RoomIndex is { } rIdx && offGridIndices.Contains(rIdx)) && !IsOffGridRoom(p.RoomName))
-            .ToList();
-
-        var payload = new
+        if (_pushedLayoutId != _layout.LayoutId)
         {
-            mapSeed = _layout.MapSeed,
-            rooms = facilityRooms.Select(r => new
+            var layoutPayload = new
             {
-                index = r.Index,
-                identifier = r.Identifier,
-                name = r.Name,
-                x = r.X,
-                z = r.Z,
-                zone = r.Zone
-            }),
-            connections = facilityConnections.Select(c => new
+                mapSeed = _layout.MapSeed,
+                rooms = _mainFacilityRooms.Select(r => new
+                {
+                    index = r.Index,
+                    identifier = r.Identifier,
+                    name = r.Name,
+                    x = r.X,
+                    z = r.Z,
+                    zone = r.Zone
+                }),
+                connections = _facilityConnections.Select(c => new
+                {
+                    fromRoomIndex = c.FromRoomIndex,
+                    toRoomIndex = c.ToRoomIndex,
+                    doorIndex = c.DoorIndex
+                })
+            };
+            if (await InvokeMapJsAsync("updateLayout", _canvas, layoutPayload))
             {
-                fromRoomIndex = c.FromRoomIndex,
-                toRoomIndex = c.ToRoomIndex,
-                doorIndex = c.DoorIndex
-            }),
+                _pushedLayoutId = _layout.LayoutId;
+            }
+        }
+
+        var facilityPlayers = _snapshot.Players
+            .Where(p => !(p.RoomIndex is { } rIdx && _offGridIndices.Contains(rIdx)) && !IsOffGridRoom(p.RoomName));
+
+        var snapshotPayload = new
+        {
             players = facilityPlayers.Select(p => new
             {
                 index = p.Index,
@@ -674,15 +705,20 @@
             emptyText = Localizer["MapEmptyState"].Value
         };
 
+        await InvokeMapJsAsync("updateSnapshot", _canvas, snapshotPayload);
+    }
+
+    private async Task<bool> InvokeMapJsAsync(string identifier, params object?[] args)
+    {
+        if (_disposed || !_canvasInitialized || _mapModule is null) return false;
         try
         {
-            await _mapModule.InvokeVoidAsync("update", _canvas, payload);
+            await _mapModule.InvokeVoidAsync(identifier, args);
+            return true;
         }
-        catch (JSDisconnectedException)
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
         {
-        }
-        catch (TaskCanceledException)
-        {
+            return false;
         }
     }
 
@@ -743,25 +779,17 @@
         await PushCanvasStateAsync();
     }
 
-    private async Task ZoomAsync(double factor)
-    {
-        if (!_canvasInitialized || _mapModule is null) return;
-        await _mapModule.InvokeVoidAsync("zoomBy", _canvas, factor);
-    }
+    private Task ZoomAsync(double factor) => InvokeMapJsAsync("zoomBy", _canvas, factor);
 
-    private async Task ResetViewAsync()
-    {
-        if (!_canvasInitialized || _mapModule is null) return;
-        await _mapModule.InvokeVoidAsync("resetView", _canvas);
-    }
+    private Task ResetViewAsync() => InvokeMapJsAsync("resetView", _canvas);
 
     private async Task SelectAndFocusRoomAsync(int roomIndex)
     {
         Select(roomIndex: roomIndex);
         await PushCanvasStateAsync();
-        if (_canvasInitialized && _mapModule is not null && SelectedRoom is { } room && !IsOffGridRoom(room.Name))
+        if (SelectedRoom is { } room && !IsOffGridRoom(room.Name))
         {
-            await _mapModule.InvokeVoidAsync("focusRoom", _canvas, roomIndex);
+            await InvokeMapJsAsync("focusRoom", _canvas, roomIndex);
         }
     }
 
@@ -781,9 +809,9 @@
     {
         Select(playerSteamId: steamId);
         await PushCanvasStateAsync();
-        if (_canvasInitialized && _mapModule is not null && SelectedPlayer is { } player && !IsOffGridRoom(player.RoomName))
+        if (SelectedPlayer is { } player && !IsOffGridRoom(player.RoomName))
         {
-            await _mapModule.InvokeVoidAsync("focusPlayer", _canvas, steamId);
+            await InvokeMapJsAsync("focusPlayer", _canvas, steamId);
         }
     }
 
@@ -792,15 +820,17 @@
         if (!_pendingKicks.Add(player.SteamId)) return;
         try
         {
+            if (!(await Authentication.GetAuthenticationStateAsync()).User.CanModerate()) return;
+
             await ServerBinding.SendAsync(PipeMessageType.KickPlayer, new KickPlayerRequest { SteamId = player.SteamId });
             await AuditLogger.WriteAsync(AuditActions.KickPlayer, $"{player.Name} ({player.SteamId})");
             ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
-            await LoadDataAsync(forceLayoutRefresh: false);
+            await LoadDataAsync(forceLayoutRefresh: false, forceSnapshotRefresh: true, cancellationToken: _pollingToken);
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Failed to kick player {SteamId} from map", player.SteamId);
-            ToastService.Notify(new(ToastType.Danger, Localizer["MapLoadFailed"]));
+            Logger.LogError(exception, "Failed to kick player {SteamId} from map", player.SteamId);
+            ToastService.Notify(new(ToastType.Danger, Localizer["KickFailed"]));
         }
         finally
         {
@@ -836,9 +866,9 @@
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "Failed to {DoorAction} map door {DoorIndex}", action, doorIndex);
+            Logger.LogError(exception, "Failed to {DoorAction} map door {DoorIndex}", action, doorIndex);
             ToastService.Notify(new(ToastType.Danger, Localizer["MapDoorActionFailed"]));
-            await LoadDataAsync(forceLayoutRefresh: true, forceSnapshotRefresh: true);
+            await LoadDataAsync(forceLayoutRefresh: true, forceSnapshotRefresh: true, cancellationToken: _pollingToken);
         }
         finally
         {
@@ -926,7 +956,9 @@
             await _pollingCts.CancelAsync();
             if (_pollingTask is not null)
             {
-                try { await _pollingTask; } catch (OperationCanceledException) { }
+                try { await _pollingTask; }
+                catch (OperationCanceledException) { }
+                catch (ObjectDisposedException) { }
             }
             _pollingCts.Dispose();
         }

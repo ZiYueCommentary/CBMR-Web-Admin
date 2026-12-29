@@ -137,6 +137,7 @@ const instances = new WeakMap();
 
         inst.resize = () => {
             const rect = canvas.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
             const w = Math.max(Math.floor(rect.width), 1);
             const h = Math.max(Math.floor(rect.height), 1);
             const dpr = window.devicePixelRatio || 1;
@@ -155,8 +156,8 @@ const instances = new WeakMap();
 
         inst.zoomAround = (sx, sy, factor) => {
             const spacing = inst.metrics.spacing > 0 ? inst.metrics.spacing : 1;
-            const minScale = Math.min(inst.scale * 0.1, 4 / spacing);
-            const maxScale = 480 / spacing;
+            const minScale = Math.max(0.01, 4 / spacing);
+            const maxScale = Math.max(minScale, 480 / spacing);
             const nextScale = Math.min(Math.max(inst.scale * factor, minScale), maxScale);
             const actualFactor = nextScale / inst.scale;
             inst.offsetX = sx - (sx - inst.offsetX) * actualFactor;
@@ -191,6 +192,7 @@ const instances = new WeakMap();
         };
 
         inst.onWheel = (e) => {
+            if (e.deltaY === 0) return;
             e.preventDefault();
             const rect = canvas.getBoundingClientRect();
             const sx = e.clientX - rect.left;
@@ -340,9 +342,9 @@ const instances = new WeakMap();
 
             if (shouldSelect) {
                 if (hit) {
-                    inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', hit.kind, hit.id);
+                    inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', hit.kind, hit.id).catch(() => {});
                 } else {
-                    inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', 'none', '');
+                    inst.dotNetRef.invokeMethodAsync('OnMapSelectionChanged', 'none', '').catch(() => {});
                 }
             }
         };
@@ -465,7 +467,7 @@ const instances = new WeakMap();
                 const zStyle = getZoneStyle(room.zone);
                 const isSelected = state.selectedRoomIndex === room.index;
                 const isHovered = inst.hoveredRoomIndex === room.index;
-                const isMatch = search.length > 0 && room.name.toLowerCase().includes(search);
+                const isMatch = search.length > 0 && (room.name || '').toLowerCase().includes(search);
                 const dimmed = search.length > 0 && !isMatch;
 
                 ctx.save();
@@ -523,7 +525,7 @@ const instances = new WeakMap();
                 const isSelected = state.selectedPlayerSteamId === player.steamId;
                 const isHovered = inst.hoveredPlayerSteamId === player.steamId;
                 const isMatch = search.length > 0 &&
-                    (player.name.toLowerCase().includes(search) || player.steamId.toLowerCase().includes(search));
+                    ((player.name || '').toLowerCase().includes(search) || (player.steamId || '').toLowerCase().includes(search));
                 const dimmed = search.length > 0 && !isMatch && !isSelected;
 
                 const r = isSelected ? 8 : 6.5;
@@ -628,22 +630,57 @@ const instances = new WeakMap();
         createInstance(canvas, dotNetRef);
     }
 
-    export function update(canvas, state) {
+    export function updateLayout(canvas, layout) {
         const inst = instances.get(canvas);
         if (!inst) return;
-        const prevCount = inst.state?.rooms?.length || 0;
-        inst.state = state;
-        const rooms = state?.rooms || [];
-        const connections = state?.connections || [];
-        const sig = `${state?.mapSeed || ''}|${rooms.length}|${connections.length}`;
+        const prevCount = inst.layout?.rooms?.length || 0;
+        const rooms = layout?.rooms || [];
+        const connections = layout?.connections || [];
+        inst.layout = {
+            mapSeed: layout?.mapSeed || '',
+            rooms,
+            connections
+        };
+        const sig = `${inst.layout.mapSeed}|${rooms.length}|${connections.length}`;
         if (rooms.length > 0 && sig !== inst.lastLayoutSignature) {
             inst.metrics = computeMetrics(rooms, connections);
             inst.lastLayoutSignature = sig;
             if (!inst.hasFitted || prevCount === 0) {
                 inst.fitToView();
             }
+        } else if (rooms.length === 0) {
+            inst.lastLayoutSignature = '';
         }
+        if (inst.state) {
+            inst.state.mapSeed = inst.layout.mapSeed;
+            inst.state.rooms = rooms;
+            inst.state.connections = connections;
+            inst.render();
+        }
+    }
+
+    export function updateSnapshot(canvas, snapshot) {
+        const inst = instances.get(canvas);
+        if (!inst) return;
+        const layout = inst.layout || { mapSeed: '', rooms: [], connections: [] };
+        inst.state = {
+            mapSeed: layout.mapSeed,
+            rooms: layout.rooms,
+            connections: layout.connections,
+            players: snapshot?.players || [],
+            doors: snapshot?.doors || [],
+            options: snapshot?.options || {},
+            selectedPlayerSteamId: snapshot?.selectedPlayerSteamId ?? null,
+            selectedRoomIndex: snapshot?.selectedRoomIndex ?? null,
+            selectedDoorIndex: snapshot?.selectedDoorIndex ?? null,
+            emptyText: snapshot?.emptyText || ''
+        };
         inst.render();
+    }
+
+    export function update(canvas, state) {
+        updateLayout(canvas, state);
+        updateSnapshot(canvas, state);
     }
 
     export function zoomBy(canvas, factor) {
