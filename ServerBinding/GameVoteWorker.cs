@@ -17,6 +17,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Channels;
 using CbmrWebAdmin.Shared;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
 namespace CbmrWebAdmin.ServerBinding;
@@ -28,26 +29,31 @@ internal sealed record GameVoteView(GameVoteRecord Vote, ImmutableHashSet<string
         !string.IsNullOrEmpty(id) && (Electorate?.Contains(id) ?? true) && !Voters.Contains(id);
 }
 
-internal sealed class GameVoteWorker
+internal sealed class GameVoteWorker : IDisposable
 {
+    private const int InitMaxAttempts = 5;
     private sealed record Work(Action<GameVoteStore> Execute, Action<Exception> Fail);
 
     private readonly Channel<Work> _work = Channel.CreateBounded<Work>(
         new BoundedChannelOptions(256) { SingleReader = true });
     private readonly ConcurrentQueue<Action> _updates = new();
     private readonly CancellationToken _lifetime;
+    private readonly ILogger _logger;
+    private readonly Task _runner;
 
     public GameVoteWorker(string path, ModerationCache moderation, ILogger logger, CancellationToken lifetime,
         Action<GameVoteView[], GameVoteSettings> initialized)
     {
         _lifetime = lifetime;
-        _ = Task.Run(async () =>
+        _logger = logger;
+        _runner = Task.Run(async () =>
         {
+            Exception? fatalException = null;
             try
             {
                 lifetime.ThrowIfCancellationRequested();
                 var store = new GameVoteStore(path, moderation);
-                store.Initialize();
+                await InitializeWithRetryAsync(store, lifetime).ConfigureAwait(false);
                 var votes = store.Active.Select(store.ToView).ToArray();
                 var settings = store.Settings;
                 Post(() => initialized(votes, settings));
@@ -61,15 +67,34 @@ internal sealed class GameVoteWorker
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
             catch (Exception exception)
             {
-                _work.Writer.TryComplete(exception);
-                while (_work.Reader.TryRead(out var work)) work.Fail(exception);
+                fatalException = exception;
                 logger.LogError(exception, "The game vote worker stopped.");
             }
             finally
             {
-                _work.Writer.TryComplete();
+                _work.Writer.TryComplete(fatalException);
+                Exception drainError = fatalException ?? new OperationCanceledException(lifetime);
+                while (_work.Reader.TryRead(out var work)) work.Fail(drainError);
             }
         });
+    }
+
+    private async Task InitializeWithRetryAsync(GameVoteStore store, CancellationToken token)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                store.Initialize();
+                return;
+            }
+            catch (SqliteException exception) when (attempt < InitMaxAttempts && !token.IsCancellationRequested)
+            {
+                _logger.LogWarning(exception, "Game vote store initialization failed (attempt {Attempt}/{Max}); retrying.",
+                    attempt, InitMaxAttempts);
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), token).ConfigureAwait(false);
+            }
+        }
     }
 
     public bool TryEnqueue(Action<GameVoteStore> execute, Action<Exception> fail) =>
@@ -92,4 +117,18 @@ internal sealed class GameVoteWorker
     }
 
     public bool TryTakeUpdate([NotNullWhen(true)] out Action? update) => _updates.TryDequeue(out update);
+
+    public void Dispose()
+    {
+        _work.Writer.TryComplete();
+        try
+        {
+            if (!_runner.Wait(TimeSpan.FromSeconds(5)))
+                _logger.LogWarning("The game vote worker is still shutting down.");
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Error while waiting for game vote worker shutdown.");
+        }
+    }
 }

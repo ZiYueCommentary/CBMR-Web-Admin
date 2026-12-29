@@ -30,7 +30,6 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
     public void Initialize()
     {
         using var database = WebPortalDbContext.Create(path);
-        database.InitializeGameVotes();
         DateTime now = DateTime.UtcNow;
         database.GameVotes.Where(vote => vote.Result == GameVoteResult.Active && vote.Kind == GameVoteKind.Kick)
             .ExecuteUpdate(update => update.SetProperty(vote => vote.Result, GameVoteResult.Interrupted)
@@ -100,11 +99,17 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         int offset = total == 0 ? 0 : Math.Min(request.Offset, (total - 1) / request.PageSize * request.PageSize);
         var ended = query.OrderByDescending(vote => vote.Id)
             .Skip(offset).Take(request.PageSize)
-            .Include(vote => vote.Ballots).ToList();
+            .Select(vote => new
+            {
+                Vote = vote,
+                Yes = vote.Ballots.Count(ballot => ballot.Yes),
+                No = vote.Ballots.Count(ballot => !ballot.Yes)
+            })
+            .ToList();
         return new GameVotePage
         {
             Active = Active.OrderBy(vote => vote.Id).Select(vote => vote.ToRecord()).ToList(),
-            Ended = ended.Select(vote => vote.ToRecord()).ToList(),
+            Ended = ended.Select(row => row.Vote.ToRecord(row.Yes, row.No)).ToList(),
             HasMoreHistory = offset + ended.Count < total,
             EndedTotalCount = total,
             Settings = Settings
@@ -156,9 +161,11 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
     {
         if (!Settings.AllowKickVotes) return "GameVoteKickDisabled";
         if (Active.Any(vote => vote.Kind == GameVoteKind.Kick)) return "GameVoteKickActive";
+        if (Settings.CooldownMinutes <= 0) return null;
         using var database = WebPortalDbContext.Create(path);
         DateTime cutoff = DateTime.UtcNow.AddMinutes(-Settings.CooldownMinutes);
-        return database.GameVotes.Any(vote => vote.InitiatorId == steamId && vote.StartedAtUtc > cutoff)
+        return database.GameVotes.Any(vote =>
+                vote.Kind == GameVoteKind.Kick && vote.InitiatorId == steamId && vote.StartedAtUtc > cutoff)
             ? "GameVoteKickCooldown" : null;
     }
 
@@ -217,8 +224,9 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         return vote;
     }
 
-    public IEnumerable<GameVote> Expire(DateTime now)
+    public List<GameVote> Expire(DateTime now)
     {
+        List<GameVote> expired = [];
         foreach (GameVote vote in Active.Where(vote => vote.DeadlineUtc <= now).ToList())
         {
             GameVoteResult result = GameVoteResult.Ended;
@@ -230,8 +238,9 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
                     ? GameVoteResult.Passed : GameVoteResult.Failed;
             }
             Finish(vote, result, vote.DeadlineUtc, null);
-            yield return vote;
+            expired.Add(vote);
         }
+        return expired;
     }
 
     private GameVote Add(GameVote vote)
@@ -269,6 +278,8 @@ internal sealed class GameVoteStore(string path, ModerationCache moderation)
         vote.EndedAtUtc = ended;
         vote.HandledBy = admin;
         _active.Remove(vote.Id);
+        if (vote.Kind == GameVoteKind.Kick)
+            _kickElectorate = ImmutableHashSet<string>.Empty;
     }
 
     internal static string FormatKickBanReason(string reason) => reason + "（玩家强制退场投票）";

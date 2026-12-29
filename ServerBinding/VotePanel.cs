@@ -40,6 +40,7 @@ internal sealed class VotePanel(Player player, GameVoteRecord vote)
     public Player Player { get; } = player;
     public GameVoteRecord Vote { get; set; } = vote;
     public DateTime? HideAtUtc { get; set; }
+    public bool FinishedRendered { get; set; }
 
     public void Render(string title, string subtitle, string countdown, string counts, float yes, float no,
         string instructions, string pollHint, string publicBallotsHint)
@@ -67,12 +68,13 @@ internal sealed class VotePanel(Player player, GameVoteRecord vote)
             _counts = Text("", _left + 12, 101);
             _instructions = Text("", _left + 12, 123, (210, 218, 226));
             _pollHint = Text("", _left + 12, 143, (210, 218, 226));
-            if (publicBallotsHint.Length != 0) Text(publicBallotsHint, _left + 12, 163, (252, 195, 65));
+            if (publicBallotsHint.Length != 0) Text(Clip(publicBallotsHint, columns), _left + 12, 163, (252, 195, 65));
         }
+        int barChars = Math.Max(1, (int)_barWidth / 8);
         UpdateText(_countdown, countdown, ref _lastCountdown);
-        UpdateText(_counts, Clip(counts, (int)_barWidth / 8), ref _lastCounts);
-        UpdateText(_instructions, instructions, ref _lastInstructions);
-        UpdateText(_pollHint, pollHint, ref _lastPollHint);
+        UpdateText(_counts, Clip(counts, barChars), ref _lastCounts);
+        UpdateText(_instructions, Clip(instructions, barChars), ref _lastInstructions);
+        UpdateText(_pollHint, Clip(pollHint, barChars), ref _lastPollHint);
         if (_lastBars != (yes, no))
         {
             SetBar(_yesBar, 0, yes);

@@ -40,14 +40,17 @@ internal sealed class GameVote
     public bool PublicBallots { get; set; }
     public List<GameBallot> Ballots { get; set; } = [];
 
-    public GameVoteRecord ToRecord() => new()
+    public GameVoteRecord ToRecord() =>
+        ToRecord(Ballots.Count(ballot => ballot.Yes), Ballots.Count(ballot => !ballot.Yes));
+
+    public GameVoteRecord ToRecord(int yes, int no) => new()
     {
         Id = Id, Kind = Kind, TargetId = TargetId, TargetName = TargetName, Initiator = Initiator,
         Question = Question, Description = Description, Eligible = Eligible, Result = Result,
         StartedAtUtc = DateTime.SpecifyKind(StartedAtUtc, DateTimeKind.Utc),
         DeadlineUtc = DateTime.SpecifyKind(DeadlineUtc, DateTimeKind.Utc),
         EndedAtUtc = EndedAtUtc is { } ended ? DateTime.SpecifyKind(ended, DateTimeKind.Utc) : null,
-        Yes = Ballots.Count(ballot => ballot.Yes), No = Ballots.Count(ballot => !ballot.Yes),
+        Yes = yes, No = no,
         HandledBy = HandledBy, KickRules = KickRules, BroadcastOnStart = BroadcastOnStart, ShowOnJoin = ShowOnJoin,
         PublicBallots = PublicBallots, InitiatorId = InitiatorId
     };
