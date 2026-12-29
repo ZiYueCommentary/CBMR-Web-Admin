@@ -33,7 +33,7 @@ public sealed class ServerEvents(ILogger<ServerEvents> logger)
         foreach (Action<CbmrWebAdmin.Shared.ReportRecord?> handler in handlers.GetInvocationList())
         {
             try { handler(report); }
-            catch (Exception exception) { logger.LogDebug(exception, "Report subscriber failed."); }
+            catch (Exception exception) { logger.LogWarning(exception, "Report subscriber failed."); }
         }
     }
 
@@ -48,7 +48,7 @@ public sealed class ServerEvents(ILogger<ServerEvents> logger)
             }
             catch (Exception exception)
             {
-                logger.LogDebug(exception, "Chat update subscriber failed.");
+                logger.LogWarning(exception, "Chat update subscriber failed.");
             }
         }
     }

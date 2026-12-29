@@ -97,6 +97,12 @@ public class PipeGateway(PipeMessageQueue queue)
             throw new InvalidOperationException(response.Error ?? $"Pipe request '{response.MessageType}' failed.");
         }
 
+        if (response.Kind != PipeEnvelopeKind.Response || response.MessageType != envelope.MessageType)
+        {
+            throw new InvalidDataException(
+                $"Unexpected pipe response {response.Kind}/{response.MessageType} for request '{envelope.MessageType}'.");
+        }
+
         return response;
     }
 }

@@ -29,29 +29,48 @@ internal static class WindowsServerLauncher
     private const uint WaitObject0 = 0;
     private const uint WaitTimeout = 258;
 
-    public static SafeProcessHandle Start(string executable)
+    public static (SafeProcessHandle Handle, int ProcessId) Start(string executable)
     {
         StringBuilder commandLine = new($"\"{executable}\"");
         string workingDirectory = Path.GetDirectoryName(executable)!;
 
-        using WindowsIdentity identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query | TokenAccessLevels.Duplicate);
-        if (!CreateEnvironmentBlock(out IntPtr environment, identity.AccessToken, inherit: false))
-            throw new Win32Exception();
+        IntPtr environment = IntPtr.Zero;
+        uint creationFlags = CreateNewConsole;
+        try
+        {
+            using WindowsIdentity identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query | TokenAccessLevels.Duplicate);
+            if (CreateEnvironmentBlock(out environment, identity.AccessToken, inherit: true))
+            {
+                creationFlags |= CreateUnicodeEnvironment;
+            }
+            else
+            {
+                environment = IntPtr.Zero;
+            }
+        }
+        catch (Exception)
+        {
+            environment = IntPtr.Zero;
+        }
 
         try
         {
             StartupInfo startupInfo = new() { Size = Marshal.SizeOf<StartupInfo>() };
             if (!CreateProcess(executable, commandLine, IntPtr.Zero, IntPtr.Zero, inheritHandles: false,
-                    CreateNewConsole | CreateUnicodeEnvironment, environment, workingDirectory, ref startupInfo,
+                    creationFlags, environment, workingDirectory, ref startupInfo,
                     out ProcessInformation process))
                 throw new Win32Exception();
 
+            SafeProcessHandle processHandle = new(process.Process, ownsHandle: true);
             using SafeWaitHandle thread = new(process.Thread, ownsHandle: true);
-            return new SafeProcessHandle(process.Process, ownsHandle: true);
+            return (processHandle, checked((int)process.ProcessId));
         }
         finally
         {
-            DestroyEnvironmentBlock(environment);
+            if (environment != IntPtr.Zero)
+            {
+                DestroyEnvironmentBlock(environment);
+            }
         }
     }
 

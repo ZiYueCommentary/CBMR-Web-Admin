@@ -19,6 +19,7 @@ namespace CbmrWebAdmin.WebPortal;
 
 public sealed class ServerEventsBackgroundService(
     ServerEvents events,
+    FacilityMapCache mapCache,
     IConfiguration configuration,
     ILogger<ServerEventsBackgroundService> logger) : BackgroundService
 {
@@ -26,6 +27,7 @@ public sealed class ServerEventsBackgroundService(
     {
         TimeSpan reconnectDelay = TimeSpan.FromSeconds(
             Math.Max(1, configuration.GetValue("PipeReconnectDelaySeconds", 5)));
+        bool reportedFailure = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -39,19 +41,42 @@ public sealed class ServerEventsBackgroundService(
                     await pipe.ConnectAsync(timeout.Token);
                 }
                 events.IsConnected = true;
+                reportedFailure = false;
                 logger.LogInformation("Connected to server events pipe.");
-                events.NotifyChatUpdated();
-                events.NotifyReportsUpdated();
                 while (await PipeProtocol.ReadAsync(pipe, stoppingToken) is { } envelope)
                 {
-                    if (envelope.Kind == PipeEnvelopeKind.Event && envelope.MessageType == PipeMessageType.ChatUpdated)
-                        events.NotifyChatUpdated();
-                    else if (envelope.Kind == PipeEnvelopeKind.Event && envelope.MessageType == PipeMessageType.ReportCreated)
-                        events.NotifyReportsUpdated(envelope.DeserializePayload<ReportRecord>());
-                    else if (envelope.Kind == PipeEnvelopeKind.Event && envelope.MessageType == PipeMessageType.ReportsUpdated)
-                        events.NotifyReportsUpdated();
-                    else
-                        logger.LogDebug("Ignoring events pipe envelope {Kind}/{MessageType}.", envelope.Kind, envelope.MessageType);
+                    if (envelope.Kind != PipeEnvelopeKind.Event)
+                    {
+                        logger.LogDebug("Ignoring non-event envelope {Kind}/{MessageType}.", envelope.Kind, envelope.MessageType);
+                        continue;
+                    }
+
+                    switch (envelope.MessageType)
+                    {
+                        case PipeMessageType.ChatUpdated:
+                            events.NotifyChatUpdated();
+                            break;
+                        case PipeMessageType.ReportCreated:
+                            try
+                            {
+                                events.NotifyReportsUpdated(envelope.DeserializePayload<ReportRecord>());
+                            }
+                            catch (Exception exception)
+                            {
+                                logger.LogWarning(exception, "Could not deserialize ReportCreated event payload.");
+                                events.NotifyReportsUpdated();
+                            }
+                            break;
+                        case PipeMessageType.ReportsUpdated:
+                            events.NotifyReportsUpdated();
+                            break;
+                        case PipeMessageType.MapLayoutInvalidated:
+                            mapCache.Clear();
+                            break;
+                        default:
+                            logger.LogDebug("Ignoring events pipe envelope {Kind}/{MessageType}.", envelope.Kind, envelope.MessageType);
+                            break;
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -60,7 +85,15 @@ public sealed class ServerEventsBackgroundService(
             }
             catch (Exception exception)
             {
-                logger.LogDebug(exception, "Events pipe connection failed; retrying in {ReconnectDelay}.", reconnectDelay);
+                if (!reportedFailure)
+                {
+                    logger.LogWarning(exception, "Events pipe connection failed; retrying in {ReconnectDelay}.", reconnectDelay);
+                    reportedFailure = true;
+                }
+                else
+                {
+                    logger.LogDebug(exception, "Events pipe connection still failing; retrying in {ReconnectDelay}.", reconnectDelay);
+                }
             }
             finally
             {

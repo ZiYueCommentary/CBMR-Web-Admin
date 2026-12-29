@@ -48,10 +48,10 @@
                 return;
             }
 
-            string executable;
+            ServerRestartTarget updatedTarget;
             try
             {
-                executable = await ServerProcess.ForceRestartAsync(target);
+                updatedTarget = await ServerProcess.ForceRestartAsync(target);
             }
             catch (Exception ex)
             {
@@ -65,7 +65,8 @@
                 return;
             }
 
-            await AuditLogger.WriteAsync(AuditActions.ForceRestartServer, executable);
+            ConnectionState.RestartTarget = updatedTarget;
+            await AuditLogger.WriteAsync(AuditActions.ForceRestartServer, updatedTarget.Path);
             ToastService.Notify(new(ToastType.Success, Localizer["ForceRestartProcessStarted"]));
         }
         finally

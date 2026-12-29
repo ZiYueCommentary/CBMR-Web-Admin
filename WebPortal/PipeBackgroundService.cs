@@ -21,10 +21,12 @@ internal sealed class PipeBackgroundService(
     PipeMessageQueue queue,
     ServerLocation serverLocation,
     PipeConnectionState connectionState,
+    FacilityMapCache mapCache,
     ILogger<PipeBackgroundService> logger,
     IConfiguration configuration) : BackgroundService
 {
     private const int DefaultReconnectDelaySeconds = 5;
+    private static readonly TimeSpan TransportIoTimeout = TimeSpan.FromSeconds(15);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -45,6 +47,7 @@ internal sealed class PipeBackgroundService(
                     timeout.CancelAfter(PipeGateway.RequestTimeout);
                     await pipe.ConnectAsync(timeout.Token);
                     connectionState.RestartTarget = await RequestServerLocationAsync(pipe, timeout.Token);
+                    mapCache.Clear();
                     queue.MarkConnected();
                     connectionState.IsConnected = true;
                 }
@@ -61,8 +64,8 @@ internal sealed class PipeBackgroundService(
             finally
             {
                 connectionState.IsConnected = false;
+                mapCache.Clear();
                 queue.MarkDisconnected();
-                pipe.Dispose();
             }
 
             try
@@ -86,12 +89,17 @@ internal sealed class PipeBackgroundService(
                 continue;
             }
 
-            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
-                stoppingToken, request.CancellationToken);
+            using CancellationTokenSource ioTimeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            ioTimeout.CancelAfter(TransportIoTimeout);
             try
             {
-                await PipeProtocol.WriteAsync(pipe, request.Envelope, timeout.Token);
-                PipeEnvelope response = await PipeProtocol.ReadAsync(pipe, timeout.Token)
+                if (request.CancellationToken.IsCancellationRequested)
+                {
+                    continue;
+                }
+
+                await PipeProtocol.WriteAsync(pipe, request.Envelope, ioTimeout.Token);
+                PipeEnvelope response = await PipeProtocol.ReadAsync(pipe, ioTimeout.Token)
                                         ?? throw new EndOfStreamException("The server closed the pipe without a response.");
 
                 if (response.RequestId != request.Envelope.RequestId)
@@ -102,7 +110,12 @@ internal sealed class PipeBackgroundService(
 
                 request.Completion.TrySetResult(response);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                request.Completion.TrySetException(new InvalidOperationException("Pipe service is shutting down."));
+                throw;
+            }
+            catch (Exception exception)
             {
                 request.Completion.TrySetException(exception);
                 throw;

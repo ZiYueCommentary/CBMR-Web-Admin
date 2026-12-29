@@ -19,15 +19,32 @@ public sealed class PipeConnectionState
     private int _isConnected;
     private ServerRestartTarget? _restartTarget;
 
+    public event Action? StateChanged;
+
     public bool IsConnected
     {
         get => Volatile.Read(ref _isConnected) != 0;
-        internal set => Volatile.Write(ref _isConnected, value ? 1 : 0);
+        internal set
+        {
+            int next = value ? 1 : 0;
+            if (Interlocked.Exchange(ref _isConnected, next) == next) return;
+            NotifyStateChanged();
+        }
     }
 
     internal ServerRestartTarget? RestartTarget
     {
         get => Volatile.Read(ref _restartTarget);
         set => Volatile.Write(ref _restartTarget, value);
+    }
+
+    private void NotifyStateChanged()
+    {
+        if (StateChanged is not { } handlers) return;
+        foreach (Action handler in handlers.GetInvocationList())
+        {
+            try { handler(); }
+            catch { }
+        }
     }
 }

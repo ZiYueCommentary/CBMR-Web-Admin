@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Diagnostics;
 using CbmrWebAdmin.Shared;
 
 namespace CbmrWebAdmin.WebPortal;
@@ -20,18 +21,20 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
 {
     private static readonly TimeSpan SnapshotCacheDuration = TimeSpan.FromMilliseconds(750);
 
+    private sealed record CachedSnapshot(MapSnapshotResponse Data, long Timestamp);
+
     private readonly SemaphoreSlim _layoutLock = new(1, 1);
     private readonly SemaphoreSlim _snapshotLock = new(1, 1);
 
+    private long _generation;
     private MapLayoutResponse? _cachedLayout;
-    private MapSnapshotResponse? _cachedSnapshot;
-    private DateTime _snapshotFetchedAtUtc;
+    private CachedSnapshot? _cachedSnapshot;
 
     public void Clear()
     {
-        _cachedLayout = null;
-        _cachedSnapshot = null;
-        _snapshotFetchedAtUtc = DateTime.MinValue;
+        Interlocked.Increment(ref _generation);
+        Volatile.Write(ref _cachedLayout, null);
+        Volatile.Write(ref _cachedSnapshot, null);
     }
 
     public async Task<MapLayoutResponse> GetLayoutAsync(bool forceRefresh = false, CancellationToken cancellationToken = default)
@@ -42,7 +45,7 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
             return new MapLayoutResponse();
         }
 
-        if (!forceRefresh && _cachedLayout is { Rooms.Count: > 0 } cached)
+        if (!forceRefresh && Volatile.Read(ref _cachedLayout) is { Rooms.Count: > 0 } cached)
         {
             return cached;
         }
@@ -50,15 +53,19 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
         await _layoutLock.WaitAsync(cancellationToken);
         try
         {
-            if (!forceRefresh && _cachedLayout is { Rooms.Count: > 0 } rechecked)
+            if (!forceRefresh && Volatile.Read(ref _cachedLayout) is { Rooms.Count: > 0 } rechecked)
             {
                 return rechecked;
             }
 
+            long generation = Volatile.Read(ref _generation);
             MapLayoutResponse layout = await pipeGateway.SendAsync<MapLayoutResponse>(
                 PipeMessageType.GetMapLayout,
                 cancellationToken);
-            _cachedLayout = layout;
+            if (Volatile.Read(ref _generation) == generation)
+            {
+                Volatile.Write(ref _cachedLayout, layout);
+            }
             return layout;
         }
         finally
@@ -75,26 +82,29 @@ public sealed class FacilityMapCache(PipeGateway pipeGateway, PipeConnectionStat
             return new MapSnapshotResponse();
         }
 
-        DateTime now = DateTime.UtcNow;
-        if (!forceRefresh && _cachedSnapshot is { } cached && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
+        if (!forceRefresh && Volatile.Read(ref _cachedSnapshot) is { } cached &&
+            Stopwatch.GetElapsedTime(cached.Timestamp) < SnapshotCacheDuration)
         {
-            return cached;
+            return cached.Data;
         }
 
         await _snapshotLock.WaitAsync(cancellationToken);
         try
         {
-            now = DateTime.UtcNow;
-            if (!forceRefresh && _cachedSnapshot is { } rechecked && now - _snapshotFetchedAtUtc < SnapshotCacheDuration)
+            if (!forceRefresh && Volatile.Read(ref _cachedSnapshot) is { } rechecked &&
+                Stopwatch.GetElapsedTime(rechecked.Timestamp) < SnapshotCacheDuration)
             {
-                return rechecked;
+                return rechecked.Data;
             }
 
+            long generation = Volatile.Read(ref _generation);
             MapSnapshotResponse snapshot = await pipeGateway.SendAsync<MapSnapshotResponse>(
                 PipeMessageType.GetMapSnapshot,
                 cancellationToken);
-            _cachedSnapshot = snapshot;
-            _snapshotFetchedAtUtc = DateTime.UtcNow;
+            if (Volatile.Read(ref _generation) == generation)
+            {
+                Volatile.Write(ref _cachedSnapshot, new CachedSnapshot(snapshot, Stopwatch.GetTimestamp()));
+            }
             return snapshot;
         }
         finally

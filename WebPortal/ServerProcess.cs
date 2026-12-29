@@ -33,11 +33,13 @@ internal static class ServerProcess
 {
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private const int ErrorInsufficientBuffer = 122;
+    private static readonly TimeSpan RunningCacheDuration = TimeSpan.FromMilliseconds(1500);
     private static readonly object CacheLock = new();
     private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
     private static readonly Dictionary<string, int> ProcessIds = new(PathComparer);
+    private static readonly Dictionary<string, (bool Running, long Timestamp)> RunningCache = new(PathComparer);
     private static readonly SemaphoreSlim RestartLock = new(1, 1);
 
     private static bool MatchesPath(Process process, string targetPath)
@@ -56,6 +58,10 @@ internal static class ServerProcess
             else
             {
                 processPath = process.MainModule?.FileName;
+                if (processPath is not null && processPath.EndsWith(" (deleted)", StringComparison.Ordinal))
+                {
+                    processPath = processPath[..^" (deleted)".Length];
+                }
             }
             return processPath is not null && !process.HasExited &&
                    PathComparer.Equals(Path.GetFullPath(processPath), Path.GetFullPath(targetPath));
@@ -71,13 +77,33 @@ internal static class ServerProcess
     {
         if (string.IsNullOrWhiteSpace(targetPath)) return false;
 
+        int? cachedPid;
         lock (CacheLock)
         {
-            return IsRunningCore(targetPath);
+            if (RunningCache.TryGetValue(targetPath, out var cached) &&
+                Stopwatch.GetElapsedTime(cached.Timestamp) < RunningCacheDuration)
+            {
+                return cached.Running;
+            }
+
+            cachedPid = ProcessIds.TryGetValue(targetPath, out int pid) ? pid : null;
         }
+
+        (bool running, int? foundPid) = CheckRunning(targetPath, cachedPid);
+        lock (CacheLock)
+        {
+            if (foundPid is { } pid)
+                ProcessIds[targetPath] = pid;
+            else
+                ProcessIds.Remove(targetPath);
+
+            RunningCache[targetPath] = (running, Stopwatch.GetTimestamp());
+        }
+
+        return running;
     }
 
-    public static async Task<string> ForceRestartAsync(ServerRestartTarget target)
+    public static async Task<ServerRestartTarget> ForceRestartAsync(ServerRestartTarget target)
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("Force restart is supported on Windows only.");
@@ -99,18 +125,27 @@ internal static class ServerProcess
                 {
                     previous.Kill(entireProcessTree: true);
                 }
-                catch (Exception exception) when ((exception is InvalidOperationException or Win32Exception) &&
-                                                  previous.HasExited)
+                catch (Exception exception) when ((exception is InvalidOperationException or Win32Exception or AggregateException) &&
+                                                  IsExitedSafely(previous))
                 {
                 }
                 using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
                 await previous.WaitForExitAsync(timeout.Token);
             }
 
-            using SafeProcessHandle started = WindowsServerLauncher.Start(executable);
-            await Task.Delay(TimeSpan.FromSeconds(2));
-            WindowsServerLauncher.ThrowIfExited(started);
-            return executable;
+            (SafeProcessHandle startedHandle, int startedPid) = WindowsServerLauncher.Start(executable);
+            using (startedHandle)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2));
+                WindowsServerLauncher.ThrowIfExited(startedHandle);
+                DateTime startedAtUtc = ReadWindowsProcessStartTimeUtc(startedHandle) ?? DateTime.UtcNow;
+                lock (CacheLock)
+                {
+                    ProcessIds[executable] = startedPid;
+                    RunningCache[executable] = (true, Stopwatch.GetTimestamp());
+                }
+                return new ServerRestartTarget(startedPid, startedAtUtc, executable);
+            }
         }
         finally
         {
@@ -118,10 +153,45 @@ internal static class ServerProcess
         }
     }
 
+    private static bool IsExitedSafely(Process process)
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     private static Process? OpenRunningProcess(ServerRestartTarget target)
     {
         if (target.ProcessId == Environment.ProcessId)
             throw new InvalidOperationException("The portal cannot force stop itself.");
+
+        if (OperatingSystem.IsWindows())
+        {
+            using SafeProcessHandle queryHandle = OpenProcess(ProcessQueryLimitedInformation, false, target.ProcessId);
+            if (queryHandle.IsInvalid) return null;
+
+            string? imagePath;
+            try
+            {
+                imagePath = ReadWindowsImagePath(queryHandle);
+            }
+            catch (Win32Exception)
+            {
+                return null;
+            }
+
+            if (!PathComparer.Equals(Path.GetFullPath(imagePath), Path.GetFullPath(target.Path)))
+                return null;
+
+            DateTime? creationUtc = ReadWindowsProcessStartTimeUtc(queryHandle);
+            if (creationUtc is null || Math.Abs((creationUtc.Value - target.StartedAtUtc).TotalSeconds) > 2)
+                return null;
+        }
 
         Process process;
         try
@@ -138,13 +208,15 @@ internal static class ServerProcess
         {
             if (process.HasExited) return null;
             _ = process.SafeHandle;
-            if (process.HasExited || process.StartTime.ToUniversalTime() != target.StartedAtUtc) return null;
+            if (!MatchesPath(process, target.Path)) return null;
+            if (!OperatingSystem.IsWindows() &&
+                Math.Abs((process.StartTime.ToUniversalTime() - target.StartedAtUtc).TotalSeconds) > 2)
+                return null;
 
             keepOpen = true;
             return process;
         }
-        catch (Exception exception) when ((exception is InvalidOperationException or Win32Exception) &&
-                                          process.HasExited)
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or UnauthorizedAccessException)
         {
             return null;
         }
@@ -154,21 +226,19 @@ internal static class ServerProcess
         }
     }
 
-    private static bool IsRunningCore(string targetPath)
+    private static (bool Running, int? ProcessId) CheckRunning(string targetPath, int? cachedPid)
     {
-        if (ProcessIds.TryGetValue(targetPath, out int processId))
+        if (cachedPid is { } processId)
         {
             try
             {
                 using Process cachedProcess = Process.GetProcessById(processId);
-                if (MatchesPath(cachedProcess, targetPath)) return true;
+                if (MatchesPath(cachedProcess, targetPath)) return (true, processId);
             }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
                 or Win32Exception or NotSupportedException)
             {
             }
-
-            ProcessIds.Remove(targetPath);
         }
 
         Process[] processes;
@@ -181,7 +251,7 @@ internal static class ServerProcess
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException
             or UnauthorizedAccessException)
         {
-            return false;
+            return (false, null);
         }
 
         try
@@ -190,11 +260,10 @@ internal static class ServerProcess
             {
                 if (!MatchesPath(process, targetPath)) continue;
 
-                ProcessIds[targetPath] = process.Id;
-                return true;
+                return (true, process.Id);
             }
 
-            return false;
+            return (false, null);
         }
         finally
         {
@@ -203,6 +272,15 @@ internal static class ServerProcess
                 process.Dispose();
             }
         }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static DateTime? ReadWindowsProcessStartTimeUtc(SafeProcessHandle handle)
+    {
+        if (!GetProcessTimes(handle, out long creationFileTime, out _, out _, out _))
+            return null;
+
+        return DateTime.FromFileTimeUtc(creationFileTime);
     }
 
     [SupportedOSPlatform("windows")]
@@ -225,6 +303,11 @@ internal static class ServerProcess
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern SafeProcessHandle OpenProcess(uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
         int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetProcessTimes(SafeProcessHandle process, out long creationTime, out long exitTime,
+        out long kernelTime, out long userTime);
 
     [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode,
         ExactSpelling = true, SetLastError = true)]
