@@ -74,7 +74,8 @@ public enum PipeMessageType : byte
     GetMapLayout,
     GetMapSnapshot,
     ExpireAnnouncement,
-    SetMapDoor
+    SetMapDoor,
+    MapLayoutInvalidated
 }
 
 [MessagePackObject]
@@ -83,6 +84,7 @@ public sealed class PipeEnvelope
     public const byte CurrentVersion = 1;
     public const string EventsPipeSuffix = ".Events";
     public const string BanExpiredError = "BanExpired";
+    public const string MuteExpiredError = "MuteExpired";
     public const string ModerationRevokedError = "ModerationRevoked";
 
     [Key(0)] public byte Version { get; init; }
@@ -155,9 +157,14 @@ public sealed class PipeEnvelope
 
     public T DeserializePayload<T>()
     {
-        return Payload is null
-            ? throw new InvalidDataException($"Pipe envelope '{MessageType}' does not contain a payload.")
-            : MessagePackSerializer.Deserialize<T>(Payload);
+        if (Payload is null)
+            throw new InvalidDataException($"Pipe envelope '{MessageType}' does not contain a payload.");
+
+        T? value = MessagePackSerializer.Deserialize<T>(Payload, PipeProtocol.SerializerOptions);
+        if (value is null)
+            throw new InvalidDataException($"Pipe envelope '{MessageType}' contained a null payload.");
+
+        return value;
     }
 
     private static PipeEnvelope CreateResponse(PipeEnvelope request, byte[]? payload)

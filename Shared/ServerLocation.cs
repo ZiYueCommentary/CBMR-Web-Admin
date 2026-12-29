@@ -19,8 +19,23 @@ namespace CbmrWebAdmin.Shared;
 [MessagePackObject]
 public class ServerLocation
 {
-    [Key(0)] public string Path { get; set; } = string.Empty;
-    [Key(1)] public string Version { get; set; } = string.Empty;
+    private volatile string _path = string.Empty;
+    private volatile string _version = string.Empty;
+
+    [Key(0)]
+    public string Path
+    {
+        get => _path;
+        set => _path = value ?? string.Empty;
+    }
+
+    [Key(1)]
+    public string Version
+    {
+        get => _version;
+        set => _version = value ?? string.Empty;
+    }
+
     [Key(2)] public string? WorkingDirectory { get; set; }
     [Key(3)] public string[]? Arguments { get; set; }
     [Key(4)] public int ProcessId { get; set; }

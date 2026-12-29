@@ -36,6 +36,6 @@ public sealed class ReportListRequest
 [MessagePackObject]
 public sealed class ReportListResponse
 {
-    [Key(0)] public List<ReportRecord> Records { get; init; } = [];
+    [Key(0)] public List<ReportRecord> Records { get; set; } = [];
     [Key(1)] public int TotalCount { get; init; }
 }

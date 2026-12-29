@@ -28,7 +28,7 @@ public sealed class BanListRequest
     [Key(3)] public DateTime? ToUtc { get; init; }
     [Key(4)] public string? SteamId { get; init; }
     [Key(5)] public string? Reason { get; init; }
-    [Key(6)] public BanStatus Status { get; init; } = BanStatus.Active;
+    [Key(6)] public BanStatus Status { get; set; } = BanStatus.Active;
     [Key(7)] public BanSortColumn SortColumn { get; init; }
     [Key(8)] public bool SortAscending { get; init; }
     [Key(9)] public string? IssuerId { get; init; }

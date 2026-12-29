@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Buffers;
 using System.Buffers.Binary;
 using MessagePack;
 
@@ -20,54 +21,89 @@ namespace CbmrWebAdmin.Shared;
 public static class PipeProtocol
 {
     public const int MaxFrameLength = 16 * 1024 * 1024;
+    internal static readonly MessagePackSerializerOptions SerializerOptions =
+        MessagePackSerializerOptions.Standard.WithSecurity(MessagePackSecurity.UntrustedData);
 
     public static async ValueTask WriteAsync(
         Stream stream,
         PipeEnvelope envelope,
         CancellationToken cancellationToken = default)
     {
-        byte[] body = MessagePackSerializer.Serialize(envelope);
-        if (body.Length > MaxFrameLength)
+        ArrayBufferWriter<byte> writer = new(256);
+        MessagePackSerializer.Serialize(writer, envelope, SerializerOptions, cancellationToken);
+        int bodyLength = writer.WrittenCount;
+        if (bodyLength > MaxFrameLength)
         {
-            throw new InvalidDataException($"Pipe frame length {body.Length} exceeds the limit {MaxFrameLength}.");
+            throw new InvalidDataException($"Pipe frame length {bodyLength} exceeds the limit {MaxFrameLength}.");
         }
 
-        byte[] header = new byte[sizeof(int)];
-        BinaryPrimitives.WriteInt32LittleEndian(header, body.Length);
+        int frameLength = sizeof(int) + bodyLength;
+        byte[] frame = ArrayPool<byte>.Shared.Rent(frameLength);
+        try
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(frame.AsSpan(0, sizeof(int)), bodyLength);
+            writer.WrittenSpan.CopyTo(frame.AsSpan(sizeof(int)));
 
-        await stream.WriteAsync(header, cancellationToken);
-        await stream.WriteAsync(body, cancellationToken);
-        await stream.FlushAsync(cancellationToken);
+            await stream.WriteAsync(frame.AsMemory(0, frameLength), cancellationToken);
+            await stream.FlushAsync(cancellationToken);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(frame);
+        }
     }
 
     public static async ValueTask<PipeEnvelope?> ReadAsync(
         Stream stream,
         CancellationToken cancellationToken = default)
     {
-        byte[] header = new byte[sizeof(int)];
-        int headerLength = await ReadFramePartAsync(stream, header, allowEndOfStream: true, cancellationToken);
-        if (headerLength == 0)
+        byte[] header = ArrayPool<byte>.Shared.Rent(sizeof(int));
+        int bodyLength;
+        try
         {
-            return null;
+            int headerLength = await ReadFramePartAsync(
+                stream, header.AsMemory(0, sizeof(int)), allowEndOfStream: true, cancellationToken);
+            if (headerLength == 0)
+            {
+                return null;
+            }
+
+            bodyLength = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(0, sizeof(int)));
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(header);
         }
 
-        int bodyLength = BinaryPrimitives.ReadInt32LittleEndian(header);
         if (bodyLength is <= 0 or > MaxFrameLength)
         {
             throw new InvalidDataException($"Invalid pipe frame length: {bodyLength}.");
         }
 
-        byte[] body = new byte[bodyLength];
-        await ReadFramePartAsync(stream, body, allowEndOfStream: false, cancellationToken);
-
-        PipeEnvelope envelope = MessagePackSerializer.Deserialize<PipeEnvelope>(body);
-        if (envelope.Version != PipeEnvelope.CurrentVersion)
+        byte[] body = ArrayPool<byte>.Shared.Rent(bodyLength);
+        try
         {
-            throw new InvalidDataException(
-                $"Unsupported pipe protocol version {envelope.Version}; expected {PipeEnvelope.CurrentVersion}.");
-        }
+            await ReadFramePartAsync(stream, body.AsMemory(0, bodyLength), allowEndOfStream: false, cancellationToken);
 
-        return envelope;
+            PipeEnvelope? envelope = MessagePackSerializer.Deserialize<PipeEnvelope>(
+                body.AsMemory(0, bodyLength), SerializerOptions, cancellationToken);
+            if (envelope is null)
+            {
+                throw new InvalidDataException("Pipe frame decoded to a null envelope.");
+            }
+
+            if (envelope.Version != PipeEnvelope.CurrentVersion)
+            {
+                throw new InvalidDataException(
+                    $"Unsupported pipe protocol version {envelope.Version}; expected {PipeEnvelope.CurrentVersion}.");
+            }
+
+            return envelope;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(body);
+        }
     }
 
     private static async ValueTask<int> ReadFramePartAsync(

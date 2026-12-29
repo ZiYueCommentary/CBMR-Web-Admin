@@ -18,5 +18,18 @@ public static class PipeNames
 {
     public const string Default = "CbmrWebAdmin";
 
-    public static string Resolve(string? pipeName) => string.IsNullOrWhiteSpace(pipeName) ? Default : pipeName;
+    public static string Resolve(string? pipeName)
+    {
+        if (string.IsNullOrWhiteSpace(pipeName))
+            return Default;
+
+        string trimmed = pipeName.Trim();
+        if (trimmed.Contains('/') || trimmed.Contains('\\') || trimmed.Contains("..", StringComparison.Ordinal) ||
+            trimmed.Any(char.IsControl))
+        {
+            throw new ArgumentException($"Invalid pipe name '{trimmed}'.", nameof(pipeName));
+        }
+
+        return trimmed;
+    }
 }

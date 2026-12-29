@@ -31,8 +31,14 @@ public sealed record GameVoteSettings
     [Key(9)] public bool PublicBallots { get; set; } = true;
     [Key(10)] public bool AllowKickVotes { get; set; } = true;
 
+    public const int MaxDurationSeconds = 3600;
+    public const int MaxCooldownMinutes = 43200;
+    public const int MaxRejoinBanMinutes = 525600;
+
     public bool IsValid() => ParticipationPercent is >= 1 and <= 100 && ApprovalPercent is >= 1 and <= 100 &&
-        DurationSeconds > 0 && CooldownMinutes >= 0 && RejoinBanMinutes > 0;
+        DurationSeconds is >= 1 and <= MaxDurationSeconds &&
+        CooldownMinutes is >= 0 and <= MaxCooldownMinutes &&
+        RejoinBanMinutes is >= 1 and <= MaxRejoinBanMinutes;
 
     public int RequiredParticipation(int online) => RequiredPercent(online, ParticipationPercent);
 
@@ -49,8 +55,8 @@ public sealed class GameVoteRecord
     [Key(1)] public GameVoteKind Kind { get; init; }
     [Key(2)] public string? TargetId { get; init; }
     [Key(3)] public string? TargetName { get; init; }
-    [Key(4)] public string Initiator { get; init; } = "";
-    [Key(5)] public string Question { get; init; } = "";
+    [Key(4)] public string Initiator { get; set; } = "";
+    [Key(5)] public string Question { get; set; } = "";
     [Key(6)] public string? Description { get; init; }
     [Key(7)] public DateTime StartedAtUtc { get; init; }
     [Key(8)] public DateTime DeadlineUtc { get; init; }
@@ -71,7 +77,7 @@ public sealed class GameVoteRecord
 public sealed class GameVoteListRequest
 {
     [Key(0)] public int Offset { get; init; }
-    [Key(1)] public int PageSize { get; init; } = 25;
+    [Key(1)] public int PageSize { get; set; } = 25;
     [Key(2)] public GameVoteKind? Kind { get; init; }
     [Key(3)] public GameVoteResult? Result { get; init; }
     [Key(4)] public string? Search { get; init; }
@@ -82,9 +88,9 @@ public sealed class GameVoteListRequest
 [MessagePackObject]
 public sealed class GameVotePage
 {
-    [Key(0)] public List<GameVoteRecord> Active { get; init; } = [];
-    [Key(1)] public List<GameVoteRecord> Ended { get; init; } = [];
-    [Key(2)] public GameVoteSettings Settings { get; init; } = new();
+    [Key(0)] public List<GameVoteRecord> Active { get; set; } = [];
+    [Key(1)] public List<GameVoteRecord> Ended { get; set; } = [];
+    [Key(2)] public GameVoteSettings Settings { get; set; } = new();
     [Key(3)] public bool HasMoreHistory { get; init; }
     [Key(4)] public int EndedTotalCount { get; init; }
 }
@@ -94,16 +100,16 @@ public sealed class GamePollVoter
 {
     [Key(0)] public string? Name { get; init; }
     [Key(1)] public bool Yes { get; init; }
-    [Key(2)] public string SteamId { get; init; } = "";
+    [Key(2)] public string SteamId { get; set; } = "";
 }
 
 [MessagePackObject]
 public sealed class CreateGamePollRequest
 {
-    [Key(0)] public string Question { get; init; } = "";
+    [Key(0)] public string Question { get; set; } = "";
     [Key(1)] public string? Description { get; init; }
     [Key(2)] public DateTime DeadlineUtc { get; init; }
-    [Key(3)] public string AdminName { get; init; } = "";
+    [Key(3)] public string AdminName { get; set; } = "";
     [Key(4)] public bool BroadcastOnStart { get; init; }
     [Key(5)] public bool ShowOnJoin { get; init; }
     [Key(6)] public bool PublicBallots { get; init; }
@@ -114,5 +120,5 @@ public sealed class ResolveGameVoteRequest
 {
     [Key(0)] public long Id { get; init; }
     [Key(1)] public GameVoteAction Action { get; init; }
-    [Key(2)] public string AdminName { get; init; } = "";
+    [Key(2)] public string AdminName { get; set; } = "";
 }
