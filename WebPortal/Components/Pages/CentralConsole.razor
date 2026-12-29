@@ -92,15 +92,9 @@
         _languageBusy = true;
         try
         {
-            _playerLanguage = await ServerBinding.SendAsync<string>(PipeMessageType.GetPlayerLanguage);
-            try
-            {
-                _playerLanguageProgress = await ServerBinding.SendAsync<Dictionary<string, int>>(
-                    PipeMessageType.GetPlayerLanguageProgress);
-            }
-            catch (Exception)
-            {
-            }
+            PlayerLanguageResponse response = await ServerBinding.SendAsync<PlayerLanguageResponse>(PipeMessageType.GetPlayerLanguage);
+            _playerLanguage = response.Culture;
+            _playerLanguageProgress = response.TranslationProgress;
         }
         catch (Exception)
         {

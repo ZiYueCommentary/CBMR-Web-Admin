@@ -75,8 +75,7 @@ public enum PipeMessageType : byte
     GetMapSnapshot,
     ExpireAnnouncement,
     SetMapDoor,
-    MapLayoutInvalidated,
-    GetPlayerLanguageProgress
+    MapLayoutInvalidated
 }
 
 [MessagePackObject]

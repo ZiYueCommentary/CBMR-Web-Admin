@@ -13,8 +13,16 @@
 // limitations under the License.
 
 using System.Globalization;
+using MessagePack;
 
 namespace CbmrWebAdmin.Shared;
+
+[MessagePackObject]
+public sealed class PlayerLanguageResponse
+{
+    [Key(0)] public string Culture { get; set; } = string.Empty;
+    [Key(1)] public Dictionary<string, int> TranslationProgress { get; set; } = new();
+}
 
 public static class PlayerLanguages
 {
