@@ -15,7 +15,7 @@
     <Fields>
         <div class="col">
             <label for="behavior-notes-search" class="form-label">@Localizer["PlayerBehaviorNotesSearch"]</label>
-            <input id="behavior-notes-search" class="form-control" type="search" @bind="_searchInput" @bind:event="oninput" />
+            <input id="behavior-notes-search" class="form-control" type="search" @bind="_searchInput" />
         </div>
     </Fields>
 </TableFilterForm>
@@ -92,12 +92,12 @@ else
                     <div class="mb-3">
                         <label for="behavior-note-player" class="form-label">@Localizer["PlayerSteamNotesName"]</label>
                         <input id="behavior-note-player" class="form-control" required maxlength="200"
-                               @bind="_playerName" @bind:event="oninput" disabled="@_busy" />
+                               @bind="_playerName" disabled="@_busy" />
                     </div>
                     <div class="mb-3">
                         <label for="behavior-note-steam" class="form-label">@Localizer["PlayerBehaviorNotesOptionalSteamId"]</label>
                         <input id="behavior-note-steam" class="form-control" maxlength="64"
-                               @bind="_steamId" @bind:event="oninput" disabled="@_busy" />
+                               @bind="_steamId" disabled="@_busy" />
                     </div>
                     <div class="mb-3">
                         <label for="behavior-note-occurred" class="form-label">@Localizer["PlayerBehaviorNotesOccurred"]</label>
@@ -107,7 +107,7 @@ else
                     <div>
                         <label for="behavior-note-details" class="form-label">@Localizer["PlayerBehaviorNotesDetails"]</label>
                         <textarea id="behavior-note-details" class="form-control" required maxlength="10000" rows="4"
-                                  @bind="_description" @bind:event="oninput" disabled="@_busy"></textarea>
+                                  @bind="_description" disabled="@_busy"></textarea>
                     </div>
                 </form>
             }
@@ -138,7 +138,7 @@ else
     private List<PlayerBehaviorEntry>? _entries;
     private PlayerBehaviorEntry? _selected;
     private string _playerName = "", _steamId = "", _description = "", _searchInput = "", _search = "";
-    private DateTime? _occurredAt;
+    private DateTime? _occurredAt, _initialOccurredAt;
     private string? _modalError;
     private bool _busy, _loadFailed, _delete, _dialogReady;
     private string DialogTitle => _delete ? "PlayerBehaviorNotesDelete" :
@@ -192,6 +192,7 @@ else
         _occurredAt = TimeZone?.FromUtc(entry?.OccurredAtUtc ?? DateTime.UtcNow);
         if (_occurredAt is { } local)
             _occurredAt = local.AddTicks(-(local.Ticks % TimeSpan.TicksPerMinute));
+        _initialOccurredAt = entry is not null ? _occurredAt : null;
         await _dialog.ShowAsync();
     }
 
@@ -215,7 +216,7 @@ else
                 _modalError = "PlayerBehaviorNotesInvalidTime";
                 return;
             }
-            occurredAtUtc = selected is not null && TimeZone.FromUtc(selected.OccurredAtUtc) == local
+            occurredAtUtc = selected is not null && _initialOccurredAt == local
                 ? selected.OccurredAtUtc
                 : TimeZone.ToUtc(local);
             if (occurredAtUtc is null)
@@ -230,7 +231,7 @@ else
         try
         {
             var state = await Authentication.GetAuthenticationStateAsync();
-            if (state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
+            if (!state.User.CanModerate() || state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
             await using var scope = ScopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var now = DateTime.UtcNow;

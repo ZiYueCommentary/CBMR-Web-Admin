@@ -86,6 +86,7 @@ else
                  AriaLabel="@Localizer["ReportListPages"]" OnPageChanged="LoadAsync" />
 @code {
     [Parameter] public bool Handled { get; set; }
+    [Parameter] public bool Visible { get; set; } = true;
     [CascadingParameter] private BrowserTimeZone? TimeZone { get; set; }
     private readonly string _id = "reports-" + Guid.NewGuid().ToString("N");
     private static readonly (ReportSortColumn Key, string Label)[] Columns =
@@ -97,18 +98,49 @@ else
     private string _reporter = "", _player = "", _content = "";
     private string _appliedReporter = "", _appliedPlayer = "", _appliedContent = "";
     private ReportSortColumn _sort;
-    private bool _ascending, _busy, _refreshPending, _disposed;
+    private bool _ascending, _busy, _refreshPending, _staleWhileHidden, _disposed;
     private int _page = 1, _pageSize = 50, _appliedSize = 50, _total;
     private int PageCount => Math.Max(1, (int)Math.Ceiling((double)_total / _appliedSize));
     private List<ReportRecord>? _reports;
     private string? _error;
     private readonly CancellationTokenSource _cancellation = new();
+    private CancellationToken _token;
+
     protected override async Task OnInitializedAsync()
     {
+        _token = _cancellation.Token;
         Events.ReportsUpdated += OnUpdated;
         await RefreshAsync();
     }
-    private void OnUpdated(ReportRecord? report) => _ = InvokeAsync(RefreshAsync);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Visible && _staleWhileHidden && !_disposed)
+        {
+            _staleWhileHidden = false;
+            await RefreshAsync();
+        }
+    }
+
+    private void OnUpdated(ReportRecord? report)
+    {
+        if (_disposed) return;
+        _ = DispatchRefreshAsync();
+    }
+
+    private async Task DispatchRefreshAsync()
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+                if (!Visible) { _staleWhileHidden = true; return; }
+                await RefreshAsync();
+            });
+        }
+        catch (ObjectDisposedException) { }
+    }
     private async Task ApplyAsync()
     {
         if (_busy) return;
@@ -140,7 +172,7 @@ else
             Offset = (page - 1) * _appliedSize, PageSize = _appliedSize, Handled = Handled,
             FromUtc = _fromUtc, ToUtc = _toUtc, Reporter = _appliedReporter,
             ReportedPlayer = _appliedPlayer, Content = _appliedContent, SortColumn = _sort, SortAscending = _ascending
-        }, _cancellation.Token);
+        }, _token);
     private Task RefreshAsync()
     {
         if (_busy) { _refreshPending = true; return Task.CompletedTask; }

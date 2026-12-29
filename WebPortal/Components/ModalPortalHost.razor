@@ -1,28 +1,37 @@
-@using Microsoft.AspNetCore.Components.Sections
+@implements IDisposable
 
 <CascadingValue Value="this" IsFixed="true">
     @ChildContent
 </CascadingValue>
 
-@foreach (var sectionId in _sectionIds)
-{
-    <SectionOutlet @key="sectionId" SectionId="sectionId" />
-}
+<ModalPortalOutlets State="this" />
 
 @code {
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
 
     private readonly List<object> _sectionIds = [];
+    private bool _disposed;
+
+    internal IReadOnlyList<object> SectionIds => _sectionIds;
+    internal event Action? Changed;
 
     internal void Register(object sectionId)
     {
+        if (_disposed) return;
         _sectionIds.Add(sectionId);
-        StateHasChanged();
+        Changed?.Invoke();
     }
 
     internal void Unregister(object sectionId)
     {
-        _sectionIds.Remove(sectionId);
-        StateHasChanged();
+        if (_disposed) return;
+        if (_sectionIds.Remove(sectionId))
+            Changed?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _sectionIds.Clear();
     }
 }

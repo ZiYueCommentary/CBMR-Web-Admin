@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
 @inject PipeConnectionState ConnectionState
 @using CbmrWebAdmin.WebPortal.Data
 
@@ -12,7 +13,7 @@
     <main>
         <div class="top-row px-4">
             <AuthorizeView Policy="@AdminPermissions.Moderation"><ReportNotifications /></AuthorizeView>
-            <a href="https://github.com/ZiYueCommentary/CBMR-Web-Admin/" target="_blank">@Localizer["About"]</a>
+            <a href="https://github.com/ZiYueCommentary/CBMR-Web-Admin/" target="_blank" rel="noopener noreferrer">@Localizer["About"]</a>
         </div>
 
         <article class="content px-4">
@@ -33,3 +34,24 @@
 </div>
 
 <BlazorBootstrap.Modal IsServiceModal="true" />
+
+@code {
+    private bool _disposed;
+
+    protected override void OnInitialized() => ConnectionState.StateChanged += OnConnectionStateChanged;
+
+    private void OnConnectionStateChanged()
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(() =>
+        {
+            if (!_disposed) StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        ConnectionState.StateChanged -= OnConnectionStateChanged;
+    }
+}

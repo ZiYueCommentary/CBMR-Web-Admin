@@ -12,8 +12,11 @@
 
 @code {
     private readonly CancellationTokenSource _cancellation = new();
+    private CancellationToken _token;
     private int _count;
     private bool _disposed, _refreshing, _refreshPending;
+
+    protected override void OnInitialized() => _token = _cancellation.Token;
 
     protected override Task OnAfterRenderAsync(bool firstRender)
     {
@@ -22,7 +25,17 @@
         return RefreshAsync();
     }
 
-    private void OnReportsUpdated(ReportRecord? report) => _ = InvokeAsync(RefreshAsync);
+    private void OnReportsUpdated(ReportRecord? report)
+    {
+        if (_disposed) return;
+        _ = DispatchRefreshAsync();
+    }
+
+    private async Task DispatchRefreshAsync()
+    {
+        try { await InvokeAsync(RefreshAsync); }
+        catch (ObjectDisposedException) { }
+    }
 
     private async Task RefreshAsync()
     {
@@ -41,11 +54,11 @@
                 _refreshPending = false;
                 try
                 {
-                    var result = await ServerBinding.SendAsync<ReportListRequest, ReportListResponse>(
-                        PipeMessageType.QueryReports, new ReportListRequest { PageSize = 1 }, _cancellation.Token);
-                    if (!_disposed && _count != result.TotalCount)
+                    int count = await ServerBinding.SendAsync<int>(
+                        PipeMessageType.CountUnhandledReports, _token);
+                    if (!_disposed && _count != count)
                     {
-                        _count = result.TotalCount;
+                        _count = count;
                         StateHasChanged();
                     }
                 }

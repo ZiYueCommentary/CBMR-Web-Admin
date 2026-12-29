@@ -15,7 +15,7 @@
     <Fields>
         <div class="col">
             <label for="steam-notes-search" class="form-label">@Localizer["PlayerSteamNotesSearch"]</label>
-            <input id="steam-notes-search" class="form-control" type="search" @bind="_searchInput" @bind:event="oninput" />
+            <input id="steam-notes-search" class="form-control" type="search" @bind="_searchInput" />
         </div>
     </Fields>
 </TableFilterForm>
@@ -97,12 +97,12 @@ else
                 <div class="mb-3">
                     <label for="steam-note-player" class="form-label">@Localizer["PlayerSteamNotesName"]</label>
                     <input id="steam-note-player" class="form-control" required maxlength="200"
-                           @bind="_playerName" @bind:event="oninput" disabled="@_busy" />
+                           @bind="_playerName" disabled="@_busy" />
                 </div>
                 <div class="mb-3">
                     <label for="steam-note-text" class="form-label">@Localizer["PlayerSteamNotesNote"]</label>
                     <textarea id="steam-note-text" class="form-control" rows="3" maxlength="10000"
-                              @bind="_noteText" @bind:event="oninput" disabled="@_busy"></textarea>
+                              @bind="_noteText" disabled="@_busy"></textarea>
                 </div>
                 <fieldset disabled="@_busy">
                     <legend class="fs-6">@Localizer["AdminNotesSteamAccounts"]</legend>
@@ -112,12 +112,12 @@ else
                             <div class="col">
                                 <label for="@("steam-id-" + row.InputId)" class="form-label">@Localizer["SteamID"]</label>
                                 <input id="@("steam-id-" + row.InputId)" class="form-control" required maxlength="64"
-                                       @bind="row.SteamId" @bind:event="oninput" />
+                                       @bind="row.SteamId" />
                             </div>
                             <div class="col">
                                 <label for="@("steam-remark-" + row.InputId)" class="form-label">@Localizer["PlayerSteamNotesRemark"]</label>
                                 <input id="@("steam-remark-" + row.InputId)" class="form-control" maxlength="200"
-                                       @bind="row.Remark" @bind:event="oninput" />
+                                       @bind="row.Remark" />
                             </div>
                             @if (_accountInputs.Count > 1)
                             {
@@ -264,7 +264,7 @@ else
         try
         {
             var state = await Authentication.GetAuthenticationStateAsync();
-            if (state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
+            if (!state.User.CanModerate() || state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
             await using var scope = ScopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var selected = _selected;
@@ -315,7 +315,7 @@ else
         try
         {
             var state = await Authentication.GetAuthenticationStateAsync();
-            if (state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
+            if (!state.User.CanModerate() || state.User.Identity is not { IsAuthenticated: true, Name: { } admin }) return;
             await using var scope = ScopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var note = await LoadForChangeAsync(db, selected);

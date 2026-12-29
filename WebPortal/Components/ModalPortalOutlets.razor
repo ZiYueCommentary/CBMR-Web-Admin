@@ -1,0 +1,32 @@
+@using Microsoft.AspNetCore.Components.Sections
+@implements IDisposable
+
+@foreach (var sectionId in State.SectionIds)
+{
+    <SectionOutlet @key="sectionId" SectionId="sectionId" />
+}
+
+@code {
+    [Parameter, EditorRequired] public ModalPortalHost State { get; set; } = default!;
+
+    private bool _disposed;
+    private int _renderScheduled;
+
+    protected override void OnInitialized() => State.Changed += OnStateChanged;
+
+    private void OnStateChanged()
+    {
+        if (_disposed || Interlocked.Exchange(ref _renderScheduled, 1) != 0) return;
+        _ = InvokeAsync(() =>
+        {
+            Interlocked.Exchange(ref _renderScheduled, 0);
+            if (!_disposed) StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        State.Changed -= OnStateChanged;
+    }
+}

@@ -86,25 +86,36 @@
         _isRunning = ServerProcess.IsRunning(_processPath);
     }
 
+    private bool _disposed;
+
     private async Task RefreshStatusAsync()
     {
-        while (await _refreshTimer.WaitForNextTickAsync())
+        try
         {
-            if (!await IsAuthenticatedAsync()) break;
-            await InvokeAsync(() =>
+            while (!_disposed && await _refreshTimer.WaitForNextTickAsync())
             {
-                RefreshStatus();
-                StateHasChanged();
-            });
+                if (_disposed || !await IsAuthenticatedAsync()) break;
+                await InvokeAsync(() =>
+                {
+                    if (_disposed) return;
+                    RefreshStatus();
+                    StateHasChanged();
+                });
+            }
         }
+        catch (ObjectDisposedException) { }
+        catch (OperationCanceledException) { }
     }
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         _refreshTimer.Dispose();
         if (_refreshTask is not null)
         {
-            await _refreshTask;
+            try { await _refreshTask; }
+            catch (ObjectDisposedException) { }
+            catch (OperationCanceledException) { }
         }
     }
 }

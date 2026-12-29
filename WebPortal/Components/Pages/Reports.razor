@@ -10,11 +10,21 @@
 </div>
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item"><button type="button" class="nav-link @(!_handled ? "active" : "")" aria-pressed="@(!_handled)" @onclick="() => _handled = false">@Localizer["ReportPending"]</button></li>
-    <li class="nav-item"><button type="button" class="nav-link @(_handled ? "active" : "")" aria-pressed="@_handled" @onclick="() => _handled = true">@Localizer["ReportHandled"]</button></li>
+    <li class="nav-item"><button type="button" class="nav-link @(_handled ? "active" : "")" aria-pressed="@_handled" @onclick="ShowHandled">@Localizer["ReportHandled"]</button></li>
 </ul>
-<section hidden="@_handled" aria-label="@Localizer["ReportPending"]"><ReportList Handled="false" /></section>
-<section hidden="@(!_handled)" aria-label="@Localizer["ReportHandled"]"><ReportList Handled="true" /></section>
+<section hidden="@_handled" aria-label="@Localizer["ReportPending"]"><ReportList Handled="false" Visible="@(!_handled)" /></section>
+@if (_handledShown)
+{
+    <section hidden="@(!_handled)" aria-label="@Localizer["ReportHandled"]"><ReportList Handled="true" Visible="@_handled" /></section>
+}
 
 @code {
     private bool _handled;
+    private bool _handledShown;
+
+    private void ShowHandled()
+    {
+        _handled = true;
+        _handledShown = true;
+    }
 }

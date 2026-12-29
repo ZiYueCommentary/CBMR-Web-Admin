@@ -19,7 +19,7 @@
         <AuthorizeView Policy="@AdminPermissions.FullModeration">
             <div class="console-language-setting d-flex align-items-center gap-2 mb-2">
                 <label for="player-language" class="mb-0">@Localizer["PlayerLanguage"]</label>
-                <select @key="_languageBusy" id="player-language" class="form-select" value="@_playerLanguage" @onchange="SetPlayerLanguage" disabled="@_languageBusy">
+                <select id="player-language" class="form-select" value="@_playerLanguage" @onchange="SetPlayerLanguage" disabled="@_languageBusy">
                     @if (_playerLanguage is null)
                     {
                         <option value="">@(_languageBusy ? Localizer["Loading"] : Localizer["SelectPlayerLanguage"])</option>
@@ -100,7 +100,7 @@
 
     private async Task SetPlayerLanguage(ChangeEventArgs args)
     {
-        if (!await CanUseRestrictedControlsAsync()) return;
+        if (_languageBusy || !await CanUseRestrictedControlsAsync()) return;
         string? culture = args.Value?.ToString();
         if (culture is null || !PlayerLanguages.Supported.Contains(culture)) return;
         _languageBusy = true;

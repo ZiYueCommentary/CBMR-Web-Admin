@@ -21,8 +21,8 @@
 else
 {
     <ul class="nav nav-tabs mb-3">
-        <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Active ? "active" : "")" aria-pressed="@(_tab == Tab.Active)" @onclick="() => _tab = Tab.Active">@Localizer["GameVoteActive", _data.Active.Count]</button></li>
-        <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Ended ? "active" : "")" aria-pressed="@(_tab == Tab.Ended)" @onclick="() => _tab = Tab.Ended">@Localizer["GameVoteEnded"]</button></li>
+        <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Active ? "active" : "")" aria-pressed="@(_tab == Tab.Active)" @onclick="() => SwitchTabAsync(Tab.Active)">@Localizer["GameVoteActive", _data.Active.Count]</button></li>
+        <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Ended ? "active" : "")" aria-pressed="@(_tab == Tab.Ended)" @onclick="() => SwitchTabAsync(Tab.Ended)">@Localizer["GameVoteEnded"]</button></li>
         <li class="nav-item"><button type="button" class="nav-link @(_tab == Tab.Settings ? "active" : "")" aria-pressed="@(_tab == Tab.Settings)" @onclick="OpenSettings">@Localizer["GameVoteSettings"]</button></li>
     </ul>
 
@@ -360,6 +360,7 @@ else
     private bool _refreshQueued;
     private bool _error;
     private bool _disposed;
+    private CancellationToken _stopToken;
     private int EndedPageCount => Math.Max(1, (int)Math.Ceiling((double)(_data?.EndedTotalCount ?? 0) / _appliedPageSize));
     private bool HasAppliedFilter => _appliedKind.HasValue || _appliedResult.HasValue ||
         _appliedSearch.Length > 0 || _appliedFromUtc.HasValue || _appliedToUtc.HasValue;
@@ -367,11 +368,15 @@ else
         !string.IsNullOrWhiteSpace(_searchFilter) || _fromFilter.HasValue || _toFilter.HasValue ||
         _pageSizeFilter != 25 || _appliedPageSize != 25;
 
-    protected override Task OnInitializedAsync() => RefreshAsync();
+    protected override Task OnInitializedAsync()
+    {
+        _stopToken = _stop.Token;
+        return RefreshAsync();
+    }
 
     protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) _ = RefreshPeriodicallyAsync(_stop.Token);
+        if (firstRender) _ = RefreshPeriodicallyAsync(_stopToken);
         return Task.CompletedTask;
     }
 
@@ -381,13 +386,18 @@ else
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                if (_disposed || _tab != Tab.Active) continue;
                 await InvokeAsync(async () =>
                 {
+                    if (_disposed || _tab != Tab.Active) return;
                     await RefreshAsync();
                     if (!_disposed) StateHasChanged();
                 });
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (ObjectDisposedException) { }
     }
 
     private async Task RefreshAsync(bool queueIfBusy = false)
@@ -404,9 +414,10 @@ else
             do
             {
                 _refreshQueued = false;
+                int requestedPage = _historyPage;
                 var request = new GameVoteListRequest
                 {
-                    Offset = (_historyPage - 1) * _appliedPageSize,
+                    Offset = (requestedPage - 1) * _appliedPageSize,
                     PageSize = _appliedPageSize,
                     Kind = _appliedKind,
                     Result = _appliedResult,
@@ -415,16 +426,21 @@ else
                     ToUtc = _appliedToUtc
                 };
                 var data = await ServerBinding.SendAsync<GameVoteListRequest, GameVotePage>(
-                    PipeMessageType.ListGameVotes, request, _stop.Token);
+                    PipeMessageType.ListGameVotes, request, _stopToken);
                 if (_disposed) return;
                 _data = data;
-                _historyPage = Math.Clamp(_historyPage, 1, EndedPageCount);
+                int clampedPage = Math.Clamp(requestedPage, 1, EndedPageCount);
+                _historyPage = clampedPage;
+                if (clampedPage != requestedPage)
+                {
+                    _refreshQueued = true;
+                }
                 _error = false;
             }
             while (_refreshQueued && !_disposed);
         }
         catch (OperationCanceledException) when (_disposed) { }
-        catch { _error = true; }
+        catch { if (!_disposed) _error = true; }
         finally { _loading = false; }
     }
 
@@ -459,6 +475,13 @@ else
         _pageSizeFilter = _appliedPageSize = 25;
         _historyPage = 1;
         await RefreshAsync(queueIfBusy: true);
+    }
+
+    private Task SwitchTabAsync(Tab tab)
+    {
+        if (_tab == tab) return Task.CompletedTask;
+        _tab = tab;
+        return RefreshAsync(queueIfBusy: true);
     }
 
     private void OpenSettings()
@@ -507,7 +530,7 @@ else
         try
         {
             var voters = await ServerBinding.SendAsync<long, List<GamePollVoter>>(PipeMessageType.ListGamePollVoters,
-                poll.Id, _stop.Token);
+                poll.Id, _stopToken);
             if (!_disposed && request == _voterRequest) _voters = voters;
         }
         catch (OperationCanceledException) when (_disposed) { }
@@ -542,7 +565,7 @@ else
             var admin = await AdminNameAsync();
             var request = new ResolveGameVoteRequest { Id = pending.Id, AdminName = admin, Action = _action };
             var vote = await ServerBinding.SendAsync<ResolveGameVoteRequest, GameVoteRecord>(
-                PipeMessageType.ResolveGameVote, request, _stop.Token);
+                PipeMessageType.ResolveGameVote, request, _stopToken);
             var auditAction = request.Action switch
             {
                 GameVoteAction.ForcePass => AuditActions.ForcePassGameVote,
@@ -556,7 +579,7 @@ else
             await CloseConfirmAsync();
         }
         catch (OperationCanceledException) when (_disposed) { }
-        catch { ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
+        catch { if (!_disposed) ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
         finally { _busy = false; }
         await RefreshAsync(queueIfBusy: true);
     }
@@ -586,14 +609,14 @@ else
         try
         {
             var admin = await AdminNameAsync();
-            await ServerBinding.SendAsync(PipeMessageType.SaveGameVoteSettings, settings, _stop.Token);
+            await ServerBinding.SendAsync(PipeMessageType.SaveGameVoteSettings, settings, _stopToken);
             await AuditLogger.WriteAsync(AuditActions.SaveGameVoteSettings, details:
                 $"{settings.ParticipationPercent}%; {settings.ApprovalPercent}%; {settings.DurationSeconds}s; {settings.CooldownMinutes}min; {settings.RejoinBanMinutes}min; public ballots: {settings.PublicBallots}; allow kick votes: {settings.AllowKickVotes}",
                 userName: admin);
-            ToastService.Notify(new(ToastType.Success, Localizer["GameVoteSettingsSaved"]));
+            if (!_disposed) ToastService.Notify(new(ToastType.Success, Localizer["GameVoteSettingsSaved"]));
         }
         catch (OperationCanceledException) when (_disposed) { }
-        catch { ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
+        catch { if (!_disposed) ToastService.Notify(new(ToastType.Danger, Localizer["GameVoteOperationFailed"])); }
         finally { _busy = false; }
         await RefreshAsync(queueIfBusy: true);
     }

@@ -47,6 +47,7 @@ else
 
 @code {
 
+    private const int MaxMessages = 300;
     private List<WebChat>? _outputs;
     private readonly CancellationTokenSource _refreshCancellationTokenSource = new();
     private readonly PeriodicTimer _fallbackTimer = new(TimeSpan.FromSeconds(3));
@@ -74,7 +75,13 @@ else
     private void OnChatUpdated()
     {
         if (_disposed) return;
-        _ = InvokeAsync(RefreshAsync);
+        _ = DispatchRefreshAsync();
+    }
+
+    private async Task DispatchRefreshAsync()
+    {
+        try { await InvokeAsync(RefreshAsync); }
+        catch (ObjectDisposedException) { }
     }
 
     private async Task PollWhenEventsDisconnectedAsync(CancellationToken cancellationToken)
@@ -90,6 +97,9 @@ else
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (ObjectDisposedException)
         {
         }
     }
@@ -150,6 +160,10 @@ else
             _lastSequence = response.Messages[^1].Sequence;
             response.Messages.Reverse();
             _outputs.InsertRange(0, initialLoad ? response.Messages.Take(30) : response.Messages);
+            if (_outputs.Count > MaxMessages)
+            {
+                _outputs.RemoveRange(MaxMessages, _outputs.Count - MaxMessages);
+            }
         }
     }
 

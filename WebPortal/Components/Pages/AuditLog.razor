@@ -73,7 +73,7 @@
     <tbody>
         @foreach (AuditLogEntry entry in _entries)
         {
-            <tr>
+            <tr @key="entry.Id">
                 <td><BrowserTimestamp Utc="entry.TimestampUtc" /></td>
                 <td>@entry.UserName</td>
                 <td>@Localizer["AuditAction" + entry.Action]</td>
@@ -147,6 +147,7 @@
 
     private async Task ApplyAsync()
     {
+        if (_loading) return;
         DateTime? from = _from.HasValue ? TimeZone?.ToUtc(_from.Value) : null;
         DateTime? to = _to.HasValue ? TimeZone?.ToUtc(_to.Value) : null;
         if ((_from.HasValue && !from.HasValue) || (_to.HasValue && !to.HasValue) ||
@@ -166,6 +167,7 @@
 
     private async Task SortAsync(string column)
     {
+        if (_loading) return;
         _descending = _sort == column ? !_descending : false;
         _sort = column;
         await LoadAsync(1);
@@ -220,23 +222,28 @@
         }
     }
 
+    private const string ExpiryGroupPattern = @"until (?<expiry>[0-9\-: ]{19}Z)";
+    private static readonly Regex ModerationExpiryRegex = new(@"\A" + ExpiryGroupPattern + ": ", RegexOptions.Compiled);
+    private static readonly Regex ModifyBanExpiryRegex = new(@"\ARecord [0-9]+; " + ExpiryGroupPattern + ": ", RegexOptions.Compiled);
+    private static readonly Regex ModifyMuteExpiryRegex = new(@"\ARecord [0-9]+; (?:Voice|Chat); " + ExpiryGroupPattern + ": ", RegexOptions.Compiled);
+    private static readonly Regex GamePollExpiryRegex = new(@"\A" + ExpiryGroupPattern + "; broadcast on start: ", RegexOptions.Compiled);
+    private static readonly Regex AnnouncementExpiryRegex = new("(?:; |\n)" + ExpiryGroupPattern + @"; revision [0-9]+; resend: (?:True|False)\z", RegexOptions.Compiled);
+
     private static Group? GetExpiryField(AuditLogEntry entry)
     {
         if (entry.Details is null) return null;
-        const string expiry = @"until (?<expiry>[0-9\-: ]{19}Z)";
-        string? pattern = entry.Action switch
+        Regex? regex = entry.Action switch
         {
-            AuditActions.BanPlayer or AuditActions.MuteVoice or AuditActions.MuteChat => @"\A" + expiry + ": ",
-            AuditActions.ModifyBan => @"\ARecord [0-9]+; " + expiry + ": ",
-            AuditActions.ModifyMute => @"\ARecord [0-9]+; (?:Voice|Chat); " + expiry + ": ",
-            AuditActions.CreateGamePoll => @"\A" + expiry + "; broadcast on start: ",
-            AuditActions.CreateAnnouncement or AuditActions.UpdateAnnouncement =>
-                "(?:; |\n)" + expiry + @"; revision [0-9]+; resend: (?:True|False)\z",
+            AuditActions.BanPlayer or AuditActions.MuteVoice or AuditActions.MuteChat => ModerationExpiryRegex,
+            AuditActions.ModifyBan => ModifyBanExpiryRegex,
+            AuditActions.ModifyMute => ModifyMuteExpiryRegex,
+            AuditActions.CreateGamePoll => GamePollExpiryRegex,
+            AuditActions.CreateAnnouncement or AuditActions.UpdateAnnouncement => AnnouncementExpiryRegex,
             _ => null
         };
-        if (pattern is null) return null;
+        if (regex is null) return null;
 
-        Match match = Regex.Match(entry.Details, pattern);
+        Match match = regex.Match(entry.Details);
         return match.Success ? match.Groups["expiry"] : null;
     }
 

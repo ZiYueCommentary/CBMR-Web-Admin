@@ -4,9 +4,9 @@
 @using CbmrWebAdmin.WebPortal.Data
 @using Microsoft.AspNetCore.Identity
 @using System.ComponentModel.DataAnnotations
-@inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IServiceScopeFactory ScopeFactory
+@inject PortalSessions Sessions
 
 <PageTitle>@Localizer["AccountManagement"]</PageTitle>
 
@@ -16,8 +16,12 @@
     <StatusMessage Message="@_message" IsError="@_hasError"/>
 
     <div class="mb-3">
-        <button type="button" class="btn btn-primary" @onclick="BeginAdd">@Localizer["AddAccount"]</button>
+        <button type="button" class="btn btn-primary" disabled="@(_saving || _deleting)" @onclick="BeginAdd">@Localizer["AddAccount"]</button>
     </div>
+
+    <ModalPortal>
+        <ConfirmDialog @ref="_deleteDialog"/>
+    </ModalPortal>
 
     <ModalPortal>
         <Modal @ref="_modal" Title="@Localizer[_editingUserId is null ? "AddAccount" : "EditAccount"]" OnHidden="ResetInput">
@@ -38,9 +42,15 @@
                     <div class="mb-3">
                         <label for="account-password" class="form-label">@Localizer["Password"]</label>
                         <div class="input-group">
-                            <InputText id="account-password" type="password" @bind-Value="_input.Password" class="form-control"
+                            <InputText id="account-password" type="@(_showPassword ? "text" : "password")" @bind-Value="_input.Password" class="form-control"
                                        autocomplete="new-password" disabled="@_saving"/>
-                            <PasswordVisibilityToggle InputId="account-password" Disabled="@_saving"/>
+                            <button type="button" class="btn btn-outline-secondary" disabled="@_saving"
+                                    aria-controls="account-password"
+                                    aria-label="@Localizer[_showPassword ? "HidePassword" : "ShowPassword"]"
+                                    title="@Localizer[_showPassword ? "HidePassword" : "ShowPassword"]"
+                                    @onclick="() => _showPassword = !_showPassword">
+                                <i class="bi @(_showPassword ? "bi-eye-slash" : "bi-eye")" aria-hidden="true"></i>
+                            </button>
                             <button type="button" class="btn btn-outline-secondary" disabled="@_saving"
                                     @onclick="GeneratePassword">@Localizer["GeneratePassword"]</button>
                         </div>
@@ -84,13 +94,13 @@
             <tbody>
             @foreach (ApplicationUser user in _users)
             {
-                <tr>
+                <tr @key="user.Id">
                     <td>@user.UserName</td>
                     <td>@Localizer[GetRole(user).ToString()]</td>
                     <td>
-                        <button type="button" class="btn btn-sm btn-outline-primary"
+                        <button type="button" class="btn btn-sm btn-outline-primary" disabled="@(_saving || _deleting)"
                                 @onclick="() => BeginEdit(user)">@Localizer["Edit"]</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger ms-2"
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-2" disabled="@(_saving || _deleting || user.Id == _currentUserId)"
                                 @onclick="() => DeleteAccount(user)">@Localizer["Delete"]</button>
                     </td>
                 </tr>
@@ -108,11 +118,15 @@ else
     private AccountInput _input = new();
     private EditContext _editContext = null!;
     private Modal _modal = null!;
+    private ConfirmDialog _deleteDialog = null!;
     private List<ApplicationUser> _users = [];
     private string? _editingUserId;
+    private string? _currentUserId;
     private string? _message;
     private string? _modalError;
     private bool _saving;
+    private bool _deleting;
+    private bool _showPassword;
     private bool _hasError;
     private bool _isPrimaryAdmin;
 
@@ -120,7 +134,10 @@ else
     {
         _editContext = new EditContext(_input);
         AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        ApplicationUser? currentUser = await UserManager.GetUserAsync(state.User);
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser? currentUser = await userManager.GetUserAsync(state.User);
+        _currentUserId = currentUser?.Id;
         _isPrimaryAdmin = currentUser?.IsPrimaryAdmin == true;
         if (_isPrimaryAdmin)
         {
@@ -137,7 +154,7 @@ else
 
     private async Task SaveAccount()
     {
-        if (_saving) return;
+        if (_saving || _deleting) return;
         _saving = true;
         _modalError = null;
         try
@@ -152,17 +169,20 @@ else
 
     private async Task SaveAccountCore()
     {
+        AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         await using var scope = ScopeFactory.CreateAsyncScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
-        if (!_isPrimaryAdmin || !await IsCurrentUserPrimaryAdmin(userManager))
+        ApplicationUser? currentUser = await userManager.GetUserAsync(state.User);
+        if (!_isPrimaryAdmin || currentUser?.IsPrimaryAdmin != true)
         {
             _modalError = Localizer["AccessDenied"];
             return;
         }
 
         IdentityResult result;
+        string? affectedUserId = _editingUserId;
         bool isPrimaryAdmin = _input.Role == AccountRole.MainAdmin;
         bool isPatroller = _input.Role == AccountRole.Patroller;
         bool isOperator = _input.Role == AccountRole.Operator;
@@ -193,8 +213,7 @@ else
             bool roleChanged = GetRole(user) != _input.Role;
             if (user.IsPrimaryAdmin && !isPrimaryAdmin)
             {
-                AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-                if (user.Id == userManager.GetUserId(state.User))
+                if (user.Id == currentUser.Id)
                 {
                     _modalError = Localizer["CannotDemoteSelf"];
                     return;
@@ -228,6 +247,10 @@ else
         }
 
         await transaction.CommitAsync();
+        if (affectedUserId is not null)
+        {
+            Sessions.InvalidateUser(affectedUserId);
+        }
         string auditDetails = _input.Role.ToString() +
                               (_editingUserId is not null && !string.IsNullOrEmpty(_input.Password) ? ", password changed" : "");
         await AuditLogger.WriteAsync(_editingUserId is null ? AuditActions.CreateAccount : AuditActions.UpdateAccount,
@@ -239,6 +262,7 @@ else
 
     private async Task BeginAdd()
     {
+        if (_saving || _deleting) return;
         ResetInput();
         _message = null;
         await _modal.ShowAsync();
@@ -246,6 +270,7 @@ else
 
     private async Task BeginEdit(ApplicationUser user)
     {
+        if (_saving || _deleting) return;
         ResetInput();
         _editingUserId = user.Id;
         _input.UserName = user.UserName ?? string.Empty;
@@ -258,47 +283,71 @@ else
 
     private async Task DeleteAccount(ApplicationUser user)
     {
-        await using var scope = ScopeFactory.CreateAsyncScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await using var transaction = await db.Database.BeginTransactionAsync();
-        if (!_isPrimaryAdmin || !await IsCurrentUserPrimaryAdmin(userManager))
+        if (_saving || _deleting) return;
+        _deleting = true;
+        try
         {
-            SetMessage(Localizer["AccountOperationFailed"], true);
-            return;
-        }
+            bool confirmed = await _deleteDialog.ShowAsync(
+                title: Localizer["Delete"],
+                message1: user.UserName ?? user.Id,
+                message2: Localizer["DoYouWantProceed"],
+                new ConfirmDialogOptions
+                {
+                    AutoFocusYesButton = false,
+                    Dismissable = true,
+                    NoButtonText = Localizer["No"],
+                    YesButtonText = Localizer["Yes"]
+                });
+            if (!confirmed) return;
 
-        ApplicationUser? target = await userManager.FindByIdAsync(user.Id);
-        if (target is null)
+            AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            ApplicationUser? currentUser = await userManager.GetUserAsync(state.User);
+            if (!_isPrimaryAdmin || currentUser?.IsPrimaryAdmin != true)
+            {
+                SetMessage(Localizer["AccountOperationFailed"], true);
+                return;
+            }
+
+            if (user.Id == currentUser.Id)
+            {
+                SetMessage(Localizer["CannotDemoteSelf"], true);
+                return;
+            }
+
+            ApplicationUser? target = await userManager.FindByIdAsync(user.Id);
+            if (target is null)
+            {
+                SetMessage(Localizer["AccountOperationFailed"], true);
+                return;
+            }
+
+            if (target.IsPrimaryAdmin && await userManager.Users.CountAsync(account => account.IsPrimaryAdmin) <= 1)
+            {
+                SetMessage(Localizer["LastMainAdminRequired"], true);
+                return;
+            }
+
+            IdentityResult result = await userManager.DeleteAsync(target);
+            if (!result.Succeeded)
+            {
+                SetMessage(string.Join(" ", result.Errors.Select(error => error.Description)), true);
+                return;
+            }
+
+            await transaction.CommitAsync();
+            Sessions.InvalidateUser(target.Id);
+            await AuditLogger.WriteAsync(AuditActions.DeleteAccount, target.UserName);
+            await LoadUsers();
+            SetMessage(Localizer["AccountDeleted"], false);
+        }
+        finally
         {
-            SetMessage(Localizer["AccountOperationFailed"], true);
-            return;
+            _deleting = false;
         }
-
-        if (target.IsPrimaryAdmin && await userManager.Users.CountAsync(account => account.IsPrimaryAdmin) <= 1)
-        {
-            SetMessage(Localizer["LastMainAdminRequired"], true);
-            return;
-        }
-
-        IdentityResult result = await userManager.DeleteAsync(target);
-        if (!result.Succeeded)
-        {
-            SetMessage(string.Join(" ", result.Errors.Select(error => error.Description)), true);
-            return;
-        }
-
-        await transaction.CommitAsync();
-        await AuditLogger.WriteAsync(AuditActions.DeleteAccount, target.UserName);
-        await LoadUsers();
-        SetMessage(Localizer["AccountDeleted"], false);
-    }
-
-    private async Task<bool> IsCurrentUserPrimaryAdmin(UserManager<ApplicationUser> userManager)
-    {
-        AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        ApplicationUser? user = await userManager.GetUserAsync(state.User);
-        return user?.IsPrimaryAdmin == true;
     }
 
     private void ResetInput()
@@ -306,6 +355,7 @@ else
         if (_saving) return;
         _editingUserId = null;
         _modalError = null;
+        _showPassword = false;
         _input = new AccountInput();
         _editContext = new EditContext(_input);
     }
@@ -353,7 +403,8 @@ else
                 return ValidationResult.Success;
 
             var localizer = validationContext.GetRequiredService<IStringLocalizer<SharedResource>>();
-            return new ValidationResult(localizer["PasswordMinimumLength", minimumLength]);
+            string[]? memberNames = validationContext.MemberName is { } member ? [member] : null;
+            return new ValidationResult(localizer["PasswordMinimumLength", minimumLength], memberNames);
         }
     }
 

@@ -22,6 +22,7 @@
     }
 </div>
 @code {
+    private const int MaxToasts = 15;
     private readonly List<ReportToast> _toasts = [];
     private bool _enabled = true;
     private bool _changing;
@@ -38,7 +39,9 @@
             _enabled = await JS.InvokeAsync<bool>("reportNotifications.isEnabled");
         }
         catch (JSException) { }
-        catch (JSDisconnectedException) { }
+        catch (JSDisconnectedException) { return; }
+        catch (TaskCanceledException) { return; }
+        if (_disposed) return;
         _interactive = true;
         StateHasChanged();
         await CheckPendingAsync();
@@ -54,6 +57,7 @@
         }
         catch (JSException) { }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
         finally { _changing = false; }
     }
     private async Task ShowAsync(string title, string body)
@@ -62,23 +66,33 @@
         try
         {
             if (!await JS.InvokeAsync<bool>("reportNotifications.isEnabled") || !_enabled || _disposed) return;
+            while (_toasts.Count >= MaxToasts) _toasts.RemoveAt(0);
             _toasts.Add(new ReportToast(title, body));
             StateHasChanged();
             await JS.InvokeVoidAsync("reportNotifications.playSound");
         }
         catch (JSException) { }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
     private void OnReport(ReportRecord? report)
     {
         if (_disposed) return;
-        _ = InvokeAsync(async () =>
+        _ = DispatchReportAsync(report);
+    }
+    private async Task DispatchReportAsync(ReportRecord? report)
+    {
+        try
         {
-            if (_disposed) return;
-            await CheckPendingAsync();
-            if (report is null) return;
-            await ShowAsync(Localizer["NewReport", report.ReporterName, report.ReportedName, report.Id].Value, report.Content);
-        });
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+                await CheckPendingAsync();
+                if (report is null || _disposed) return;
+                await ShowAsync(Localizer["NewReport", report.ReporterName, report.ReportedName, report.Id].Value, report.Content);
+            });
+        }
+        catch (ObjectDisposedException) { }
     }
     private async Task CheckPendingAsync()
     {
