@@ -80,8 +80,8 @@ public static partial class Listener
         PipeEnvelope request, string databasePath, ModerationCache moderationCache, bool isMute, CancellationToken cancellationToken)
     {
         UpdateModerationRequest update = request.DeserializePayload<UpdateModerationRequest>();
-        if (string.IsNullOrWhiteSpace(update.Reason))
-            throw new InvalidDataException("A reason is required.");
+        if (string.IsNullOrWhiteSpace(update.Reason) || update.Reason.Trim().Length > 2000)
+            throw new InvalidDataException("A reason of at most 2000 characters is required.");
         if (update.ExpiresAtUtc is { } expiry && (expiry.Kind != DateTimeKind.Utc || expiry <= DateTime.UtcNow))
             throw new InvalidDataException("The expiration must be a future UTC date and time.");
 
@@ -92,6 +92,7 @@ public static partial class Listener
                 (update.RequiredIssuerId == null || mute.IssuerId == update.RequiredIssuerId), cancellationToken);
             if (mute is null) return PipeEnvelope.CreateError(request, "Mute record not found.");
             if (mute.RevokedAt is not null) return PipeEnvelope.CreateError(request, PipeEnvelope.ModerationRevokedError);
+            if (mute.ExpiresAt <= DateTime.UtcNow) return PipeEnvelope.CreateError(request, PipeEnvelope.MuteExpiredError);
             mute.Reason = update.Reason.Trim();
             mute.Duration = update.ExpiresAtUtc - mute.StartedAt;
             mute.ExpiresAt = update.ExpiresAtUtc;
@@ -129,7 +130,9 @@ public static partial class Listener
                 (removal.RequiredIssuerId == null || mute.IssuerId == removal.RequiredIssuerId), cancellationToken);
             if (mute is null) return PipeEnvelope.CreateError(request, "Moderation record not found.");
             if (mute.RevokedAt is not null) return PipeEnvelope.CreateError(request, PipeEnvelope.ModerationRevokedError);
-            mute.RevokedAt = DateTime.UtcNow;
+            DateTime utcNow = DateTime.UtcNow;
+            if (mute.ExpiresAt <= utcNow) return PipeEnvelope.CreateError(request, PipeEnvelope.MuteExpiredError);
+            mute.RevokedAt = utcNow;
             await database.SaveChangesAsync(cancellationToken);
             moderationCache.Remove(mute);
         }

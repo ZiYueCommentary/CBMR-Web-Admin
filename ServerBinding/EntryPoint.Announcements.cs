@@ -12,8 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using CCB.Extensions;
 using CCB.Internal;
 using CbmrWebAdmin.ServerBinding.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace CbmrWebAdmin.ServerBinding;
@@ -21,27 +23,52 @@ namespace CbmrWebAdmin.ServerBinding;
 public partial class EntryPoint
 {
     private const int AnnouncementDialog = 28403;
-    private readonly Dictionary<string, Queue<long>> _announcementQueues = new(StringComparer.Ordinal);
+    private sealed record PendingAnnouncement(long Id, string Title, string Content, int Revision, DateTime ExpiresAtUtc);
+    private readonly Dictionary<string, Queue<PendingAnnouncement>> _announcementQueues = new(StringComparer.Ordinal);
 
-    private void DeliverAnnouncements(string steamId, Queue<long> queue, CancellationToken token)
+    private async Task DeliverAnnouncementsAsync(string steamId, Queue<PendingAnnouncement> queue, CancellationToken token)
     {
-        if (token.IsCancellationRequested ||
-            !_announcementQueues.TryGetValue(steamId, out var current) || !ReferenceEquals(current, queue)) return;
-        using WebPortalDbContext database = WebPortalDbContext.Create(_config.DatabasePath);
-        DateTime now = DateTime.UtcNow;
-        var ids = database.Announcements
-            .Where(item => item.ExpiresAtUtc > now &&
-                !database.AnnouncementReads.Any(read => read.SteamId == steamId &&
-                    read.AnnouncementId == item.Id && read.Revision == item.Revision))
-            .OrderBy(item => item.CreatedAtUtc).ThenBy(item => item.Id).Select(item => item.Id).ToList();
-        foreach (long id in ids) queue.Enqueue(id);
-        ShowNextAnnouncement(steamId);
+        if (token.IsCancellationRequested) return;
+
+        List<PendingAnnouncement> pending;
+        await using (WebPortalDbContext database = WebPortalDbContext.Create(_config.DatabasePath))
+        {
+            DateTime now = DateTime.UtcNow;
+            pending = await database.Announcements.AsNoTracking()
+                .Where(item => item.ExpiresAtUtc > now &&
+                    !database.AnnouncementReads.Any(read => read.SteamId == steamId &&
+                        read.AnnouncementId == item.Id && read.Revision == item.Revision))
+                .OrderBy(item => item.CreatedAtUtc).ThenBy(item => item.Id)
+                .Select(item => new PendingAnnouncement(item.Id, item.Title, item.Content, item.Revision, item.ExpiresAtUtc))
+                .ToListAsync(token);
+        }
+
+        if (pending.Count == 0)
+        {
+            await MainThreadContext.RunOnMainThreadAsync(ct =>
+            {
+                if (ct.IsCancellationRequested) return;
+                if (_announcementQueues.TryGetValue(steamId, out var current) && ReferenceEquals(current, queue))
+                    _announcementQueues.Remove(steamId);
+            }, token);
+            return;
+        }
+
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
+        {
+            if (ct.IsCancellationRequested ||
+                !_announcementQueues.TryGetValue(steamId, out var current) || !ReferenceEquals(current, queue)) return;
+            foreach (PendingAnnouncement item in pending) queue.Enqueue(item);
+            ShowNextAnnouncement(steamId);
+        }, token);
     }
 
     private void OnAnnouncementDialogAction(EventRegistry.PlayerDialogActionEventArg args)
     {
         if (args.Index != AnnouncementDialog) return;
-        ShowNextAnnouncement(args.Player.GetSteamID());
+        string steamId = args.Player.GetSteamID();
+        if (string.IsNullOrEmpty(steamId)) return;
+        ShowNextAnnouncement(steamId);
     }
 
     private void ShowNextAnnouncement(string steamId)
@@ -55,24 +82,15 @@ public partial class EntryPoint
                 _announcementQueues.Remove(steamId);
                 return;
             }
-            using WebPortalDbContext database = WebPortalDbContext.Create(_config.DatabasePath);
-            while (queue.TryDequeue(out long id))
+
+            DateTime now = DateTime.UtcNow;
+            while (queue.TryDequeue(out PendingAnnouncement? announcement))
             {
-                Announcement? announcement = database.Announcements.Find(id);
-                if (announcement is null || announcement.ExpiresAtUtc <= DateTime.UtcNow) continue;
-                AnnouncementRead? read = database.AnnouncementReads.Find(steamId, id);
-                if (read?.Revision == announcement.Revision) continue;
+                if (announcement.ExpiresAtUtc <= now) continue;
                 player.ShowDialog(MessageDialogType, AnnouncementDialog, announcement.Title, announcement.Content,
                     PlayerMessages.Get(_playerLanguage.Culture, "AnnouncementOK"), "");
-                if (read is null)
-                {
-                    read = new AnnouncementRead { SteamId = steamId, AnnouncementId = id };
-                    database.AnnouncementReads.Add(read);
-                }
-                read.Revision = announcement.Revision;
-                read.PlayerName = player.GetName();
-                read.ReadAtUtc = DateTime.UtcNow;
-                database.SaveChanges();
+                string playerName = player.GetName() ?? "";
+                PersistAnnouncementRead(steamId, announcement.Id, announcement.Revision, playerName, now);
                 return;
             }
             _announcementQueues.Remove(steamId);
@@ -82,5 +100,34 @@ public partial class EntryPoint
             _announcementQueues.Remove(steamId);
             logger.LogError(exception, "Could not show announcement to player {SteamId}.", steamId);
         }
+    }
+
+    private void PersistAnnouncementRead(string steamId, long announcementId, int revision, string playerName, DateTime readAtUtc)
+    {
+        string databasePath = _config.DatabasePath;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
+                AnnouncementRead? read = await database.AnnouncementReads.FindAsync(steamId, announcementId);
+                if (read is null)
+                {
+                    read = new AnnouncementRead { SteamId = steamId, AnnouncementId = announcementId };
+                    database.AnnouncementReads.Add(read);
+                }
+                if (read.Revision <= revision)
+                {
+                    read.Revision = revision;
+                    read.PlayerName = playerName;
+                    read.ReadAtUtc = readAtUtc;
+                    await database.SaveChangesAsync();
+                }
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Could not record announcement {AnnouncementId} read for {SteamId}.", announcementId, steamId);
+            }
+        });
     }
 }

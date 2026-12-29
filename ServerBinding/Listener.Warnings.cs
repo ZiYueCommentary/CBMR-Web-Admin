@@ -26,7 +26,8 @@ public static partial class Listener
         WarnPlayerRequest input = request.DeserializePayload<WarnPlayerRequest>();
         if (string.IsNullOrWhiteSpace(input.SteamId) || input.SteamId.Trim().Length > 64)
             return PipeEnvelope.CreateError(request, "A SteamID of at most 64 characters is required.");
-        if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length > 2000 || string.IsNullOrWhiteSpace(input.IssuedBy))
+        if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length > 2000 ||
+            string.IsNullOrWhiteSpace(input.IssuedBy) || input.IssuedBy.Trim().Length > 256)
             return PipeEnvelope.CreateError(request, "A warning reason of at most 2000 characters and an issuer are required.");
 
         await using WebPortalDbContext database = WebPortalDbContext.Create(path);

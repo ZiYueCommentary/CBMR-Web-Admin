@@ -69,14 +69,14 @@ public static partial class Listener
                     PipeMessageType.ListGameVotes or PipeMessageType.CreateGamePoll or PipeMessageType.ResolveGameVote or
                         PipeMessageType.SaveGameVoteSettings or PipeMessageType.ListGamePollVoters =>
                         await entryPoint.HandleVoteRequestAsync(request, cancellationToken),
-                    PipeMessageType.FixElevator => HandleFixElevator(request),
-                    PipeMessageType.Players => HandlePlayers(request),
-                    PipeMessageType.KickPlayer => HandleKickPlayer(request),
-                    PipeMessageType.Broadcast => HandleBroadcast(request),
-                    PipeMessageType.PrivateAnnouncement => HandlePrivateAnnouncement(request),
+                    PipeMessageType.FixElevator => await HandleFixElevatorAsync(request, cancellationToken),
+                    PipeMessageType.Players => await HandlePlayersAsync(request, cancellationToken),
+                    PipeMessageType.KickPlayer => await HandleKickPlayerAsync(request, cancellationToken),
+                    PipeMessageType.Broadcast => await HandleBroadcastAsync(request, cancellationToken),
+                    PipeMessageType.PrivateAnnouncement => await HandlePrivateAnnouncementAsync(request, cancellationToken),
                     PipeMessageType.Chats => HandleChats(request),
-                    PipeMessageType.ClearItems => HandleClearItems(request),
-                    PipeMessageType.RestartServer => HandleRestartServer(request),
+                    PipeMessageType.ClearItems => await HandleClearItemsAsync(request, cancellationToken),
+                    PipeMessageType.RestartServer => await HandleRestartServerAsync(request, cancellationToken),
                     PipeMessageType.BanPlayer => await HandleBanPlayerAsync(request, databasePath, playerLanguage, moderationCache, cancellationToken),
                     PipeMessageType.GetPlayerLanguage => PipeEnvelope.CreateResponse(request, playerLanguage.Culture.Name),
                     PipeMessageType.SetPlayerLanguage => HandleSetPlayerLanguage(request, playerLanguage),
@@ -93,15 +93,25 @@ public static partial class Listener
                     PipeMessageType.UpdateMute => await HandleUpdateModerationAsync(request, databasePath, moderationCache, true, cancellationToken),
                     PipeMessageType.RemoveBan => await HandleRemoveModerationAsync(request, databasePath, moderationCache, false, cancellationToken),
                     PipeMessageType.RemoveMute => await HandleRemoveModerationAsync(request, databasePath, moderationCache, true, cancellationToken),
-                    PipeMessageType.GetMapLayout => HandleGetMapLayout(request),
-                    PipeMessageType.GetMapSnapshot => HandleGetMapSnapshot(request),
+                    PipeMessageType.GetMapLayout => await HandleGetMapLayoutAsync(request, cancellationToken),
+                    PipeMessageType.GetMapSnapshot => await HandleGetMapSnapshotAsync(request, cancellationToken),
                     PipeMessageType.SetMapDoor => await HandleSetMapDoorAsync(request, cancellationToken),
                     _ => PipeEnvelope.CreateError(request, $"Unknown message type '{request.MessageType}'.")
                 };
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException or ArgumentException)
+            {
+                logger.LogDebug(exception, "Rejected Web Admin request {MessageType}.", request.MessageType);
+                response = PipeEnvelope.CreateError(request, exception.Message);
+            }
             catch (Exception exception)
             {
-                response = PipeEnvelope.CreateError(request, exception.Message);
+                logger.LogError(exception, "Failed to handle Web Admin request {MessageType}.", request.MessageType);
+                response = PipeEnvelope.CreateError(request, "An internal server error occurred.");
             }
 
             await PipeProtocol.WriteAsync(pipeServer, response, cancellationToken);
@@ -113,10 +123,12 @@ public static partial class Listener
     {
         MutePlayerRequest mutePlayerRequest = request.DeserializePayload<MutePlayerRequest>();
         DateTime startedAt = DateTime.UtcNow;
-        if (string.IsNullOrWhiteSpace(mutePlayerRequest.SteamId) || mutePlayerRequest.SteamId.Length > 64)
+        if (string.IsNullOrWhiteSpace(mutePlayerRequest.SteamId) || mutePlayerRequest.SteamId.Trim().Length > 64)
             throw new InvalidDataException("A SteamID of at most 64 characters is required.");
-        if (string.IsNullOrWhiteSpace(mutePlayerRequest.Reason))
-            throw new InvalidDataException("A mute reason is required.");
+        if (string.IsNullOrWhiteSpace(mutePlayerRequest.Reason) || mutePlayerRequest.Reason.Trim().Length > 2000)
+            throw new InvalidDataException("A mute reason of at most 2000 characters is required.");
+        if (mutePlayerRequest.IssuerId is { Length: > 256 })
+            throw new InvalidDataException("IssuerId exceeds maximum length.");
         if (mutePlayerRequest.ExpiresAtUtc is not null &&
             (mutePlayerRequest.ExpiresAtUtc.Value.Kind != DateTimeKind.Utc || mutePlayerRequest.ExpiresAtUtc <= startedAt))
             throw new InvalidDataException("The mute expiration must be a future UTC date and time.");
@@ -148,22 +160,27 @@ public static partial class Listener
     private static PipeEnvelope HandleWhereAreYou(PipeEnvelope request)
     {
         using Process server = Process.GetCurrentProcess();
+        string path = Environment.ProcessPath ?? string.Empty;
+        if (string.IsNullOrEmpty(path))
+        {
+            try { path = server.MainModule?.FileName ?? string.Empty; }
+            catch { path = string.Empty; }
+        }
         ServerLocation location = new()
         {
-            Path = server.MainModule!.FileName,
+            Path = path,
             Version = AssemblyVersion.GetVersion(typeof(Listener).Assembly),
-            WorkingDirectory = Environment.CurrentDirectory,
-            Arguments = Environment.GetCommandLineArgs().Skip(1).ToArray(),
             ProcessId = server.Id,
             ProcessStartedAtUtc = server.StartTime.ToUniversalTime()
         };
         return PipeEnvelope.CreateResponse(request, location);
     }
 
-    private static PipeEnvelope HandleFixElevator(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandleFixElevatorAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
-        MainThreadContext.RunOnMainThread(() =>
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
+            ct.ThrowIfCancellationRequested();
             Door? door1 = null, door2 = null;
             Room gateAb = GlobalProperties.World.GetRoomByName("gate_a_b");
             if (gateAb.Opaque.Pointer != 0)
@@ -179,36 +196,46 @@ public static partial class Listener
                 if (gateB.Opaque.Pointer != 0) door2 = gateB.GetDoor(1);
             }
 
-            door1?.SetOpen(true);
-            door2?.SetOpen(true);
-        });
+            if (door1 is { Opaque.Pointer: not 0 } d1) d1.SetOpen(true);
+            if (door2 is { Opaque.Pointer: not 0 } d2) d2.SetOpen(true);
+        }, cancellationToken);
 
         return PipeEnvelope.CreateResponse(request);
     }
 
-    private static PipeEnvelope HandlePlayers(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandlePlayersAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
-        List<WebPlayer> webPlayers = MainThreadContext.RunOnMainThread(() =>
-            Player.List()
+        List<WebPlayer> webPlayers = [];
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
+        {
+            ct.ThrowIfCancellationRequested();
+            webPlayers = Player.List()
+                .Where(player => player.Opaque.Pointer != 0)
                 .Select(player => new WebPlayer
                 {
                     Index = player.GetIndex(),
-                    Name = player.GetName(),
-                    SteamId = player.GetSteamID()
+                    Name = player.GetName() ?? string.Empty,
+                    SteamId = player.GetSteamID() ?? string.Empty
                 })
-                .ToList());
+                .ToList();
+        }, cancellationToken);
 
         return PipeEnvelope.CreateResponse(request, webPlayers);
     }
 
-    private static PipeEnvelope HandleKickPlayer(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandleKickPlayerAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
         KickPlayerRequest kickPlayerRequest = request.DeserializePayload<KickPlayerRequest>();
-        MainThreadContext.RunOnMainThread(() =>
+        string steamId = (kickPlayerRequest.SteamId ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(steamId) || steamId.Length > 64)
+            throw new InvalidDataException("A SteamID of at most 64 characters is required.");
+
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
-            Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == kickPlayerRequest.SteamId);
+            ct.ThrowIfCancellationRequested();
+            Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == steamId);
             if (player.Opaque.Pointer != 0) player.Kick(9, "");
-        });
+        }, cancellationToken);
         return PipeEnvelope.CreateResponse(request);
     }
 
@@ -241,8 +268,9 @@ public static partial class Listener
         await database.SaveChangesAsync(cancellationToken);
         moderationCache.Set(ban);
 
-        MainThreadContext.RunOnMainThread(() =>
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
+            ct.ThrowIfCancellationRequested();
             Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == ban.SteamId);
             string playerName = player.Opaque.Pointer != 0
                 ? player.GetName()
@@ -258,26 +286,27 @@ public static partial class Listener
             }
 
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
-            GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "PlayerBanned", playerName.ReplaceLineEndings(" ")));
+            GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "PlayerBanned", EntryPoint.SanitizeChatText(playerName)));
             GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "SteamId", ban.SteamId));
             foreach (string line in reasonLines)
             {
-                GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "Reason", line));
+                GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "Reason", EntryPoint.SanitizeChatText(line)));
             }
             GlobalProperties.Chat.Send("&colr[255 165 0]" + PlayerMessages.Get(culture, "Duration", duration));
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
-        });
+        }, cancellationToken);
 
         return PipeEnvelope.CreateResponse(request);
     }
 
-    private static PipeEnvelope HandleBroadcast(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandleBroadcastAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
         BroadcastRequest broadcastRequest = request.DeserializePayload<BroadcastRequest>();
         string[] lines = GetChatMessageLines(broadcastRequest.Message);
         string title = GetChatTitle(broadcastRequest.Title);
-        MainThreadContext.RunOnMainThread(() =>
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
+            ct.ThrowIfCancellationRequested();
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
             GlobalProperties.Chat.Send($"&colr[255 165 0]{title}: {lines[0]}");
             if (lines.Length > 1)
@@ -289,21 +318,24 @@ public static partial class Listener
             }
 
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
-        });
+        }, cancellationToken);
         return PipeEnvelope.CreateResponse(request);
     }
 
-    private static PipeEnvelope HandlePrivateAnnouncement(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandlePrivateAnnouncementAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
         PrivateAnnouncementRequest announcement = request.DeserializePayload<PrivateAnnouncementRequest>();
-        if (string.IsNullOrWhiteSpace(announcement.SteamId) || announcement.SteamId.Length > 64)
+        string steamId = (announcement.SteamId ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(steamId) || steamId.Length > 64)
             throw new InvalidDataException("A SteamID of at most 64 characters is required.");
         string[] lines = GetChatMessageLines(announcement.Message);
         string title = GetChatTitle(announcement.Title);
-        bool delivered = MainThreadContext.RunOnMainThread(() =>
+        bool delivered = false;
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
-            Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == announcement.SteamId);
-            if (player.Opaque.Pointer == 0) return false;
+            ct.ThrowIfCancellationRequested();
+            Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == steamId);
+            if (player.Opaque.Pointer == 0) return;
 
             GlobalProperties.Chat.SendPlayer(player, "&colr[255 165 0]======================================================");
             GlobalProperties.Chat.SendPlayer(player, $"&colr[255 165 0]{title}: {lines[0]}");
@@ -312,8 +344,8 @@ public static partial class Listener
                 GlobalProperties.Chat.SendPlayer(player, $"&colr[255 165 0]{line}");
             }
             GlobalProperties.Chat.SendPlayer(player, "&colr[255 165 0]======================================================");
-            return true;
-        });
+            delivered = true;
+        }, cancellationToken);
         return PipeEnvelope.CreateResponse(request, delivered);
     }
 
@@ -345,29 +377,36 @@ public static partial class Listener
             EntryPoint.ServerChatList.GetItems(chatsRequest.AfterSequence, chatsRequest.StreamId));
     }
 
-    private static PipeEnvelope HandleClearItems(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandleClearItemsAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
-        MainThreadContext.RunOnMainThread(() =>
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
-            foreach (var item in Items.List().Where(item => !item.IsPicked()))
+            ct.ThrowIfCancellationRequested();
+            foreach (var item in Items.List().Where(item => item.Opaque.Pointer != 0 && !item.IsPicked()))
             {
                 item.Remove();
             }
-        });
+        }, cancellationToken);
         return PipeEnvelope.CreateResponse(request);
     }
     
-    private static PipeEnvelope HandleRestartServer(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandleRestartServerAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
         RestartServerRequest restartServerRequest = request.DeserializePayload<RestartServerRequest>();
-        MainThreadContext.RunOnMainThread(() =>
+        string reason = (restartServerRequest.Reason ?? string.Empty).Trim();
+        if (reason.Length > 500)
+            throw new InvalidDataException("Restart reason must be at most 500 characters.");
+
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
+            ct.ThrowIfCancellationRequested();
             foreach (Player player in Player.List())
             {
-                player.Kick(12, restartServerRequest.Reason);
+                if (player.Opaque.Pointer != 0)
+                    player.Kick(12, reason);
             }
             GlobalProperties.Server.Restart();
-        });
+        }, cancellationToken);
         return PipeEnvelope.CreateResponse(request);
     }
 }

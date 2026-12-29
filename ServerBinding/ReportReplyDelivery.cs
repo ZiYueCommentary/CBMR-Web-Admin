@@ -22,12 +22,19 @@ namespace CbmrWebAdmin.ServerBinding;
 
 internal static class ReportReplyDelivery
 {
-    private static readonly SemaphoreSlim DeliveryLock = new(1, 1);
+    private const int LockStripeCount = 32;
+    private static readonly SemaphoreSlim[] DeliveryLocks =
+        Enumerable.Range(0, LockStripeCount).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+
+    private static SemaphoreSlim GetLock(string steamId) =>
+        DeliveryLocks[(uint)StringComparer.Ordinal.GetHashCode(steamId) % LockStripeCount];
 
     internal static async Task<bool> DeliverAsync(string path, string steamId, PlayerLanguageSettings language,
         CancellationToken token, long? reportId = null)
     {
-        await DeliveryLock.WaitAsync(token);
+        if (string.IsNullOrEmpty(steamId)) return false;
+        SemaphoreSlim deliveryLock = GetLock(steamId);
+        await deliveryLock.WaitAsync(token);
         try
         {
             await using WebPortalDbContext database = WebPortalDbContext.Create(path);
@@ -44,13 +51,14 @@ internal static class ReportReplyDelivery
                     delivered = true;
                     continue;
                 }
-                bool online = MainThreadContext.RunOnMainThread(() =>
+                bool online = false;
+                await MainThreadContext.RunOnMainThreadAsync(ct =>
                 {
-                    if (token.IsCancellationRequested) return false;
+                    if (ct.IsCancellationRequested) return;
                     Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == steamId);
-                    if (player.Opaque.Pointer == 0) return false;
-                    string admin = (report.RepliedBy ?? "").ReplaceLineEndings(" ");
-                    string reply = report.Reply!.ReplaceLineEndings(" ");
+                    if (player.Opaque.Pointer == 0) return;
+                    string admin = EntryPoint.SanitizeChatText(report.RepliedBy);
+                    string reply = EntryPoint.SanitizeChatText(report.Reply);
                     string? outcomeKey = (report.ReplyIsReview, report.Accepted) switch
                     {
                         (true, true) => "ReportReviewAcceptedReply",
@@ -61,11 +69,11 @@ internal static class ReportReplyDelivery
                     };
                     string message = outcomeKey is not null
                         ? PlayerMessages.Get(language.Culture, outcomeKey,
-                            report.ReportedName.ReplaceLineEndings(" "), admin, reply, report.Id)
+                            EntryPoint.SanitizeChatText(report.ReportedName), admin, reply, report.Id)
                         : PlayerMessages.Get(language.Culture, "ReportReply", admin, reply, report.Id);
                     GlobalProperties.Chat.SendPlayer(player, message);
-                    return true;
-                });
+                    online = true;
+                }, token);
                 if (!online) break;
                 DateTime deliveredAt = DateTime.UtcNow;
                 // Persist after sending even if unload was requested in the meantime.
@@ -77,6 +85,6 @@ internal static class ReportReplyDelivery
             }
             return delivered;
         }
-        finally { DeliveryLock.Release(); }
+        finally { deliveryLock.Release(); }
     }
 }

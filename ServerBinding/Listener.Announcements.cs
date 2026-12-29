@@ -15,6 +15,7 @@
 using CbmrWebAdmin.ServerBinding.Data;
 using CbmrWebAdmin.Shared;
 using CbmrWebAdmin.Shared.Requests;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CbmrWebAdmin.ServerBinding;
@@ -47,8 +48,15 @@ public static partial class Listener
     {
         long announcementId = request.DeserializePayload<long>();
         await using WebPortalDbContext database = WebPortalDbContext.Create(path);
+        int? currentRevision = await database.Announcements.AsNoTracking()
+            .Where(item => item.Id == announcementId)
+            .Select(item => (int?)item.Revision)
+            .SingleOrDefaultAsync(token);
+        if (currentRevision is null)
+            return PipeEnvelope.CreateResponse(request, new List<AnnouncementReaderRecord>());
+
         var reads = await database.AnnouncementReads.AsNoTracking()
-            .Where(read => read.AnnouncementId == announcementId)
+            .Where(read => read.AnnouncementId == announcementId && read.Revision == currentRevision.Value)
             .OrderByDescending(read => read.ReadAtUtc).ThenBy(read => read.SteamId).ToListAsync(token);
         return PipeEnvelope.CreateResponse(request, reads.Select(read => new AnnouncementReaderRecord
         {
@@ -82,7 +90,7 @@ public static partial class Listener
         if (!ValidAnnouncement(input.Title, input.Content, input.ExpiresAtUtc))
             return PipeEnvelope.CreateError(request, "Invalid announcement.");
         await using WebPortalDbContext database = WebPortalDbContext.Create(path);
-        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        await using SqliteTransaction transaction = await BeginImmediateTransactionAsync(database, token);
         Announcement? announcement = await database.Announcements.SingleOrDefaultAsync(item => item.Id == input.Id, token);
         if (announcement is null || announcement.ExpiresAtUtc <= DateTime.UtcNow)
             return PipeEnvelope.CreateError(request, "Announcement not found or already expired.");
@@ -100,7 +108,7 @@ public static partial class Listener
     {
         long id = request.DeserializePayload<long>();
         await using WebPortalDbContext database = WebPortalDbContext.Create(path);
-        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        await using SqliteTransaction transaction = await BeginImmediateTransactionAsync(database, token);
         Announcement? announcement = await database.Announcements.SingleOrDefaultAsync(item => item.Id == id, token);
         DateTime now = DateTime.UtcNow;
         if (announcement is null || announcement.ExpiresAtUtc <= now)
@@ -109,5 +117,14 @@ public static partial class Listener
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return PipeEnvelope.CreateResponse(request, ToRecord(announcement));
+    }
+
+    private static async Task<SqliteTransaction> BeginImmediateTransactionAsync(WebPortalDbContext database, CancellationToken token)
+    {
+        SqliteConnection connection = (SqliteConnection)database.Database.GetDbConnection();
+        await connection.OpenAsync(token);
+        SqliteTransaction transaction = connection.BeginTransaction(System.Data.IsolationLevel.Unspecified, deferred: false);
+        await database.Database.UseTransactionAsync(transaction, token);
+        return transaction;
     }
 }

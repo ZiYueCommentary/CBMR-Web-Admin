@@ -38,21 +38,38 @@ public static partial class Listener
         }
     }
 
-    private static PipeEnvelope HandleGetMapLayout(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandleGetMapLayoutAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
-        MapLayoutResponse layout = MainThreadContext.RunOnMainThread(GetOrBuildMapLayoutOnMainThread);
+        MapLayoutResponse layout = new();
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
+        {
+            ct.ThrowIfCancellationRequested();
+            layout = GetOrBuildMapLayoutOnMainThread();
+        }, cancellationToken);
         return PipeEnvelope.CreateResponse(request, layout);
     }
 
-    private static PipeEnvelope HandleGetMapSnapshot(PipeEnvelope request)
+    private static async Task<PipeEnvelope> HandleGetMapSnapshotAsync(PipeEnvelope request, CancellationToken cancellationToken)
     {
-        HashSet<int>? doorFilter;
-        lock (MapCacheLock)
+        MapSnapshotResponse snapshot = new();
+        await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
-            doorFilter = _cachedConnectionDoorIndices;
-        }
-
-        MapSnapshotResponse snapshot = MainThreadContext.RunOnMainThread(() => BuildMapSnapshotOnMainThread(doorFilter));
+            ct.ThrowIfCancellationRequested();
+            HashSet<int>? doorFilter;
+            lock (MapCacheLock)
+            {
+                doorFilter = _cachedConnectionDoorIndices;
+            }
+            if (doorFilter is null)
+            {
+                _ = GetOrBuildMapLayoutOnMainThread();
+                lock (MapCacheLock)
+                {
+                    doorFilter = _cachedConnectionDoorIndices;
+                }
+            }
+            snapshot = BuildMapSnapshotOnMainThread(doorFilter);
+        }, cancellationToken);
         return PipeEnvelope.CreateResponse(request, snapshot);
     }
 
@@ -240,7 +257,7 @@ public static partial class Listener
             if (door.Opaque.Pointer == 0) continue;
 
             int index = door.GetIndex();
-            if (doorFilter is { Count: > 0 } && !doorFilter.Contains(index)) continue;
+            if (doorFilter is not null && !doorFilter.Contains(index)) continue;
 
             doors.Add(new MapDoorState
             {

@@ -78,16 +78,18 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
 
     public void Unload()
     {
-        _listenerCancellation?.Cancel();
-        _pipeServer?.Dispose();
-        _listenerThread?.Join(TimeSpan.FromSeconds(5));
-        _eventsTask?.GetAwaiter().GetResult();
-        _listenerCancellation?.Dispose();
         EventRegistry.PlayerChat -= OnPlayerChat;
         EventRegistry.PlayerDialogAction -= OnReportDialogAction;
         EventRegistry.PlayerDialogAction -= OnAnnouncementDialogAction;
         EventRegistry.PlayerDialogAction -= OnKickDialogAction;
         EventRegistry.ServerUpdate -= UpdateGameVotes;
+        EventRegistry.PlayerVoice -= OnPlayerVoice;
+        EventRegistry.IncomingConnection -= OnConnectionInComing;
+        EventRegistry.PlayerConnect -= OnPlayerConnect;
+        EventRegistry.PlayerDisconnect -= OnPlayerDisconnect;
+        EventRegistry.WorldLoaded -= OnMapInvalidated;
+        EventRegistry.ServerRestart -= OnMapInvalidated;
+
         foreach (string id in _votePanels.Keys.ToList()) RemoveVotePanel(id);
         foreach (string id in _kickForms.Keys.ToList()) CloseKickForm(id);
         _activeVotes.Clear();
@@ -96,25 +98,63 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         _pendingVoteJoins.Clear();
         _announcementQueues.Clear();
         foreach (string steamId in _reportForms.Keys.ToList()) CloseReportForm(steamId);
-        EventRegistry.PlayerVoice -= OnPlayerVoice;
-        EventRegistry.IncomingConnection -= OnConnectionInComing;
-        EventRegistry.PlayerConnect -= OnPlayerConnect;
-        EventRegistry.PlayerDisconnect -= OnPlayerDisconnect;
-        EventRegistry.WorldLoaded -= OnMapInvalidated;
-        EventRegistry.ServerRestart -= OnMapInvalidated;
+        _chatMuteNoticeCooldown.Clear();
+        _reportCooldown.Clear();
+        _voteCommandCooldown.Clear();
         Listener.InvalidateMapLayoutCache();
+
+        _listenerCancellation?.Cancel();
+        Interlocked.Exchange(ref _pipeServer, null)?.Dispose();
+
+        bool listenerStopped = _listenerThread?.Join(TimeSpan.FromSeconds(5)) ?? true;
+        if (!listenerStopped)
+            logger.LogWarning("Pipe listener thread did not stop within 5 seconds.");
+
+        bool eventsStopped = true;
+        if (_eventsTask is { } eventsTask)
+        {
+            try
+            {
+                eventsStopped = eventsTask.Wait(TimeSpan.FromSeconds(5));
+                if (!eventsStopped)
+                    logger.LogWarning("Events publisher task did not stop within 5 seconds.");
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Error while waiting for events publisher shutdown.");
+            }
+        }
+
+        _voteWorker?.Dispose();
         _muteAttemptLog?.Dispose();
         _playerSessionLog?.Dispose();
         _moderationCache?.Dispose();
         ServerChatList.Clear();
+
+        if (listenerStopped && eventsStopped)
+        {
+            _listenerCancellation?.Dispose();
+            _listenerCancellation = null;
+        }
     }
 
-    private static void OnMapInvalidated() => Listener.InvalidateMapLayoutCache();
+    private static void OnMapInvalidated()
+    {
+        Listener.InvalidateMapLayoutCache();
+        ChatEvents.PublishMapInvalidated();
+    }
 
     private void OnConnectionInComing(EventRegistry.IncomingConnectionEventArg eventArg)
     {
+        string steamId = eventArg.Conn.GetSteamID();
+        if (string.IsNullOrEmpty(steamId))
+        {
+            eventArg.Conn.Accept();
+            return;
+        }
+
         DateTime utcNow = DateTime.UtcNow;
-        ModerationCache.Entry? ban = _moderationCache.FindActive(eventArg.Conn.GetSteamID(), null, utcNow);
+        ModerationCache.Entry? ban = _moderationCache.FindActive(steamId, null, utcNow);
         if (ban is null)
         {
             eventArg.Conn.Accept();
@@ -125,33 +165,52 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         if (ban.ExpiresAt is { } expiresAt)
         {
             TimeSpan timeLeft = expiresAt - utcNow;
-            remaining = PlayerMessages.Get(culture, "RemainingDuration", timeLeft.Days, timeLeft.Hours, timeLeft.Minutes);
+            if (timeLeft < TimeSpan.Zero) timeLeft = TimeSpan.Zero;
+            int days = timeLeft.Days;
+            int hours = timeLeft.Hours;
+            int minutes = timeLeft.Minutes;
+            if (days == 0 && hours == 0 && minutes == 0 && timeLeft.TotalSeconds > 0) minutes = 1;
+            remaining = PlayerMessages.Get(culture, "RemainingDuration", days, hours, minutes);
         }
         eventArg.Conn.Cancel(PlayerMessages.Get(culture, "BanRejected", ban.Reason, remaining));
     }
 
     private void OnPlayerConnect(EventRegistry.PlayerConnectEventArg eventArg)
     {
-        LogPlayerSessionEvent(PlayerSessionEvent.Join, eventArg.Player);
         string steamId = eventArg.Player.GetSteamID();
+        LogPlayerSessionEvent(PlayerSessionEvent.Join, eventArg.Player);
+        if (string.IsNullOrEmpty(steamId)) return;
+
         _pendingVoteJoins[steamId] = Environment.TickCount64 + 2000;
-        Queue<long> announcementQueue = new();
+        Queue<PendingAnnouncement> announcementQueue = new();
         _announcementQueues[steamId] = announcementQueue;
-        CancellationToken token = _listenerCancellation!.Token;
+        CancellationToken token = _listenerCancellation?.Token ?? CancellationToken.None;
+        if (token.IsCancellationRequested) return;
+
         _ = Task.Run(async () =>
         {
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            try
+            {
                 await ReportReplyDelivery.DeliverAsync(_config.DatabasePath, steamId, _playerLanguage, token);
-                MainThreadContext.RunOnMainThread(() =>
-                {
-                    DeliverAnnouncements(steamId, announcementQueue, token);
-                    return true;
-                });
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (Exception exception) { logger.LogError(exception, "Could not deliver pending report replies."); }
+
+            try
+            {
+                await DeliverAnnouncementsAsync(steamId, announcementQueue, token);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-            catch (Exception exception) { logger.LogError(exception, "Could not deliver pending report replies."); }
+            catch (Exception exception) { logger.LogError(exception, "Could not deliver pending announcements."); }
         }, token);
         _ = Task.Run(async () =>
         {
@@ -168,26 +227,30 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
     private void OnPlayerDisconnect(EventRegistry.PlayerDisconnectEventArg eventArg)
     {
         string steamId = eventArg.Player.GetSteamID();
-        _pendingVoteJoins.Remove(steamId);
-        RemoveVotePanel(steamId);
-        CloseKickForm(steamId);
-        _announcementQueues.Remove(steamId);
-        CloseReportForm(steamId);
+        if (!string.IsNullOrEmpty(steamId))
+        {
+            _pendingVoteJoins.Remove(steamId);
+            RemoveVotePanel(steamId);
+            CloseKickForm(steamId);
+            _announcementQueues.Remove(steamId);
+            CloseReportForm(steamId);
+        }
         LogPlayerSessionEvent(PlayerSessionEvent.Leave, eventArg.Player);
     }
 
     private void LogPlayerSessionEvent(PlayerSessionEvent sessionEvent, Player player) =>
-        _playerSessionLog.Enqueue(sessionEvent, player.GetSteamID(), player.GetName(), player.GetIP());
+        _playerSessionLog.Enqueue(sessionEvent, player.GetSteamID() ?? "", player.GetName() ?? "", player.GetIP() ?? "");
 
     private void OnPlayerChat(EventRegistry.PlayerChatEventArg eventArg)
     {
         if (TryHandleReport(eventArg) || TryHandleVoteCommand(eventArg)) return;
         string steamId = eventArg.Player.GetSteamID();
         DateTime utcNow = DateTime.UtcNow;
-        if (_moderationCache.FindActive(steamId, MuteKind.Chat, utcNow) is { } mute)
+        if (!string.IsNullOrEmpty(steamId) && _moderationCache.FindActive(steamId, MuteKind.Chat, utcNow) is { } mute)
         {
             eventArg.EventResult = false;
-            LogMuteAttempt(eventArg.Player, steamId, MuteKind.Chat, utcNow, eventArg.Text);
+            if (_muteAttemptLog.ShouldLogChatAttempt(steamId))
+                LogMuteAttempt(eventArg.Player, steamId, MuteKind.Chat, utcNow, eventArg.Text);
             if (_chatMuteNoticeCooldown.TryStart(steamId))
                 SendChatMuteNotice(eventArg.Player, mute, utcNow);
             return;
@@ -202,16 +265,21 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         if (mute.ExpiresAt is { } expiresAt)
         {
             TimeSpan timeLeft = expiresAt - utcNow;
+            if (timeLeft < TimeSpan.Zero) timeLeft = TimeSpan.Zero;
             remaining = PlayerMessages.Get(culture, "ChatMuteRemainingDuration",
                 timeLeft.Days, timeLeft.Hours, timeLeft.Minutes, timeLeft.Seconds);
         }
         GlobalProperties.Chat.SendPlayer(player,
-            PlayerMessages.Get(culture, "ChatMuteNotice", mute.Reason.ReplaceLineEndings(" "), remaining));
+            PlayerMessages.Get(culture, "ChatMuteNotice", SanitizeChatText(mute.Reason), remaining));
     }
+
+    internal static string SanitizeChatText(string? text) =>
+        string.IsNullOrEmpty(text) ? "" : text.ReplaceLineEndings(" ").Replace('&', '＆');
 
     private void OnPlayerVoice(EventRegistry.PlayerVoiceEventArg eventArg)
     {
         string steamId = eventArg.Player.GetSteamID();
+        if (string.IsNullOrEmpty(steamId)) return;
         DateTime utcNow = DateTime.UtcNow;
         if (_moderationCache.FindActive(steamId, MuteKind.Voice, utcNow) is null) return;
 
@@ -237,7 +305,7 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
         while (!cancellationToken.IsCancellationRequested)
         {
             await using NamedPipeServerStream pipeServer = DeploymentAccountPipe.Create(pipeName);
-            _pipeServer = pipeServer;
+            Volatile.Write(ref _pipeServer, pipeServer);
 
             try
             {
@@ -260,10 +328,7 @@ public partial class EntryPoint(ILogger<Metadata> logger, IConfigProvider<Config
             }
             finally
             {
-                if (ReferenceEquals(_pipeServer, pipeServer))
-                {
-                    _pipeServer = null;
-                }
+                Interlocked.CompareExchange(ref _pipeServer, null, pipeServer);
             }
         }
     }

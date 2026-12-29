@@ -21,12 +21,19 @@ namespace CbmrWebAdmin.ServerBinding;
 
 internal static class WarningDelivery
 {
-    private static readonly SemaphoreSlim DeliveryLock = new(1, 1);
+    private const int LockStripeCount = 32;
+    private static readonly SemaphoreSlim[] DeliveryLocks =
+        Enumerable.Range(0, LockStripeCount).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+
+    private static SemaphoreSlim GetLock(string steamId) =>
+        DeliveryLocks[(uint)StringComparer.Ordinal.GetHashCode(steamId) % LockStripeCount];
 
     internal static async Task<bool> DeliverAsync(string path, string steamId, PlayerLanguageSettings language,
         CancellationToken token, long? warningId = null)
     {
-        await DeliveryLock.WaitAsync(token);
+        if (string.IsNullOrEmpty(steamId)) return false;
+        SemaphoreSlim deliveryLock = GetLock(steamId);
+        await deliveryLock.WaitAsync(token);
         try
         {
             await using WebPortalDbContext database = WebPortalDbContext.Create(path);
@@ -44,17 +51,18 @@ internal static class WarningDelivery
                     continue;
                 }
 
-                bool sent = MainThreadContext.RunOnMainThread(() =>
+                bool sent = false;
+                await MainThreadContext.RunOnMainThreadAsync(ct =>
                 {
-                    if (token.IsCancellationRequested) return false;
+                    if (ct.IsCancellationRequested) return;
                     Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == steamId);
-                    if (player.Opaque.Pointer == 0) return false;
+                    if (player.Opaque.Pointer == 0) return;
 
                     string message = PlayerMessages.Get(language.Culture, "PlayerWarning",
-                        warning.IssuedBy.ReplaceLineEndings(" "), warning.Reason.ReplaceLineEndings(" "));
+                        EntryPoint.SanitizeChatText(warning.IssuedBy), EntryPoint.SanitizeChatText(warning.Reason));
                     GlobalProperties.Chat.SendPlayer(player, message);
-                    return true;
-                });
+                    sent = true;
+                }, token);
                 if (!sent) break;
 
                 DateTime deliveredAt = DateTime.UtcNow;
@@ -65,6 +73,6 @@ internal static class WarningDelivery
             }
             return delivered;
         }
-        finally { DeliveryLock.Release(); }
+        finally { deliveryLock.Release(); }
     }
 }

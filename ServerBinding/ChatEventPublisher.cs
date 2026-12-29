@@ -21,20 +21,59 @@ namespace CbmrWebAdmin.ServerBinding;
 
 internal sealed class ChatEventPublisher
 {
-    private Channel<PipeEnvelope>? _notifications;
-    private int _chatPending;
+    private const int ChannelCapacity = 256;
+    private static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(5);
 
-    public void Publish()
+    private sealed class EventSession
     {
-        Channel<PipeEnvelope>? notifications = Volatile.Read(ref _notifications);
-        if (notifications is null) return;
-        if (Interlocked.Exchange(ref _chatPending, 1) != 0) return;
-        if (!notifications.Writer.TryWrite(PipeEnvelope.CreateEvent(PipeMessageType.ChatUpdated)))
-            Interlocked.Exchange(ref _chatPending, 0);
+        public Channel<PipeEnvelope> Notifications { get; } = Channel.CreateBounded<PipeEnvelope>(
+            new BoundedChannelOptions(ChannelCapacity)
+            {
+                SingleReader = true,
+                FullMode = BoundedChannelFullMode.DropOldest
+            });
+
+        private int _chatPending;
+        private int _reportsPending;
+
+        public void PublishChat()
+        {
+            if (Interlocked.Exchange(ref _chatPending, 1) != 0) return;
+            if (!Notifications.Writer.TryWrite(PipeEnvelope.CreateEvent(PipeMessageType.ChatUpdated)))
+                Interlocked.Exchange(ref _chatPending, 0);
+        }
+
+        public void PublishEvent(PipeEnvelope envelope)
+        {
+            if (envelope.MessageType == PipeMessageType.ReportsUpdated)
+            {
+                if (Interlocked.Exchange(ref _reportsPending, 1) != 0) return;
+                if (!Notifications.Writer.TryWrite(envelope))
+                    Interlocked.Exchange(ref _reportsPending, 0);
+                return;
+            }
+
+            Notifications.Writer.TryWrite(envelope);
+        }
+
+        public void OnDequeued(PipeEnvelope envelope)
+        {
+            if (envelope.MessageType == PipeMessageType.ChatUpdated)
+                Interlocked.Exchange(ref _chatPending, 0);
+            else if (envelope.MessageType == PipeMessageType.ReportsUpdated)
+                Interlocked.Exchange(ref _reportsPending, 0);
+        }
     }
 
+    private EventSession? _session;
+
+    public void Publish() => Volatile.Read(ref _session)?.PublishChat();
+
     public void PublishEvent(PipeEnvelope envelope) =>
-        Volatile.Read(ref _notifications)?.Writer.TryWrite(envelope);
+        Volatile.Read(ref _session)?.PublishEvent(envelope);
+
+    public void PublishMapInvalidated() =>
+        Volatile.Read(ref _session)?.PublishEvent(PipeEnvelope.CreateEvent(PipeMessageType.MapLayoutInvalidated));
 
     public async Task RunAsync(string pipeName, ILogger logger, CancellationToken cancellationToken)
     {
@@ -45,33 +84,31 @@ internal sealed class ChatEventPublisher
                 await using NamedPipeServerStream pipe =
                     DeploymentAccountPipe.Create(pipeName + PipeEnvelope.EventsPipeSuffix);
                 await pipe.WaitForConnectionAsync(cancellationToken);
-                Channel<PipeEnvelope> notifications = Channel.CreateUnbounded<PipeEnvelope>(new UnboundedChannelOptions
-                {
-                    SingleReader = true
-                });
+                EventSession session = new();
                 using CancellationTokenSource connectionCancellation =
                     CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 Task disconnectWatcher = WaitForDisconnectAsync(pipe, connectionCancellation);
-                Volatile.Write(ref _notifications, notifications);
-                Interlocked.Exchange(ref _chatPending, 0);
-                Publish();
-                notifications.Writer.TryWrite(PipeEnvelope.CreateEvent(PipeMessageType.ReportsUpdated));
+                Volatile.Write(ref _session, session);
+                session.PublishChat();
+                session.PublishEvent(PipeEnvelope.CreateEvent(PipeMessageType.ReportsUpdated));
                 try
                 {
-                    await foreach (PipeEnvelope notification in notifications.Reader.ReadAllAsync(connectionCancellation.Token))
+                    await foreach (PipeEnvelope notification in session.Notifications.Reader.ReadAllAsync(connectionCancellation.Token))
                     {
-                        if (notification.MessageType == PipeMessageType.ChatUpdated)
-                            Interlocked.Exchange(ref _chatPending, 0);
-                        await PipeProtocol.WriteAsync(pipe, notification, connectionCancellation.Token);
+                        session.OnDequeued(notification);
+                        using CancellationTokenSource writeTimeout =
+                            CancellationTokenSource.CreateLinkedTokenSource(connectionCancellation.Token);
+                        writeTimeout.CancelAfter(WriteTimeout);
+                        await PipeProtocol.WriteAsync(pipe, notification, writeTimeout.Token);
                     }
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
-                    logger.LogDebug("Events pipe client disconnected; waiting for a new connection.");
+                    logger.LogDebug("Events pipe client disconnected or timed out; waiting for a new connection.");
                 }
                 finally
                 {
-                    Interlocked.Exchange(ref _notifications, null)?.Writer.TryComplete();
+                    Interlocked.Exchange(ref _session, null)?.Notifications.Writer.TryComplete();
                     await connectionCancellation.CancelAsync();
                     try
                     {
@@ -91,7 +128,7 @@ internal sealed class ChatEventPublisher
             }
             catch (Exception exception)
             {
-                Interlocked.Exchange(ref _notifications, null)?.Writer.TryComplete();
+                Interlocked.Exchange(ref _session, null)?.Notifications.Writer.TryComplete();
                 logger.LogDebug(exception, "Events pipe disconnected; waiting for a new connection.");
                 try
                 {

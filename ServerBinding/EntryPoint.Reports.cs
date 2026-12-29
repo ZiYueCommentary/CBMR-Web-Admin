@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using CCB.Extensions;
 using CCB.Internal;
 using CbmrWebAdmin.ServerBinding.Data;
 using CbmrWebAdmin.Shared;
@@ -43,7 +44,7 @@ public partial class EntryPoint
 
     private bool TryHandleReport(EventRegistry.PlayerChatEventArg args)
     {
-        string text = args.Text.Trim();
+        string text = (args.Text ?? "").Trim();
         if (!text.Equals("/report", StringComparison.OrdinalIgnoreCase) &&
             !text.StartsWith("/report ", StringComparison.OrdinalIgnoreCase)) return false;
         args.EventResult = false;
@@ -53,9 +54,18 @@ public partial class EntryPoint
             return true;
         }
         string steamId = args.Player.GetSteamID();
+        if (string.IsNullOrEmpty(steamId)) return true;
+        if (_reportCooldown.IsOnCooldown(steamId))
+        {
+            ReportNotice(args.Player, "ReportCooldown");
+            return true;
+        }
+        CloseKickForm(steamId);
         CloseReportForm(steamId);
-        var targets = Player.List().Where(player => player.GetSteamID() != steamId)
-            .Select(player => new ReportTarget(player.GetSteamID(), player.GetName())).ToList();
+        var targets = Player.List()
+            .Select(player => new ReportTarget(player.GetSteamID(), player.GetName() ?? ""))
+            .Where(target => !string.IsNullOrEmpty(target.SteamId) && target.SteamId != steamId)
+            .ToList();
         if (targets.Count == 0)
         {
             ReportNotice(args.Player, "ReportPlayerNotFound");
@@ -65,7 +75,7 @@ public partial class EntryPoint
         var culture = _playerLanguage.Culture;
         args.Player.ShowDialog(ListDialogType, ReportPlayerDialog,
             PlayerMessages.Get(culture, "ReportSelectPlayer"),
-            string.Join("\n", targets.Select(target => target.Name.ReplaceLineEndings(" "))),
+            string.Join("\n", targets.Select(target => target.Name.ReplaceLineEndings(" ").Replace('\t', ' '))),
             PlayerMessages.Get(culture, "ReportNext"), PlayerMessages.Get(culture, "ReportCancel"));
         return true;
     }
@@ -74,7 +84,8 @@ public partial class EntryPoint
     {
         if (args.Index is not (ReportPlayerDialog or ReportContentDialog)) return;
         string steamId = args.Player.GetSteamID();
-        if (!_reportForms.TryGetValue(steamId, out ReportForm? form)) return;
+        if (string.IsNullOrEmpty(steamId)) return;
+        if (!_reportForms.TryGetValue(steamId, out ReportForm? form) || args.Player != form.Player) return;
         if (!args.Response)
         {
             CloseReportForm(steamId);
@@ -98,44 +109,68 @@ public partial class EntryPoint
             return;
         }
         if (form.Selected is not { } target) return;
-        string reason = args.Input.Trim();
+        string reason = (args.Input ?? "").Trim();
         if (reason.Length == 0 || reason.Length > 2000)
         {
             ReportNotice(args.Player, "ReportInvalidContent");
             ShowReportContent(form);
             return;
         }
-        if (!_reportCooldown.TryStart(steamId))
+        if (_reportCooldown.IsOnCooldown(steamId))
         {
             CloseReportForm(steamId);
             ReportNotice(args.Player, "ReportCooldown");
             return;
         }
         CloseReportForm(steamId);
-        try
+
+        Player reporter = args.Player;
+        string reporterName = reporter.GetName() ?? "";
+        string databasePath = _config.DatabasePath;
+        CancellationToken token = _listenerCancellation?.Token ?? CancellationToken.None;
+        _ = Task.Run(async () =>
         {
-            using WebPortalDbContext database = WebPortalDbContext.Create(_config.DatabasePath);
-            Report report = new()
+            try
             {
-                ReporterSteamId = steamId, ReporterName = args.Player.GetName(),
-                ReportedSteamId = target.SteamId, ReportedName = target.Name,
-                Content = reason, CreatedAtUtc = DateTime.UtcNow
-            };
-            database.Reports.Add(report);
-            database.SaveChanges();
-            ChatEvents.PublishEvent(new PipeEnvelope
+                await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
+                Report report = new()
+                {
+                    ReporterSteamId = steamId, ReporterName = reporterName,
+                    ReportedSteamId = target.SteamId, ReportedName = target.Name,
+                    Content = reason, CreatedAtUtc = DateTime.UtcNow
+                };
+                database.Reports.Add(report);
+                await database.SaveChangesAsync(token);
+                _reportCooldown.TryStart(steamId);
+                ChatEvents.PublishEvent(new PipeEnvelope
+                {
+                    Version = PipeEnvelope.CurrentVersion, RequestId = Guid.NewGuid(), Kind = PipeEnvelopeKind.Event,
+                    MessageType = PipeMessageType.ReportCreated,
+                    Payload = MessagePackSerializer.Serialize(Listener.ToRecord(report))
+                });
+                await MainThreadContext.RunOnMainThreadAsync(ct =>
+                {
+                    if (ct.IsCancellationRequested) return;
+                    if (Player.List().Any(online => online == reporter && online.GetSteamID() == steamId))
+                        ReportNotice(reporter, "ReportSubmitted", report.Id);
+                }, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception exception)
             {
-                Version = PipeEnvelope.CurrentVersion, RequestId = Guid.NewGuid(), Kind = PipeEnvelopeKind.Event,
-                MessageType = PipeMessageType.ReportCreated,
-                Payload = MessagePackSerializer.Serialize(Listener.ToRecord(report))
-            });
-            ReportNotice(args.Player, "ReportSubmitted", report.Id);
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "Could not save player report.");
-            ReportNotice(args.Player, "ReportFailed");
-        }
+                logger.LogError(exception, "Could not save player report.");
+                try
+                {
+                    await MainThreadContext.RunOnMainThreadAsync(ct =>
+                    {
+                        if (ct.IsCancellationRequested) return;
+                        if (Player.List().Any(online => online == reporter && online.GetSteamID() == steamId))
+                            ReportNotice(reporter, "ReportFailed");
+                    }, token);
+                }
+                catch (OperationCanceledException) { }
+            }
+        }, token);
     }
 
     private void ShowReportContent(ReportForm form)

@@ -99,7 +99,8 @@ public static partial class Listener
         PlayerLanguageSettings language, CancellationToken token)
     {
         ReplyReportRequest reply = request.DeserializePayload<ReplyReportRequest>();
-        if (reply.Accepted is null || string.IsNullOrWhiteSpace(reply.Reply) || reply.Reply.Length > 2000 || string.IsNullOrWhiteSpace(reply.AdminName))
+        if (reply.Accepted is null || string.IsNullOrWhiteSpace(reply.Reply) || reply.Reply.Trim().Length > 2000 ||
+            string.IsNullOrWhiteSpace(reply.AdminName) || reply.AdminName.Trim().Length > 256)
             return PipeEnvelope.CreateError(request, "Invalid report reply.");
         await using WebPortalDbContext database = WebPortalDbContext.Create(path);
         Report? report = await database.Reports.SingleOrDefaultAsync(report => report.Id == reply.Id, token);
