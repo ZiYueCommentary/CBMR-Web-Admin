@@ -26,5 +26,5 @@ internal sealed class MuteAttempt
 
     public DateTime OccurredAtUtc { get; init; }
 
-    public string? Text { get; init; }
+    public string? Text { get; set; }
 }

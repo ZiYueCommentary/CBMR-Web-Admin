@@ -12,9 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Text.Json;
 using CbmrWebAdmin.Shared;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -22,6 +24,9 @@ namespace CbmrWebAdmin.ServerBinding.Data;
 
 public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : DbContext(options)
 {
+    private static readonly ConcurrentDictionary<string, DbContextOptions<WebPortalDbContext>> OptionsCache =
+        new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
     public DbSet<Ban> Bans => Set<Ban>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<PlayerWarning> Warnings => Set<PlayerWarning>();
@@ -40,6 +45,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
     public void Initialize()
     {
         Database.EnsureCreated();
+        Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;");
         using IDbContextTransaction transaction = Database.BeginTransaction();
         Database.ExecuteSqlRaw("""
             CREATE TABLE IF NOT EXISTS "announcements" (
@@ -48,6 +54,8 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                 "ExpiresAtUtc" TEXT NOT NULL, "CreatedAtUtc" TEXT NOT NULL,
                 "UpdatedAtUtc" TEXT NOT NULL, "CreatedBy" TEXT NOT NULL, "Revision" INTEGER NOT NULL
             );
+            CREATE INDEX IF NOT EXISTS "IX_announcements_ExpiresAtUtc_CreatedAtUtc_Id"
+                ON "announcements" ("ExpiresAtUtc", "CreatedAtUtc", "Id");
             CREATE TABLE IF NOT EXISTS "announcement_reads" (
                 "SteamId" TEXT NOT NULL, "AnnouncementId" INTEGER NOT NULL, "Revision" INTEGER NOT NULL,
                 "PlayerName" TEXT NULL, "ReadAtUtc" TEXT NULL,
@@ -87,6 +95,8 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                 "occurred_at_utc" TEXT NOT NULL,
                 "text" TEXT NULL
             );
+            CREATE INDEX IF NOT EXISTS "IX_mute_attempts_occurred_at_utc"
+                ON "mute_attempts" ("occurred_at_utc");
             CREATE TABLE IF NOT EXISTS "player_session_log" (
                 "id" INTEGER NOT NULL CONSTRAINT "PK_player_session_log" PRIMARY KEY AUTOINCREMENT,
                 "steamid" TEXT NOT NULL,
@@ -166,8 +176,26 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                 Database.ExecuteSqlRaw("""ALTER TABLE "announcement_reads" ADD COLUMN "ReadAtUtc" TEXT NULL""");
         }
 
+        Database.ExecuteSqlRaw("""
+            CREATE INDEX IF NOT EXISTS "IX_Reports_ReporterSteamId_Handled_ReplyDeliveredAtUtc"
+                ON "Reports" ("ReporterSteamId", "Handled", "ReplyDeliveredAtUtc");
+            CREATE INDEX IF NOT EXISTS "IX_Reports_Handled_CreatedAtUtc_Id"
+                ON "Reports" ("Handled", "CreatedAtUtc" DESC, "Id" DESC);
+            CREATE INDEX IF NOT EXISTS "IX_announcement_reads_AnnouncementId_ReadAtUtc_SteamId"
+                ON "announcement_reads" ("AnnouncementId", "ReadAtUtc" DESC, "SteamId");
+            CREATE INDEX IF NOT EXISTS "IX_bans_revoked_at_expires_at"
+                ON "bans" ("revoked_at", "expires_at");
+            CREATE INDEX IF NOT EXISTS "IX_bans_issuer_id_started_at"
+                ON "bans" ("issuer_id", "started_at");
+            CREATE INDEX IF NOT EXISTS "IX_mutes_revoked_at_expires_at"
+                ON "mutes" ("revoked_at", "expires_at");
+            CREATE INDEX IF NOT EXISTS "IX_mutes_issuer_id"
+                ON "mutes" ("issuer_id");
+            """);
+
         SaveChanges();
         transaction.Commit();
+        InitializeGameVotes();
     }
 
     private bool HasColumn(IDbContextTransaction transaction, string table, string column)
@@ -284,6 +312,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                     ticks => ticks.HasValue ? TimeSpan.FromTicks(ticks.Value) : null);
             entity.Property(mute => mute.StartedAt)
                 .HasColumnName("started_at")
+                .HasConversion(time => time, time => DateTime.SpecifyKind(time, DateTimeKind.Utc))
                 .IsRequired();
             entity.Property(mute => mute.ExpiresAt)
                 .HasColumnName("expires_at")
@@ -318,6 +347,7 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
                     ticks => ticks.HasValue ? TimeSpan.FromTicks(ticks.Value) : null);
             entity.Property(ban => ban.StartedAt)
                 .HasColumnName("started_at")
+                .HasConversion(time => time, time => DateTime.SpecifyKind(time, DateTimeKind.Utc))
                 .IsRequired();
             entity.Property(ban => ban.ExpiresAt)
                 .HasColumnName("expires_at")
@@ -385,12 +415,21 @@ public class WebPortalDbContext(DbContextOptions<WebPortalDbContext> options) : 
     public static WebPortalDbContext Create(string databasePath)
     {
         string fullPath = Path.GetFullPath(databasePath);
-        string? directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        DbContextOptions<WebPortalDbContext> options = OptionsCache.GetOrAdd(fullPath, static normalizedPath =>
+        {
+            string? directory = Path.GetDirectoryName(normalizedPath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
-        DbContextOptions<WebPortalDbContext> options = new DbContextOptionsBuilder<WebPortalDbContext>()
-            .UseSqlite($"Data Source={fullPath}")
-            .Options;
+            SqliteConnectionStringBuilder connectionString = new()
+            {
+                DataSource = normalizedPath,
+                DefaultTimeout = 30
+            };
+
+            return new DbContextOptionsBuilder<WebPortalDbContext>()
+                .UseSqlite(connectionString.ToString())
+                .Options;
+        });
 
         return new WebPortalDbContext(options);
     }

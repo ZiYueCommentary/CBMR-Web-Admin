@@ -23,14 +23,23 @@ namespace CbmrWebAdmin.ServerBinding;
 internal sealed class MuteAttemptLog : IDisposable
 {
     private const int BatchSize = 256;
+    private const int ChannelCapacity = 1024;
+    private const int MaxRetries = 5;
+    private const int MaxTextLength = 512;
+    private static readonly TimeSpan RetentionPeriod = TimeSpan.FromDays(30);
+    private static readonly TimeSpan PruneInterval = TimeSpan.FromHours(1);
+
     private readonly PerPlayerCooldown _voiceLogCooldown = new(10_000);
-    private readonly Channel<MuteAttempt> _attempts = Channel.CreateUnbounded<MuteAttempt>(new UnboundedChannelOptions
+    private readonly PerPlayerCooldown _chatLogCooldown = new(5_000);
+    private readonly Channel<MuteAttempt> _attempts = Channel.CreateBounded<MuteAttempt>(new BoundedChannelOptions(ChannelCapacity)
     {
-        SingleReader = true
+        SingleReader = true,
+        FullMode = BoundedChannelFullMode.DropOldest
     });
     private readonly ILogger<Metadata> _logger;
     private readonly Task _writer;
     private volatile bool _stopping;
+    private DateTime _nextPruneUtc = DateTime.UtcNow;
 
     public MuteAttemptLog(string databasePath, ILogger<Metadata> logger)
     {
@@ -38,50 +47,73 @@ internal sealed class MuteAttemptLog : IDisposable
         _writer = Task.Run(() => WriteAsync(databasePath));
     }
 
-    public void Enqueue(MuteAttempt attempt) => _attempts.Writer.TryWrite(attempt);
+    public void Enqueue(MuteAttempt attempt)
+    {
+        if (attempt.Text is { Length: > MaxTextLength })
+            attempt.Text = attempt.Text[..MaxTextLength];
+        _attempts.Writer.TryWrite(attempt);
+    }
 
     public bool ShouldLogVoiceAttempt(string steamId) => _voiceLogCooldown.TryStart(steamId);
+
+    public bool ShouldLogChatAttempt(string steamId) => _chatLogCooldown.TryStart(steamId);
 
     private async Task WriteAsync(string databasePath)
     {
         List<MuteAttempt> batch = new(BatchSize);
-        while (await _attempts.Reader.WaitToReadAsync())
+        try
         {
-            if (!_stopping) await Task.Delay(TimeSpan.FromMilliseconds(100));
-
-            while (_attempts.Reader.TryRead(out MuteAttempt? attempt))
+            while (await _attempts.Reader.WaitToReadAsync())
             {
-                batch.Add(attempt);
-                while (batch.Count < BatchSize && _attempts.Reader.TryRead(out attempt)) batch.Add(attempt);
-                if (!await SaveBatchAsync(databasePath, batch)) return;
-                batch.Clear();
+                if (!_stopping) await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+                while (_attempts.Reader.TryRead(out MuteAttempt? attempt))
+                {
+                    batch.Add(attempt);
+                    while (batch.Count < BatchSize && _attempts.Reader.TryRead(out attempt)) batch.Add(attempt);
+                    await SaveBatchAsync(databasePath, batch);
+                    batch.Clear();
+                    if (_stopping && batch.Count == 0 && !_attempts.Reader.TryPeek(out _)) break;
+                }
             }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The mute-attempt writer stopped unexpectedly.");
         }
     }
 
-    private async Task<bool> SaveBatchAsync(string databasePath, List<MuteAttempt> batch)
+    private async Task SaveBatchAsync(string databasePath, List<MuteAttempt> batch)
     {
-        bool reportedFailure = false;
-        while (true)
+        for (int attemptIndex = 0; attemptIndex < MaxRetries; attemptIndex++)
         {
+            foreach (MuteAttempt item in batch) item.Id = 0;
             try
             {
                 await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
                 database.MuteAttempts.AddRange(batch);
                 await database.SaveChangesAsync();
-                return true;
+
+                DateTime now = DateTime.UtcNow;
+                if (now >= _nextPruneUtc)
+                {
+                    _nextPruneUtc = now + PruneInterval;
+                    DateTime cutoff = now - RetentionPeriod;
+                    await database.MuteAttempts.Where(row => row.OccurredAtUtc < cutoff).ExecuteDeleteAsync();
+                }
+
+                return;
             }
             catch (Exception exception) when (exception is DbUpdateException or SqliteException or IOException or UnauthorizedAccessException)
             {
-                if (_stopping)
+                if (_stopping || attemptIndex + 1 == MaxRetries)
                 {
-                    _logger.LogError(exception, "Unable to save queued mute attempts before unloading.");
-                    return false;
+                    _logger.LogError(exception, "Unable to save {Count} queued mute attempts; dropping batch.", batch.Count);
+                    return;
                 }
-                if (!reportedFailure)
+                if (attemptIndex == 0)
                 {
                     _logger.LogWarning(exception, "Unable to save mute attempts; retrying the queued batch.");
-                    reportedFailure = true;
                 }
                 await Task.Delay(TimeSpan.FromSeconds(1));
             }
@@ -92,7 +124,16 @@ internal sealed class MuteAttemptLog : IDisposable
     {
         _stopping = true;
         _attempts.Writer.TryComplete();
-        if (!_writer.Wait(TimeSpan.FromSeconds(5)))
-            _logger.LogWarning("The mute-attempt writer is still draining queued attempts.");
+        try
+        {
+            if (!_writer.Wait(TimeSpan.FromSeconds(5)))
+                _logger.LogWarning("The mute-attempt writer is still draining queued attempts.");
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Error while waiting for mute-attempt writer shutdown.");
+        }
+        _voiceLogCooldown.Clear();
+        _chatLogCooldown.Clear();
     }
 }

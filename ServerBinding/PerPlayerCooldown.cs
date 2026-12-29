@@ -16,25 +16,49 @@ namespace CbmrWebAdmin.ServerBinding;
 
 internal sealed class PerPlayerCooldown(long intervalMs)
 {
+    private readonly Lock _lock = new();
     private readonly Dictionary<string, long> _deadlines = new(StringComparer.Ordinal);
     private long _nextCleanup;
 
-    public bool TryStart(string steamId)
+    public bool IsOnCooldown(string? steamId)
     {
+        if (string.IsNullOrEmpty(steamId)) return false;
         long now = Environment.TickCount64;
-        if (now >= _nextCleanup)
+        lock (_lock)
         {
-            foreach (var (playerId, expiresAt) in _deadlines)
-            {
-                if (now >= expiresAt) _deadlines.Remove(playerId);
-            }
-            _nextCleanup = now + intervalMs;
+            return _deadlines.TryGetValue(steamId, out long deadline) && now < deadline;
         }
+    }
 
-        if (_deadlines.TryGetValue(steamId, out long deadline) && now < deadline)
-            return false;
+    public bool TryStart(string? steamId)
+    {
+        if (string.IsNullOrEmpty(steamId)) return false;
+        long now = Environment.TickCount64;
+        lock (_lock)
+        {
+            if (now >= _nextCleanup)
+            {
+                foreach (var (playerId, expiresAt) in _deadlines)
+                {
+                    if (now >= expiresAt) _deadlines.Remove(playerId);
+                }
+                _nextCleanup = now + intervalMs;
+            }
 
-        _deadlines[steamId] = now + intervalMs;
-        return true;
+            if (_deadlines.TryGetValue(steamId, out long deadline) && now < deadline)
+                return false;
+
+            _deadlines[steamId] = now + intervalMs;
+            return true;
+        }
+    }
+
+    public void Clear()
+    {
+        lock (_lock)
+        {
+            _deadlines.Clear();
+            _nextCleanup = 0;
+        }
     }
 }

@@ -22,12 +22,9 @@ public sealed class PlayerLanguageSettings(string databasePath)
 {
     private readonly object _lock = new();
     private readonly string _path = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "player-language.json");
-    private string _culture = "zh-Hans";
+    private volatile CultureInfo _cultureInfo = CultureInfo.GetCultureInfo("zh-Hans");
 
-    public CultureInfo Culture
-    {
-        get { lock (_lock) return CultureInfo.GetCultureInfo(_culture); }
-    }
+    public CultureInfo Culture => _cultureInfo;
 
     public bool Load()
     {
@@ -38,10 +35,10 @@ public sealed class PlayerLanguageSettings(string databasePath)
             {
                 string? culture = JsonSerializer.Deserialize<string>(File.ReadAllText(_path));
                 Validate(culture);
-                _culture = culture!;
+                _cultureInfo = CultureInfo.GetCultureInfo(culture!);
                 return true;
             }
-            catch (Exception exception) when (exception is IOException or JsonException or ArgumentException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
             {
                 return false;
             }
@@ -51,13 +48,14 @@ public sealed class PlayerLanguageSettings(string databasePath)
     public void Set(string culture)
     {
         Validate(culture);
+        CultureInfo cultureInfo = CultureInfo.GetCultureInfo(culture);
         lock (_lock)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             string temporaryPath = _path + ".tmp";
             File.WriteAllText(temporaryPath, JsonSerializer.Serialize(culture));
             File.Move(temporaryPath, _path, overwrite: true);
-            _culture = culture;
+            _cultureInfo = cultureInfo;
         }
     }
 

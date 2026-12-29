@@ -23,10 +23,19 @@ namespace CbmrWebAdmin.ServerBinding;
 
 internal sealed class PlayerSessionLog : IDisposable
 {
-    private readonly Channel<PlayerSessionEntry> _entries =
-        Channel.CreateUnbounded<PlayerSessionEntry>(new UnboundedChannelOptions { SingleReader = true });
+    private const int BatchSize = 128;
+    private const int ChannelCapacity = 2048;
+    private const int MaxRetries = 5;
+
+    private readonly Channel<PlayerSessionEntry> _entries = Channel.CreateBounded<PlayerSessionEntry>(
+        new BoundedChannelOptions(ChannelCapacity)
+        {
+            SingleReader = true,
+            FullMode = BoundedChannelFullMode.DropOldest
+        });
     private readonly ILogger<Metadata> _logger;
     private readonly Task _writer;
+    private volatile bool _stopping;
 
     public PlayerSessionLog(string databasePath, ILogger<Metadata> logger)
     {
@@ -48,25 +57,68 @@ internal sealed class PlayerSessionLog : IDisposable
 
     private async Task WriteAsync(string databasePath)
     {
-        await foreach (PlayerSessionEntry entry in _entries.Reader.ReadAllAsync())
+        List<PlayerSessionEntry> batch = new(BatchSize);
+        try
         {
+            while (await _entries.Reader.WaitToReadAsync())
+            {
+                if (!_stopping) await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+                while (_entries.Reader.TryRead(out PlayerSessionEntry? entry))
+                {
+                    batch.Add(entry);
+                    while (batch.Count < BatchSize && _entries.Reader.TryRead(out entry)) batch.Add(entry);
+                    await SaveBatchAsync(databasePath, batch);
+                    batch.Clear();
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The player session log writer stopped unexpectedly.");
+        }
+    }
+
+    private async Task SaveBatchAsync(string databasePath, List<PlayerSessionEntry> batch)
+    {
+        for (int attemptIndex = 0; attemptIndex < MaxRetries; attemptIndex++)
+        {
+            foreach (PlayerSessionEntry entry in batch) entry.Id = 0;
             try
             {
                 await using WebPortalDbContext database = WebPortalDbContext.Create(databasePath);
-                database.PlayerSessions.Add(entry);
+                database.PlayerSessions.AddRange(batch);
                 await database.SaveChangesAsync();
+                return;
             }
             catch (Exception exception) when (exception is DbUpdateException or SqliteException or IOException or UnauthorizedAccessException)
             {
-                _logger.LogError(exception, "Unable to save a player session event.");
+                if (_stopping || attemptIndex + 1 == MaxRetries)
+                {
+                    _logger.LogError(exception, "Unable to save {Count} player session events; dropping batch.", batch.Count);
+                    return;
+                }
+                if (attemptIndex == 0)
+                {
+                    _logger.LogWarning(exception, "Unable to save player session events; retrying batch.");
+                }
+                await Task.Delay(TimeSpan.FromMilliseconds(500));
             }
         }
     }
 
     public void Dispose()
     {
+        _stopping = true;
         _entries.Writer.TryComplete();
-        if (!_writer.Wait(TimeSpan.FromSeconds(5)))
-            _logger.LogWarning("The player session log writer is still draining queued events.");
+        try
+        {
+            if (!_writer.Wait(TimeSpan.FromSeconds(5)))
+                _logger.LogWarning("The player session log writer is still draining queued events.");
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Error while waiting for player session log writer shutdown.");
+        }
     }
 }

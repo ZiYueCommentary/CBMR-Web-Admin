@@ -18,7 +18,7 @@ namespace CbmrWebAdmin.ServerBinding.Data;
 
 internal sealed class PlayerSessionEntry
 {
-    public long Id { get; init; }
+    public long Id { get; set; }
     public required string SteamId { get; init; }
     public required string Name { get; init; }
     public required string IpAddress { get; init; }
