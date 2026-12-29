@@ -137,18 +137,33 @@ public static class IdentitySeeder
         await writer.WriteLineAsync("Sign in, change this password, and delete this file.");
     }
 
+    private const string UpperCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private const string LowerCharacters = "abcdefghijkmnopqrstuvwxyz";
+    private const string DigitCharacters = "23456789";
+    private const string SymbolCharacters = "!@#$%^&*-_=+";
+
     public static string GeneratePassword(int length = PasswordLength)
     {
-        if (length < 1)
+        if (length < 4)
         {
-            throw new ArgumentOutOfRangeException(nameof(length), "Password length must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(length), "Password length must be at least 4.");
         }
 
         return string.Create(length, PasswordCharacters, static (password, characters) =>
         {
-            for (int index = 0; index < password.Length; index++)
+            password[0] = UpperCharacters[RandomNumberGenerator.GetInt32(UpperCharacters.Length)];
+            password[1] = LowerCharacters[RandomNumberGenerator.GetInt32(LowerCharacters.Length)];
+            password[2] = DigitCharacters[RandomNumberGenerator.GetInt32(DigitCharacters.Length)];
+            password[3] = SymbolCharacters[RandomNumberGenerator.GetInt32(SymbolCharacters.Length)];
+            for (int index = 4; index < password.Length; index++)
             {
                 password[index] = characters[RandomNumberGenerator.GetInt32(characters.Length)];
+            }
+
+            for (int index = password.Length - 1; index > 0; index--)
+            {
+                int swap = RandomNumberGenerator.GetInt32(index + 1);
+                (password[index], password[swap]) = (password[swap], password[index]);
             }
         });
     }

@@ -24,8 +24,8 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
 
 namespace CbmrWebAdmin.WebPortal;
 
@@ -52,7 +52,7 @@ public class Program
         {
             builder.Services.Configure<ForwardedHeadersOptions>(options =>
             {
-                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
                 options.ForwardLimit = 1;
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
@@ -86,11 +86,31 @@ public class Program
         builder.Services.AddSingleton<PortalSessions>();
         builder.Services.ConfigureApplicationCookie(PortalSessions.ConfigureCookie);
 
-        string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
-                                  throw new InvalidOperationException(
-                                      "Connection string 'DefaultConnection' not found.");
+        string rawConnectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
+                                     throw new InvalidOperationException(
+                                         "Connection string 'DefaultConnection' not found.");
+        SqliteConnectionStringBuilder sqliteBuilder = new(rawConnectionString);
+        if (!string.IsNullOrWhiteSpace(sqliteBuilder.DataSource) &&
+            !sqliteBuilder.DataSource.Equals(":memory:", StringComparison.OrdinalIgnoreCase) &&
+            !Path.IsPathRooted(sqliteBuilder.DataSource))
+        {
+            sqliteBuilder.DataSource = Path.GetFullPath(sqliteBuilder.DataSource, builder.Environment.ContentRootPath);
+        }
+        if (sqliteBuilder.Cache == SqliteCacheMode.Shared)
+        {
+            sqliteBuilder.Cache = SqliteCacheMode.Default;
+        }
+        if (sqliteBuilder.DefaultTimeout == 0)
+        {
+            sqliteBuilder.DefaultTimeout = 30;
+        }
+        string? dbDir = Path.GetDirectoryName(sqliteBuilder.DataSource);
+        if (!string.IsNullOrEmpty(dbDir))
+        {
+            Directory.CreateDirectory(dbDir);
+        }
         builder.Services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlite(connectionString));
+            options.UseSqlite(sqliteBuilder.ToString()));
         builder.Services.AddIdentityCore<ApplicationUser>(options =>
                 options.User.AllowedUserNameCharacters = string.Empty)
             .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
@@ -119,6 +139,9 @@ public class Program
         WebApplication app = builder.Build();
 
         await DatabaseInitializer.InitializeAsync(app.Services);
+        if (knownProxies.Length > 0)
+            app.UseForwardedHeaders();
+
         if (!app.Environment.IsDevelopment())
             app.UseExceptionHandler("/Error");
 
@@ -127,9 +150,6 @@ public class Program
             app.MapStaticAssets();
         else
             app.UseStaticFiles();
-
-        if (knownProxies.Length > 0)
-            app.UseForwardedHeaders();
 
         app.UseRouting();
         app.UseRateLimiter();

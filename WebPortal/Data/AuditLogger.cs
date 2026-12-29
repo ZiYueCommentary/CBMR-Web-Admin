@@ -22,21 +22,26 @@ public sealed class AuditLogger(
     IServiceProvider services,
     ILogger<AuditLogger> logger)
 {
+    private const int MaxUserNameLength = 256;
+    private const int MaxTargetLength = 512;
+    private const int MaxDetailsLength = 4000;
+
     public async Task WriteAsync(string action, string? target = null, string? details = null, string? userName = null,
         HttpContext? httpContext = null)
     {
         try
         {
             userName ??= await GetCurrentUserNameAsync();
+            string safeUserName = string.IsNullOrWhiteSpace(userName) ? "?" : Truncate(userName.Trim(), MaxUserNameLength);
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             dbContext.AuditLogs.Add(new AuditLogEntry
             {
                 TimestampUtc = DateTime.UtcNow,
-                UserName = string.IsNullOrWhiteSpace(userName) ? "?" : userName,
+                UserName = safeUserName,
                 Action = action,
-                Target = target,
-                Details = details,
+                Target = target is null ? null : Truncate(target, MaxTargetLength),
+                Details = details is null ? null : Truncate(details, MaxDetailsLength),
                 IpAddress = GetIpAddress(httpContext)
             });
             await dbContext.SaveChangesAsync();
@@ -46,6 +51,9 @@ public sealed class AuditLogger(
             logger.LogError(exception, "Could not write audit log entry {Action} by {UserName}", action, userName);
         }
     }
+
+    private static string Truncate(string value, int maxLength) =>
+        value.Length <= maxLength ? value : value[..maxLength];
 
     private static string? GetIpAddress(HttpContext? httpContext)
     {

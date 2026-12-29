@@ -27,7 +27,7 @@ public sealed class BrowserTimeZone(TimeZoneInfo zone)
                 ? browserZone
                 : null;
         }
-        catch (Exception exception) when (exception is JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException)
         {
             return null;
         }

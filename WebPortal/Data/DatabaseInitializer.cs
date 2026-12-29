@@ -24,6 +24,7 @@ public static class DatabaseInitializer
         ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         await dbContext.Database.EnsureCreatedAsync();
+        await dbContext.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;");
         if (await dbContext.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('AspNetUsers') WHERE name = 'IsPatroller'").SingleAsync() == 0)
             await dbContext.Database.ExecuteSqlRawAsync("ALTER TABLE AspNetUsers ADD COLUMN IsPatroller INTEGER NOT NULL DEFAULT 0");
         if (await dbContext.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('AspNetUsers') WHERE name = 'IsOperator'").SingleAsync() == 0)

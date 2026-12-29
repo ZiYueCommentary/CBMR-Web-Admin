@@ -10,7 +10,7 @@ internal sealed class IdentityRevalidatingAuthenticationStateProvider(
     PortalSessions sessions)
     : RevalidatingServerAuthenticationStateProvider(loggerFactory)
 {
-    protected override TimeSpan RevalidationInterval => TimeSpan.FromSeconds(5);
+    protected override TimeSpan RevalidationInterval => TimeSpan.FromSeconds(15);
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {

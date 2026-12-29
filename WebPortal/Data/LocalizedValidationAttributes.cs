@@ -24,7 +24,8 @@ public sealed class LocalizedRequiredAttribute(string resourceKey) : RequiredAtt
     {
         if (IsValid(value)) return ValidationResult.Success;
         var localizer = validationContext.GetRequiredService<IStringLocalizer<SharedResource>>();
-        return new ValidationResult(localizer[resourceKey]);
+        string[]? memberNames = validationContext.MemberName is { } member ? [member] : null;
+        return new ValidationResult(localizer[resourceKey], memberNames);
     }
 }
 
@@ -36,6 +37,7 @@ public sealed class LocalizedStringLengthAttribute(int maximumLength) : StringLe
     {
         if (IsValid(value)) return ValidationResult.Success;
         var localizer = validationContext.GetRequiredService<IStringLocalizer<SharedResource>>();
-        return new ValidationResult(localizer[ResourceKey, MinimumLength, MaximumLength]);
+        string[]? memberNames = validationContext.MemberName is { } member ? [member] : null;
+        return new ValidationResult(localizer[ResourceKey, MinimumLength, MaximumLength], memberNames);
     }
 }

@@ -31,6 +31,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             "ip_address" TEXT NULL
         );
         CREATE INDEX IF NOT EXISTS "IX_audit_logs_timestamp_utc" ON "audit_logs" ("timestamp_utc");
+        CREATE INDEX IF NOT EXISTS "IX_audit_logs_action_timestamp_utc" ON "audit_logs" ("action", "timestamp_utc");
+        CREATE INDEX IF NOT EXISTS "IX_audit_logs_user_name" ON "audit_logs" ("user_name");
         """;
 
     public const string HasAuditLogsIpAddressSql =
@@ -64,6 +66,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             "remark" TEXT NOT NULL,
             PRIMARY KEY ("note_id", "steam_id")
         );
+        CREATE INDEX IF NOT EXISTS "IX_player_steam_notes_updated_at_utc" ON "player_steam_notes" ("updated_at_utc");
+        CREATE INDEX IF NOT EXISTS "IX_known_steam_accounts_steam_id" ON "known_steam_accounts" ("steam_id");
         """;
 
     public const string CreatePlayerBehaviorEntriesSql = """
@@ -78,6 +82,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             "updated_by" TEXT NOT NULL,
             "updated_at_utc" TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS "IX_player_behavior_entries_occurred_at_utc" ON "player_behavior_entries" ("occurred_at_utc");
         """;
 
     public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
@@ -109,6 +114,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(entry => entry.Details).HasColumnName("details");
             entity.Property(entry => entry.IpAddress).HasColumnName("ip_address");
             entity.HasIndex(entry => entry.TimestampUtc);
+            entity.HasIndex(entry => new { entry.Action, entry.TimestampUtc });
+            entity.HasIndex(entry => entry.UserName);
         });
 
         builder.Entity<PlayerSteamNote>(entity =>
@@ -121,6 +128,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(note => note.CreatedAtUtc).HasColumnName("created_at_utc");
             entity.Property(note => note.UpdatedBy).HasColumnName("updated_by");
             entity.Property(note => note.UpdatedAtUtc).HasColumnName("updated_at_utc").IsConcurrencyToken();
+            entity.HasIndex(note => note.UpdatedAtUtc);
             entity.HasMany(note => note.Accounts).WithOne().HasForeignKey(account => account.NoteId);
         });
 
@@ -131,6 +139,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(account => account.NoteId).HasColumnName("note_id");
             entity.Property(account => account.SteamId).HasColumnName("steam_id").UseCollation("NOCASE");
             entity.Property(account => account.Remark).HasColumnName("remark");
+            entity.HasIndex(account => account.SteamId);
         });
 
         builder.Entity<PlayerBehaviorEntry>(entity =>
@@ -141,6 +150,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(entry => entry.SteamId).HasColumnName("steam_id");
             entity.Property(entry => entry.Description).HasColumnName("description");
             entity.Property(entry => entry.OccurredAtUtc).HasColumnName("occurred_at_utc");
+            entity.HasIndex(entry => entry.OccurredAtUtc);
             entity.Property(entry => entry.CreatedBy).HasColumnName("created_by");
             entity.Property(entry => entry.CreatedAtUtc).HasColumnName("created_at_utc");
             entity.Property(entry => entry.UpdatedBy).HasColumnName("updated_by");

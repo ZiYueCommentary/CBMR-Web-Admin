@@ -130,7 +130,20 @@ public sealed class HttpsSettings
         using X509Certificate2 created = request.CreateSelfSigned(now.AddDays(-1), now.AddYears(1));
         byte[] pfx = created.Export(X509ContentType.Pkcs12);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, pfx);
+        FileStreamOptions fileOptions = new()
+        {
+            Mode = FileMode.Create,
+            Access = FileAccess.Write,
+            Share = FileShare.None
+        };
+        if (!OperatingSystem.IsWindows())
+        {
+            fileOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+        using (FileStream stream = new(path, fileOptions))
+        {
+            stream.Write(pfx);
+        }
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         return X509CertificateLoader.LoadPkcs12(pfx, null);

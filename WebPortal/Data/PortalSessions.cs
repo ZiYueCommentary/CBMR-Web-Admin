@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -10,6 +12,10 @@ namespace CbmrWebAdmin.WebPortal.Data;
 internal sealed class PortalSessions(IServiceScopeFactory scopeFactory, IOptions<IdentityOptions> identityOptions)
 {
     private const string SessionIdClaim = "portal-session-id";
+    private static readonly TimeSpan ValidationCacheDuration = TimeSpan.FromSeconds(5);
+
+    private sealed record CachedSession(string UserId, string SecurityStamp, ApplicationUser User, DateTime ExpiresUtc, long CachedAt);
+    private readonly ConcurrentDictionary<string, CachedSession> _cache = new(StringComparer.Ordinal);
 
     internal static void ConfigureCookie(CookieAuthenticationOptions options)
     {
@@ -47,8 +53,17 @@ internal sealed class PortalSessions(IServiceScopeFactory scopeFactory, IOptions
                 var principal = await factory.CreateAsync(user);
                 ((ClaimsIdentity)principal.Identity!).AddClaim(context.Principal.FindFirst(SessionIdClaim)!);
                 context.ReplacePrincipal(principal);
+                context.ShouldRenew = true;
             }
         };
+    }
+
+    internal void InvalidateUser(string userId)
+    {
+        foreach (var (sessionId, entry) in _cache)
+        {
+            if (entry.UserId == userId) _cache.TryRemove(sessionId, out _);
+        }
     }
 
     private async Task CreateAsync(ClaimsPrincipal principal, DateTime expiresUtc, CancellationToken cancellationToken)
@@ -80,12 +95,14 @@ internal sealed class PortalSessions(IServiceScopeFactory scopeFactory, IOptions
         await db.PortalSessions.Where(session => session.Id == sessionId &&
                                                 session.ExpiresUtc > now && session.ExpiresUtc < expiresUtc)
             .ExecuteUpdateAsync(update => update.SetProperty(session => session.ExpiresUtc, expiresUtc), cancellationToken);
+        _cache.TryRemove(sessionId, out _);
     }
 
     internal async Task RevokeAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
         if (principal.FindFirstValue(SessionIdClaim) is not { } sessionId) return;
 
+        _cache.TryRemove(sessionId, out _);
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await db.PortalSessions.Where(session => session.Id == sessionId).ExecuteDeleteAsync(cancellationToken);
@@ -100,20 +117,36 @@ internal sealed class PortalSessions(IServiceScopeFactory scopeFactory, IOptions
             principal.FindFirstValue(claims.SecurityStampClaimType) is not { } securityStamp)
             return null;
 
+        DateTime now = DateTime.UtcNow;
+        if (_cache.TryGetValue(sessionId, out CachedSession? cached) &&
+            Stopwatch.GetElapsedTime(cached.CachedAt) < ValidationCacheDuration &&
+            cached.ExpiresUtc > now &&
+            cached.UserId == userId &&
+            cached.SecurityStamp == securityStamp &&
+            MatchesRoleClaims(principal, cached.User))
+        {
+            return cached.User;
+        }
+
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        DateTime now = DateTime.UtcNow;
-        var user = await db.PortalSessions.AsNoTracking()
+        var row = await db.PortalSessions.AsNoTracking()
             .Where(session => session.Id == sessionId && session.UserId == userId && session.ExpiresUtc > now &&
                               session.User.SecurityStamp == securityStamp)
-            .Select(session => session.User)
+            .Select(session => new { session.User, session.ExpiresUtc })
             .SingleOrDefaultAsync(cancellationToken);
-        if (user is null ||
-            principal.HasClaim(AdminPermissions.PrimaryAdminClaim, "true") != user.IsPrimaryAdmin ||
-            principal.IsPatroller() != (!user.IsPrimaryAdmin && user.IsPatroller) ||
-            principal.IsOperator() != (!user.IsPrimaryAdmin && !user.IsPatroller && user.IsOperator))
+        if (row is null || !MatchesRoleClaims(principal, row.User))
+        {
+            _cache.TryRemove(sessionId, out _);
             return null;
+        }
 
-        return user;
+        _cache[sessionId] = new CachedSession(userId, securityStamp, row.User, row.ExpiresUtc, Stopwatch.GetTimestamp());
+        return row.User;
     }
+
+    private static bool MatchesRoleClaims(ClaimsPrincipal principal, ApplicationUser user) =>
+        principal.HasClaim(AdminPermissions.PrimaryAdminClaim, "true") == user.IsPrimaryAdmin &&
+        principal.IsPatroller() == (!user.IsPrimaryAdmin && user.IsPatroller) &&
+        principal.IsOperator() == (!user.IsPrimaryAdmin && !user.IsPatroller && user.IsOperator);
 }

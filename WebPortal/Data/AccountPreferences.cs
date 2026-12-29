@@ -8,7 +8,7 @@ internal sealed record AccountPreferences(string? Culture, string? TimeZoneId)
 {
     internal static readonly string[] SupportedCultures =
     [
-        "en", "cs", "de", "fa", "fr", "hu", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans", "zh-Hant"
+        "en", "cs", "de", "es", "fa", "fr", "hu", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans", "zh-Hant"
     ];
 
     internal static async Task<ProviderCultureResult?> LoadForRequestAsync(HttpContext context)

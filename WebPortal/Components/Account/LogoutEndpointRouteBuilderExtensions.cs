@@ -18,13 +18,13 @@ internal static class LogoutEndpointRouteBuilderExtensions
             [FromServices] SignInManager<ApplicationUser> signInManager,
             [FromServices] PortalSessions sessions,
             [FromServices] AuditLogger auditLogger,
-            [FromForm] string returnUrl) =>
+            [FromForm] string? returnUrl = null) =>
         {
             await sessions.RevokeAsync(user, httpContext.RequestAborted);
             await signInManager.SignOutAsync();
             if (user.Identity?.IsAuthenticated == true)
                 await auditLogger.WriteAsync(AuditActions.Logout, userName: user.Identity.Name, httpContext: httpContext);
-            string destination = $"~/{returnUrl}";
+            string destination = "~/" + (returnUrl ?? string.Empty).TrimStart('/');
             return TypedResults.LocalRedirect(RedirectHttpResult.IsLocalUrl(destination) ? destination : "~/");
         }).RequireAuthorization();
     }

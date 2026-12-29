@@ -105,7 +105,9 @@ limitations under the License.
 
     private sealed class InputModel
     {
-        [LocalizedRequired("UsernameRequired")] public string UserName { get; set; } = "";
+        [LocalizedRequired("UsernameRequired")]
+        [StringLength(256)]
+        public string UserName { get; set; } = "";
 
         [LocalizedRequired("LoginPasswordRequired")]
         [DataType(DataType.Password)]
