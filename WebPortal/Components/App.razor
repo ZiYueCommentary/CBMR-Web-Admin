@@ -7,7 +7,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <base href="/"/>
+    <base href="@BaseHref"/>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" integrity="sha384-CK2SzKma4jA5H/MXDUU7i1TqZlCFaD4T01vtyDFvPlD97JQyS+IsSh1nI2EFbpyk" crossorigin="anonymous">
     <link href="https://cdn.jsdelivr.net/gh/vikramlearning/blazorbootstrap@v3.5.0/blazorbootstrap/wwwroot/blazor.bootstrap.css" rel="stylesheet" integrity="sha384-uHNrBicU1rk5KBSLEJGUQ5ZkvEjLrkerU1lp1NgSSn2qzlkcjBWD/ULydjuvpXH8" crossorigin="anonymous">
@@ -34,6 +34,10 @@
 
 @code {
     [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
+
+    private string BaseHref => HttpContext.Request.PathBase.HasValue
+        ? $"{HttpContext.Request.PathBase.Value}/"
+        : "/";
 
     private IComponentRenderMode? PageRenderMode =>
         HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;

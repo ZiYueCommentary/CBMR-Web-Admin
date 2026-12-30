@@ -120,6 +120,15 @@ The portal reconnects to the binding automatically; until the game server is run
 
 To change the pipe name, set the same top-level `PipeName` in the binding's `webadmin.json` and the portal's `appsettings.json`, then restart both. An omitted or blank value uses `CbmrWebAdmin`. The events pipe always appends `.Events` to that name.
 
+### Security Path
+
+Set `SecurityPath` in `appsettings.json` (for example `"SecurityPath": "/my-secret-panel"`) to mount the entire portal, its APIs, and static assets under a custom path prefix. Leading and trailing slashes are optional, and nested paths such as `"/admin/secret"` are supported.
+
+- Leave `SecurityPath` empty (the default) to serve the portal at `/`.
+- When enabled, any request outside the configured prefix (including `/`, `/Account/Login`, and static assets, as well as case mismatches) receives an empty `404 Not Found` response.
+- Visiting the exact prefix without a trailing slash (e.g. `/my-secret-panel`) redirects to `/my-secret-panel/`.
+- Authentication and antiforgery cookies are automatically scoped to the configured path prefix.
+
 ### HTTPS and Domain
 
 All settings in the portal's `Https` section of `appsettings.json` are optional; restart the portal after changing them.

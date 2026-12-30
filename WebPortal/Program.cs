@@ -39,6 +39,7 @@ public class Program
             WebRootPath = Directory.Exists(bundledWebRoot) ? bundledWebRoot : null
         });
         bool useStaticAssetEndpoints = ConfigureStaticWebAssets(builder);
+        SecurityPathSettings securityPath = SecurityPathSettings.Load(builder.Configuration);
         HttpsSettings httpsSettings = HttpsSettings.Apply(builder);
         IPAddress[] knownProxies = (builder.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [])
             .Select(IPAddress.Parse).ToArray();
@@ -68,10 +69,22 @@ public class Program
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) })
                 : RateLimitPartition.GetNoLimiter("read"));
         });
-        if (httpsSettings.Enabled)
+        if (httpsSettings.Enabled || securityPath.Enabled)
         {
-            builder.Services.ConfigureApplicationCookie(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
-            builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                if (httpsSettings.Enabled)
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                if (securityPath.Enabled)
+                    options.Cookie.Path = securityPath.PathBase.Value;
+            });
+            builder.Services.AddAntiforgery(options =>
+            {
+                if (httpsSettings.Enabled)
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                if (securityPath.Enabled)
+                    options.Cookie.Path = securityPath.PathBase.Value;
+            });
         }
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AdminPermissions.Moderation, policy => policy.RequireAssertion(context => context.User.CanModerate()))
@@ -139,8 +152,13 @@ public class Program
         WebApplication app = builder.Build();
 
         await DatabaseInitializer.InitializeAsync(app.Services);
+        if (securityPath.Enabled)
+            app.Logger.LogInformation("Security path enabled; portal is mounted at {SecurityPath}/.", securityPath.PathBase.Value);
+
         if (knownProxies.Length > 0)
             app.UseForwardedHeaders();
+
+        securityPath.UseSecurityPath(app);
 
         if (!app.Environment.IsDevelopment())
             app.UseExceptionHandler("/Error");
