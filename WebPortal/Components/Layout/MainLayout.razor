@@ -43,10 +43,10 @@
     private void OnConnectionStateChanged()
     {
         if (_disposed) return;
-        _ = InvokeAsync(() =>
+        _ = InvokeAsync(CircuitCulture.Wrap(() =>
         {
             if (!_disposed) StateHasChanged();
-        });
+        }));
     }
 
     public void Dispose()

@@ -388,12 +388,12 @@ else
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
                 if (_disposed || _tab != Tab.Active) continue;
-                await InvokeAsync(async () =>
+                await InvokeAsync(CircuitCulture.Wrap(async () =>
                 {
                     if (_disposed || _tab != Tab.Active) return;
                     await RefreshAsync();
                     if (!_disposed) StateHasChanged();
-                });
+                }));
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }

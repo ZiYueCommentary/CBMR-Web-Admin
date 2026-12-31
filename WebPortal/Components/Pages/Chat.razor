@@ -80,7 +80,7 @@ else
 
     private async Task DispatchRefreshAsync()
     {
-        try { await InvokeAsync(RefreshAsync); }
+        try { await InvokeAsync(CircuitCulture.Wrap(RefreshAsync)); }
         catch (ObjectDisposedException) { }
     }
 
@@ -92,7 +92,7 @@ else
             {
                 if (!ServerEvents.IsConnected || _outputs is null)
                 {
-                    await InvokeAsync(RefreshAsync);
+                    await InvokeAsync(CircuitCulture.Wrap(RefreshAsync));
                 }
             }
         }

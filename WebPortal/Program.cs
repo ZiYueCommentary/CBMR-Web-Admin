@@ -20,6 +20,7 @@ using CbmrWebAdmin.WebPortal.Components.Account;
 using CbmrWebAdmin.WebPortal.Components;
 using CbmrWebAdmin.WebPortal.Data;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
@@ -133,6 +134,8 @@ public class Program
             .AddClaimsPrincipalFactory<PrimaryAdminClaimsPrincipalFactory>();
 
         builder.Services.AddScoped<AuditLogger>();
+        builder.Services.AddScoped<CircuitCulture>();
+        builder.Services.AddScoped<CircuitHandler, CircuitCultureHandler>();
         builder.Services.AddSingleton<PipeMessageQueue>();
         builder.Services.AddSingleton<ServerLocation>();
         builder.Services.AddSingleton<PipeConnectionState>();
@@ -145,9 +148,12 @@ public class Program
 
         RequestLocalizationOptions localizationOptions = new RequestLocalizationOptions().SetDefaultCulture("en")
             .AddSupportedCultures(AccountPreferences.SupportedCultures)
-            .AddSupportedUICultures(AccountPreferences.SupportedCultures)
-            .AddInitialRequestCultureProvider(new AcceptLanguageHeaderRequestCultureProvider())
-            .AddInitialRequestCultureProvider(new CustomRequestCultureProvider(AccountPreferences.LoadForRequestAsync));
+            .AddSupportedUICultures(AccountPreferences.SupportedCultures);
+        localizationOptions.RequestCultureProviders =
+        [
+            new CustomRequestCultureProvider(AccountPreferences.LoadForRequestAsync),
+            new CustomRequestCultureProvider(AccountPreferences.ResolveAcceptLanguageAsync)
+        ];
 
         WebApplication app = builder.Build();
 

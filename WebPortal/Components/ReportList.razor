@@ -132,12 +132,12 @@ else
     {
         try
         {
-            await InvokeAsync(async () =>
+            await InvokeAsync(CircuitCulture.Wrap(async () =>
             {
                 if (_disposed) return;
                 if (!Visible) { _staleWhileHidden = true; return; }
                 await RefreshAsync();
-            });
+            }));
         }
         catch (ObjectDisposedException) { }
     }

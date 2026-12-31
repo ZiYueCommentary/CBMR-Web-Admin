@@ -33,7 +33,7 @@
 
     private async Task DispatchRefreshAsync()
     {
-        try { await InvokeAsync(RefreshAsync); }
+        try { await InvokeAsync(CircuitCulture.Wrap(RefreshAsync)); }
         catch (ObjectDisposedException) { }
     }
 

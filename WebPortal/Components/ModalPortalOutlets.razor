@@ -17,11 +17,11 @@
     private void OnStateChanged()
     {
         if (_disposed || Interlocked.Exchange(ref _renderScheduled, 1) != 0) return;
-        _ = InvokeAsync(() =>
+        _ = InvokeAsync(CircuitCulture.Wrap(() =>
         {
             Interlocked.Exchange(ref _renderScheduled, 0);
             if (!_disposed) StateHasChanged();
-        });
+        }));
     }
 
     public void Dispose()

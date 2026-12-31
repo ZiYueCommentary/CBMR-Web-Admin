@@ -537,7 +537,7 @@
             {
                 while (await timer.WaitForNextTickAsync(token))
                 {
-                    await InvokeAsync(async () =>
+                    await InvokeAsync(CircuitCulture.Wrap(async () =>
                     {
                         if (_disposed || token.IsCancellationRequested) return;
                         bool connected = ConnectionState.IsConnected;
@@ -560,7 +560,7 @@
                         bool reconnected = !_wasConnected;
                         _wasConnected = true;
                         await LoadDataAsync(forceLayoutRefresh: reconnected || _layout.Rooms.Count == 0, cancellationToken: token);
-                    });
+                    }));
                 }
             }
             catch (OperationCanceledException)

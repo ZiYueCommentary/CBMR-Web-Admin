@@ -20,7 +20,9 @@
 </head>
 
 <body>
-<Routes @rendermode="PageRenderMode" PreferredTimeZoneId="@(HttpContext.Features.Get<AccountPreferences>()?.TimeZoneId)"/>
+<Routes @rendermode="PageRenderMode"
+        PreferredTimeZoneId="@(HttpContext.Features.Get<AccountPreferences>()?.TimeZoneId)"
+        ResolvedCulture="@CultureInfo.CurrentUICulture.Name"/>
 <script src="@Assets["browser-time-zone.js"]"></script>
 <script src="@Assets["password-visibility.js"]"></script>
 <script src="@Assets["report-notifications.js"]"></script>

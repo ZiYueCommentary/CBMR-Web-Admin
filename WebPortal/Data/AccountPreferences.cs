@@ -3,15 +3,20 @@ using System.Globalization;
 using System.Resources;
 using CbmrWebAdmin.Shared;
 using CbmrWebAdmin.WebPortal.Resources;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
 
 namespace CbmrWebAdmin.WebPortal.Data;
 
 internal sealed record AccountPreferences(string? Culture, string? TimeZoneId)
 {
     internal static readonly string[] SupportedCultures = [.. PlayerLanguages.Supported];
+
+    private static readonly Dictionary<string, string> SupportedCultureMap =
+        SupportedCultures.ToDictionary(culture => culture, culture => culture, StringComparer.OrdinalIgnoreCase);
 
     private static readonly Lazy<IReadOnlyDictionary<string, int>> LazyTranslationProgress = new(ComputeTranslationProgress);
 
@@ -78,5 +83,84 @@ internal sealed record AccountPreferences(string? Culture, string? TimeZoneId)
         return preferences?.Culture is { } culture && SupportedCultures.Contains(culture)
             ? new ProviderCultureResult(culture)
             : null;
+    }
+
+    internal static Task<ProviderCultureResult?> ResolveAcceptLanguageAsync(HttpContext context)
+    {
+        IList<StringWithQualityHeaderValue>? acceptLanguages = context.Request.GetTypedHeaders().AcceptLanguage;
+        if (acceptLanguages is null || acceptLanguages.Count == 0)
+            return Task.FromResult<ProviderCultureResult?>(null);
+
+        foreach (StringWithQualityHeaderValue entry in acceptLanguages
+                     .Select((value, index) => (value, index))
+                     .Where(item => (item.value.Quality ?? 1.0) > 0)
+                     .OrderByDescending(item => item.value.Quality ?? 1.0)
+                     .ThenBy(item => item.index)
+                     .Select(item => item.value))
+        {
+            if (TryMatchSupportedCulture(entry.Value.Value, out string matched))
+                return Task.FromResult<ProviderCultureResult?>(new ProviderCultureResult(matched));
+        }
+
+        return Task.FromResult<ProviderCultureResult?>(null);
+    }
+
+    internal static bool TryMatchSupportedCulture(string? candidate, out string matched)
+    {
+        matched = string.Empty;
+        if (string.IsNullOrWhiteSpace(candidate))
+            return false;
+
+        string trimmed = candidate.Trim();
+        if (trimmed == "*")
+            return false;
+
+        if (SupportedCultureMap.TryGetValue(trimmed, out string? exact))
+        {
+            matched = exact;
+            return true;
+        }
+
+        CultureInfo culture;
+        try
+        {
+            culture = CultureInfo.GetCultureInfo(trimmed);
+        }
+        catch (CultureNotFoundException)
+        {
+            return false;
+        }
+
+        for (CultureInfo current = culture; !string.IsNullOrEmpty(current.Name); current = current.Parent)
+        {
+            if (SupportedCultureMap.TryGetValue(current.Name, out string? parentMatch))
+            {
+                matched = parentMatch;
+                return true;
+            }
+        }
+
+        string normalized = culture.Name;
+        if (normalized.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("zh-CHS", StringComparison.OrdinalIgnoreCase))
+        {
+            matched = "zh-Hans";
+            return true;
+        }
+
+        if (normalized.Equals("zh-CHT", StringComparison.OrdinalIgnoreCase))
+        {
+            matched = "zh-Hant";
+            return true;
+        }
+
+        if (normalized.Equals("pt", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("pt-", StringComparison.OrdinalIgnoreCase))
+        {
+            matched = "pt-BR";
+            return true;
+        }
+
+        return false;
     }
 }

@@ -95,12 +95,12 @@
             while (!_disposed && await _refreshTimer.WaitForNextTickAsync())
             {
                 if (_disposed || !await IsAuthenticatedAsync()) break;
-                await InvokeAsync(() =>
+                await InvokeAsync(CircuitCulture.Wrap(() =>
                 {
                     if (_disposed) return;
                     RefreshStatus();
                     StateHasChanged();
-                });
+                }));
             }
         }
         catch (ObjectDisposedException) { }

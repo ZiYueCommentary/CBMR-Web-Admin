@@ -27,6 +27,18 @@
     private BrowserTimeZone? _browserTimeZone;
 
     [Parameter] public string? PreferredTimeZoneId { get; set; }
+    [Parameter] public string? ResolvedCulture { get; set; }
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        if (parameters.TryGetValue(nameof(ResolvedCulture), out string? resolvedCulture) &&
+            !string.IsNullOrWhiteSpace(resolvedCulture))
+        {
+            CircuitCulture.Set(resolvedCulture);
+        }
+
+        return base.SetParametersAsync(parameters);
+    }
 
     protected override void OnInitialized()
     {

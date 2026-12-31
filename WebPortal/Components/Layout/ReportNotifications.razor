@@ -84,13 +84,13 @@
     {
         try
         {
-            await InvokeAsync(async () =>
+            await InvokeAsync(CircuitCulture.Wrap(async () =>
             {
                 if (_disposed) return;
                 await CheckPendingAsync();
                 if (report is null || _disposed) return;
                 await ShowAsync(Localizer["NewReport", report.ReporterName, report.ReportedName, report.Id].Value, report.Content);
-            });
+            }));
         }
         catch (ObjectDisposedException) { }
     }
