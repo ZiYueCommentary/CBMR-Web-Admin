@@ -122,12 +122,6 @@
   <data name="Players" xml:space="preserve">
     <value>玩家列表</value>
   </data>
-  <data name="ServerBoardcast" xml:space="preserve">
-    <value>服务器广播</value>
-  </data>
-  <data name="AdminBoardcast" xml:space="preserve">
-    <value>来自管理员 {0} 的广播</value>
-  </data>
   <data name="FixElevator" xml:space="preserve">
     <value>修复电梯</value>
   </data>

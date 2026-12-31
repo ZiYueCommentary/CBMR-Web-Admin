@@ -107,7 +107,6 @@
             PrivateAnnouncementRequest request = new()
             {
                 SteamId = recipient.SteamId,
-                Title = Localizer["PrivateAnnouncement"],
                 Message = _message.Trim()
             };
             if (!await ServerBinding.SendAsync<PrivateAnnouncementRequest, bool>(PipeMessageType.PrivateAnnouncement, request))
@@ -120,7 +119,7 @@
 
             _message = string.Empty;
             await AuditLogger.WriteAsync(AuditActions.PrivateAnnouncement, $"{recipient.Name} ({recipient.SteamId})",
-                $"{request.Title}: {request.Message}");
+                request.Message);
             await HideModalAsync();
             ToastService.Notify(new(ToastType.Success, Localizer["Success"]));
         }

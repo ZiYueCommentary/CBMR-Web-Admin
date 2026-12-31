@@ -206,4 +206,10 @@ Pozostały czas: {1}</value>
   <data name="GameVoteKickDisabled" xml:space="preserve">
     <value>Ten serwer wyłączył rozpoczynanie głosowań na wyrzucenie.</value>
   </data>
+  <data name="ServerBroadcast" xml:space="preserve">
+    <value>Komunikat serwera</value>
+  </data>
+  <data name="AdminBroadcast" xml:space="preserve">
+    <value>Komunikat od admina {0}</value>
+  </data>
 </root>

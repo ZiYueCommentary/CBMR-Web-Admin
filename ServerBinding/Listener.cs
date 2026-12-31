@@ -72,8 +72,8 @@ public static partial class Listener
                     PipeMessageType.FixElevator => await HandleFixElevatorAsync(request, cancellationToken),
                     PipeMessageType.Players => await HandlePlayersAsync(request, cancellationToken),
                     PipeMessageType.KickPlayer => await HandleKickPlayerAsync(request, cancellationToken),
-                    PipeMessageType.Broadcast => await HandleBroadcastAsync(request, cancellationToken),
-                    PipeMessageType.PrivateAnnouncement => await HandlePrivateAnnouncementAsync(request, cancellationToken),
+                    PipeMessageType.Broadcast => await HandleBroadcastAsync(request, playerLanguage, cancellationToken),
+                    PipeMessageType.PrivateAnnouncement => await HandlePrivateAnnouncementAsync(request, playerLanguage, cancellationToken),
                     PipeMessageType.Chats => HandleChats(request),
                     PipeMessageType.ClearItems => await HandleClearItemsAsync(request, cancellationToken),
                     PipeMessageType.RestartServer => await HandleRestartServerAsync(request, cancellationToken),
@@ -303,14 +303,21 @@ public static partial class Listener
         return PipeEnvelope.CreateResponse(request);
     }
 
-    private static async Task<PipeEnvelope> HandleBroadcastAsync(PipeEnvelope request, CancellationToken cancellationToken)
+    private static async Task<PipeEnvelope> HandleBroadcastAsync(
+        PipeEnvelope request, PlayerLanguageSettings playerLanguage, CancellationToken cancellationToken)
     {
         BroadcastRequest broadcastRequest = request.DeserializePayload<BroadcastRequest>();
         string[] lines = GetChatMessageLines(broadcastRequest.Message);
-        string title = GetChatTitle(broadcastRequest.Title);
+        string? adminName = string.IsNullOrWhiteSpace(broadcastRequest.AdminName)
+            ? null
+            : GetChatTitle(broadcastRequest.AdminName.Trim());
         await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
             ct.ThrowIfCancellationRequested();
+            var culture = playerLanguage.Culture;
+            string title = adminName is not null
+                ? PlayerMessages.Get(culture, "AdminBroadcast", EntryPoint.SanitizeChatText(adminName))
+                : PlayerMessages.Get(culture, "ServerBroadcast");
             GlobalProperties.Chat.Send("&colr[255 165 0]======================================================");
             GlobalProperties.Chat.Send($"&colr[255 165 0]{title}: {lines[0]}");
             if (lines.Length > 1)
@@ -326,14 +333,14 @@ public static partial class Listener
         return PipeEnvelope.CreateResponse(request);
     }
 
-    private static async Task<PipeEnvelope> HandlePrivateAnnouncementAsync(PipeEnvelope request, CancellationToken cancellationToken)
+    private static async Task<PipeEnvelope> HandlePrivateAnnouncementAsync(
+        PipeEnvelope request, PlayerLanguageSettings playerLanguage, CancellationToken cancellationToken)
     {
         PrivateAnnouncementRequest announcement = request.DeserializePayload<PrivateAnnouncementRequest>();
         string steamId = (announcement.SteamId ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(steamId) || steamId.Length > 64)
             throw new InvalidDataException("A SteamID of at most 64 characters is required.");
         string[] lines = GetChatMessageLines(announcement.Message);
-        string title = GetChatTitle(announcement.Title);
         bool delivered = false;
         await MainThreadContext.RunOnMainThreadAsync(ct =>
         {
@@ -341,6 +348,7 @@ public static partial class Listener
             Player player = Player.List().FirstOrDefault(player => player.GetSteamID() == steamId);
             if (player.Opaque.Pointer == 0) return;
 
+            string title = PlayerMessages.Get(playerLanguage.Culture, "PrivateAnnouncement");
             GlobalProperties.Chat.SendPlayer(player, "&colr[255 165 0]======================================================");
             GlobalProperties.Chat.SendPlayer(player, $"&colr[255 165 0]{title}: {lines[0]}");
             foreach (string line in lines.Skip(1))

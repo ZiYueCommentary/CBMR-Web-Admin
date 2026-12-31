@@ -74,4 +74,7 @@
   <data name="GameVoteResultInterrupted" xml:space="preserve"><value>已中断</value></data>
   <data name="GameVoteKicked" xml:space="preserve"><value>踢人投票已通过：{0}。{1} 分钟后可以重新加入。</value></data>
   <data name="GameVoteRemainingDays" xml:space="preserve"><value>{0}天{1}小时</value></data>
+  <data name="ServerBroadcast" xml:space="preserve"><value>服务器广播</value></data>
+  <data name="AdminBroadcast" xml:space="preserve"><value>来自管理员 {0} 的广播</value></data>
+  <data name="PrivateAnnouncement" xml:space="preserve"><value>私聊公告</value></data>
 </root>

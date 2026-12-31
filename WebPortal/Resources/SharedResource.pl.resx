@@ -256,12 +256,6 @@
   <data name="AccountOperationFailed" xml:space="preserve">
     <value>Operacja konta się nie powiodła.</value>
   </data>
-  <data name="ServerBoardcast" xml:space="preserve">
-    <value>Komunikat serwera</value>
-  </data>
-  <data name="AdminBoardcast" xml:space="preserve">
-    <value>Komunikat od admina {0}</value>
-  </data>
   <data name="Broadcast" xml:space="preserve">
     <value>Komunikat</value>
   </data>

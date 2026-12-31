@@ -48,14 +48,15 @@
         if (await GetAccountNameAsync() is not { } accountName || string.IsNullOrWhiteSpace(_message)) return;
         BroadcastRequest request = new BroadcastRequest
         {
-            Title = _showAdminName ? Localizer["AdminBoardcast", accountName] : Localizer["ServerBoardcast"],
+            AdminName = _showAdminName ? accountName : null,
             Message = _message.Trim()
         };
         _sending = true;
         try
         {
             await ServerBinding.SendAsync(PipeMessageType.Broadcast, request);
-            await AuditLogger.WriteAsync(AuditActions.Broadcast, details: $"{request.Title}: {request.Message}");
+            string auditDetails = _showAdminName ? $"{accountName}: {request.Message}" : request.Message;
+            await AuditLogger.WriteAsync(AuditActions.Broadcast, details: auditDetails);
             _message = null;
             await _modal.HideAsync();
             ToastService.Notify(new(ToastType.Success, Localizer["Success"]));

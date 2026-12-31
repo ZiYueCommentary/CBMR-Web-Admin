@@ -74,4 +74,7 @@ Time remaining: {1}</value></data>
   <data name="GameVoteResultInterrupted" xml:space="preserve"><value>Interrupted</value></data>
   <data name="GameVoteKicked" xml:space="preserve"><value>Kick vote passed: {0}. You can rejoin in {1} min.</value></data>
   <data name="GameVoteRemainingDays" xml:space="preserve"><value>{0}d {1}h</value></data>
+  <data name="ServerBroadcast" xml:space="preserve"><value>Server broadcast</value></data>
+  <data name="AdminBroadcast" xml:space="preserve"><value>Broadcast from admin {0}</value></data>
+  <data name="PrivateAnnouncement" xml:space="preserve"><value>Private announcement</value></data>
 </root>

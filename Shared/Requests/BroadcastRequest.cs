@@ -21,5 +21,5 @@ public sealed class BroadcastRequest
 {
     [Key(0)] public string Message { get; set; } = string.Empty;
 
-    [Key(1)] public string Title { get; set; } = string.Empty;
+    [Key(1)] public string? AdminName { get; set; }
 }

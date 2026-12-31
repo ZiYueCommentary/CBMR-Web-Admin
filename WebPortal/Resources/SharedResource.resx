@@ -71,12 +71,6 @@ If you are server admin, please log in first.</value></data>
   <data name="PlayersInTotal" xml:space="preserve">
     <value>Total online: {0}</value>
   </data>
-  <data name="ServerBoardcast" xml:space="preserve">
-    <value>Server boardcast</value>
-  </data>
-  <data name="AdminBoardcast" xml:space="preserve">
-    <value>Boardcast from admin {0}</value>
-  </data>
   <data name="FixElevator" xml:space="preserve">
     <value>Fix Elevator</value>
   </data>
